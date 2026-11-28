@@ -1,0 +1,1 @@
+import{_ as o}from"./index-DIxzZU6A.js";import{a7 as t,Z as n}from"./chunk-vue-99KS9vYS.js";import"./chunk-antd-B0XRzYlB.js";import"./chunk-vendor-D_nBICLU.js";import"./chunk-vxe-CffcfTUt.js";const r={class:"app-footer"};const s=o({},[["render",function(o,s){return n(),t("div",r," 开发者联系方式：admin@myhome.top ")}],["__scopeId","data-v-d5959bbc"]]);export{s as default};

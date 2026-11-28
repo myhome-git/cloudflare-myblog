@@ -1,1 +1,0 @@
-import{_ as n}from"./index-IrsXV1ZC.js";import{a7 as o,a8 as s,Z as r}from"./chunk-vue-99KS9vYS.js";import"./chunk-antd-B0XRzYlB.js";import"./chunk-vendor-D_nBICLU.js";import"./chunk-vxe-CffcfTUt.js";const t={class:"about"};const a=n({},[["render",function(n,a){return r(),o("div",t,[...a[0]||(a[0]=[s("h1",null,"Welcome！",-1)])])}]]);export{a as default};
