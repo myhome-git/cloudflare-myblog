@@ -48,7 +48,7 @@ export default defineConfig(({ mode }) => {
         '/api': {
           // 本地联调时用 PROXY_TARGET 指向 wrangler dev（如 http://127.0.0.1:8787），
           // 不配置则回退线上接口
-          target: process.env.PROXY_TARGET || 'https://blog.myhome.top',
+          target: process.env.PROXY_TARGET,
           changeOrigin: true,
           rewrite: (path) => path.replace(/^\/api/, '/api')
         }
