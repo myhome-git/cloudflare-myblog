@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "lint": "eslint src/ --ext .js,.ts",
     "lint:fix": "eslint src/ --ext .js,.ts --fix",
-    "release": "npm run lint && npm run build"
+    "build:release": "npm run lint && vite build --outDir release"
   },
   "dependencies": {
     "@ant-design/icons-vue": "^7.0.1",

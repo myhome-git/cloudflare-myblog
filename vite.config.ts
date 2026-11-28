@@ -56,9 +56,9 @@ export default defineConfig(({ mode }) => {
     },
     publicDir: 'public', //编译时将public一起编译
     build: {
-      // 发布目录：release/（随仓库入库，Pages 直接上传整个目录）
-      // 注意：只有手动 `npm run build` 才会写这个目录，dev 不写、也没有任何 CI/hook 自动构建
-      outDir: 'release',
+      // 产物目录：`npm run build` 走 Vite 默认 dist/（不入库，.gitignore 已忽略 /dist）；
+      // 发版用 `npm run release`（vite build --outDir release）产出入库的 release/。
+      // 两者都只由手动命令生成，dev、CI、hook 都不会自动构建（见 AGENTS.md §5 红线）
       emptyOutDir: true,
       rollupOptions: {
         output: {

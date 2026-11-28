@@ -1,27 +1,24 @@
-import { resolve, dirname } from 'path';
+import { resolve } from 'path';
 import { existsSync, mkdirSync, copyFileSync } from 'fs';
-import { fileURLToPath } from 'url';
-
-// 获取当前文件的目录路径
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
 
 // 引入路由文件
 import { indexConf } from './src/router/index.config';
 
-// 在构建完成后复制index.html到各个目录（产物目录与 vite.config.ts 的 build.outDir 保持一致：release）
-function copyHtmlFiles() {
-  // 确保 release 目录存在
-  const distDir = resolve(__dirname, 'release');
+// 在构建完成后复制index.html到各个目录（产物目录取 Vite 解析后的 build.outDir：
+// `npm run build` → dist/，`npm run release`（--outDir release）→ release/，不再写死）
+let outDir = '';
+
+function copyHtmlFiles(distDir: string) {
+  // 确保产物目录存在
   if (!existsSync(distDir)) {
-    console.error('[multi-page] release directory does not exist');
+    console.error(`[multi-page] output directory does not exist: ${distDir}`);
     return;
   }
 
   // 源文件路径
   const sourcePath = resolve(distDir, 'index.html');
   if (!existsSync(sourcePath)) {
-    console.error('[multi-page] release index.html file does not exist');
+    console.error(`[multi-page] index.html does not exist in: ${distDir}`);
     return;
   }
 
@@ -66,8 +63,12 @@ function copyHtmlFiles() {
 // 创建一个Vite插件来在构建完成后复制HTML文件
 const multiPagePlugin = {
   name: 'vite-plugin-multi-page',
+  // 在配置解析完成后取最终产物目录（CLI --outDir 会覆盖配置，这里拿到的已是覆盖后的值）
+  configResolved(config: any) {
+    outDir = resolve(config.root, config.build.outDir);
+  },
   closeBundle() {
-    copyHtmlFiles();
+    copyHtmlFiles(outDir);
   }
 };
 
