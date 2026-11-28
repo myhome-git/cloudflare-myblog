@@ -130,7 +130,6 @@ npm run preview
 | **不许把 `.env*` 真实值提交** | 铁律六；`.gitignore` 只放行 `.env.example` |
 | **不许顺手升级 `ant-design-vue` / `vxe-table`** | 两个都是锁死版本（无 `^`），升级属跨代重构 |
 | **不许把接口改成跨域调用** | 页面与接口必须同域：登录是 HttpOnly Cookie，且 `*.pages.dev` 子域无法配 `/api/*` 路由 |
-| **不许把前台请求封装并入后台 `useRequest`** | 前台 `utils/request.js` 的响应带 `requestTiming`（前台列表/详情靠它做延迟与空态文案），后台 `useRequest` 不返回该字段、还会注入 `Authorization`；合并会改变前台行为 |
 | **不要"顺手恢复" `vueDevTools()`** | `vite.config.ts` 里它是注释状态（原注释：排查 LINE 浏览器卡死），属未结兼容问题 |
 | **不许给 build 加自动触发** | `release/` 是入库的发布快照，**只能由手动 `npm run build` 生成**；不要串进 `dev` / `pre*` 脚本 / CI / git hook，否则入库产物会变成不可控的随机快照 |
 
@@ -160,6 +159,15 @@ npm run preview
 **登录/退出**：`POST {API_PATH}/user/accountVerification`、`GET {API_PATH}/user/out`。
 
 **挂载点坑**：管理员（账户）模块挂在 `/api/admin` **本身**，不是 `/api/admin/admin` —— 所以账户页的 `page` 是 `/admin/page`，不是 `/admin/admin/page`。
+
+**前端 `api.js` 的方法规则**（`hooks/useApi.js` 的 `createApi`，优先级从高到低）：
+
+1. 定义里显式写的 `method`（如 `stats: { url: '/admin/welcome', method: 'get' }`）
+2. `DEFAULT_METHODS` 表：`page` / `detail` **一律 POST**（后台契约只有 POST 一种，不要改成 GET）
+3. 键名本身是 `get` / `post` / `put` / `delete`
+4. 其余键默认 POST
+
+> 调用时传入的 `config` 仍可临时覆盖 method（与原实现一致）。
 
 ### 6.3 页面骨架（新增模块照此建）
 
@@ -274,7 +282,7 @@ src/views/admin/page/<模块>/
 | 项 | 状态 |
 |---|---|
 | 集成分支 / MR 目标 | 只有 `main` + `feature/arch-refactor`；**待宿主确认** |
-| 前台 `/app` 是否迁到后台 `useRequest` | 仍用 `src/utils/request.js`（依赖响应里的 `requestTiming`）；是否统一待定（见 §5 红线：不要直接合并） |
+| 前台 `/app` 是否迁到后台 `useRequest` | 仍用 `src/utils/request.js`（后台用 `hooks/useRequest`，两套并存）；是否统一待定。注：`requestTiming` 目前**没有任何调用方**，不构成迁移阻碍 |
 | 前台 Markdown | 已于 `b745304` 迁到 `c-markdown`，`src/views/componentsPlus/` 已删除（不再是待办） |
 | i18n / 按钮权限 / 动态路由 / 路由时间戳守卫 | 本轮按决定**未移植**（接口侧无角色与菜单数据）；后续是否补待定 |
 | 备份下载 / 数据库恢复 | blog-api 无对应接口，未移植 |
