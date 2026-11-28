@@ -98,8 +98,8 @@ npm run preview
 | `SYSTEM_NAME` | 侧栏 Logo / 登录页品牌 / 底栏名称，默认 `MyBlog` | 同上 |
 | `PROXY_TARGET` | **仅本地联调用**，dev 代理指向本地 worker（如 `http://127.0.0.1:8787`） | `.env.example` / `.env.dev`；`vite.config.ts` 读 `loadEnv()` 的 `env.PROXY_TARGET`（进程环境变量仍可覆盖） |
 
-- `.gitignore` 只放行 `.env.example`；`.env` / `.env.dev` / `.env.production` 属敏感，**不入库**
-- ⚠️ `API_PATH` / `SYSTEM_NAME` 的兜底默认值**已移除**（`vite.config.ts` 现在直接用 `loadEnv()` 的结果）：未建 `.env.*` 时这两个值落空，构建产物里的接口前缀会变成 `undefined` —— 构建/发版前必须确保 `.env.*` 存在且有值
+- `.gitignore` 放行 `.env.example` 与 `.env.production`（后者只放非敏感的构建期取值）；`.env` / `.env.dev` 属本机配置，**不入库**
+- `API_PATH` / `SYSTEM_NAME` 的兜底默认值**已移除**（`vite.config.ts` 直接用 `loadEnv()` 的结果）：`build` 读 `.env.production`、`dev` 读 `.env.dev`。两者都不存在时这两个值会落空、产物里的接口前缀变成 `undefined`（`.env.production` 已入库，新克隆默认就有）
 
 ---
 
@@ -129,7 +129,7 @@ npm run preview
 | **不许手改 `src/auto-imports.d.ts`** | `unplugin-auto-import` 每次启动 / 构建重写；要加自动导入改 `vite.plugins/autoImport.js` |
 | **不许动 `vite.plugins/build/rollupOptions.js` 里 `manualChunks` 的 vxe / md / echarts 分组** | 分组是踩坑换来的：vxe 全家（`@vxe-ui`/`vxe-table`/`vxe-pc-ui`/`xe-utils`/`dom-zindex`）必须同 chunk，否则跨 chunk 循环引用触发 ESM TDZ；`echarts`+`zrender`、`md-editor-v3`+`@codemirror`+`@lezer` 同理 |
 | **不许改 `.env.example` 的键名 `API_PATH` / `SYSTEM_NAME`** | 被 `vite.plugins/envReplace.ts` 在构建期替换，改键名会让替换**静默落空** |
-| **不许把 `.env*` 真实值提交** | 铁律六；`.gitignore` 只放行 `.env.example` |
+| **不许把 `.env*` 的真实值（密钥 / 凭据 / 个人数据）提交** | 铁律六；`.gitignore` 只放行 `.env.example` 与 `.env.production`，后者只允许非敏感的构建期取值 |
 | **不许顺手升级 `ant-design-vue` / `vxe-table`** | 两个都是锁死版本（无 `^`），升级属跨代重构 |
 | **不许把接口改成跨域调用** | 页面与接口必须同域：登录是 HttpOnly Cookie，且 `*.pages.dev` 子域无法配 `/api/*` 路由 |
 | **不要"顺手恢复" `vueDevTools()`** | `vite.config.ts` 里它是注释状态（原注释：排查 LINE 浏览器卡死），属未结兼容问题 |

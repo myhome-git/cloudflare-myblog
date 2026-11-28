@@ -17,6 +17,7 @@ dist-ssr
 # Environment variables
 .env*
 !.env.example
+!.env.production
 
 # Editor directories and files
 !.vscode/extensions.json
