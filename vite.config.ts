@@ -6,16 +6,13 @@ import vueJsx from '@vitejs/plugin-vue-jsx'
 import redefineConsole from './redefine-console-plugin.js'
 import { multiPagePlugin } from './vite.config.multipage.js'
 import { envReplacePlugin } from './vite-plugin-env-replace.js'
-import AutoImport from "unplugin-auto-import/vite"
+import AutoImport from 'unplugin-auto-import/vite'
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   // 加载环境变量；API_PATH / SYSTEM_NAME 给默认值，避免缺 .env.* 时替换落空
-  const env = {
-    API_PATH: '/api',
-    SYSTEM_NAME: 'MyBlog',
-    ...loadEnv(mode, process.cwd(), '')
-  }
+  // 加载环境变量
+    const env = loadEnv(mode, process.cwd(), '')
 
   return {
     plugins: [
@@ -26,8 +23,8 @@ export default defineConfig(({ mode }) => {
       multiPagePlugin,
       envReplacePlugin(env),
       AutoImport({
-        imports: ["vue", "vue-router"],
-        dts: "./src/auto-imports.d.ts",
+        imports: ['vue', 'vue-router'],
+        dts: './src/auto-imports.d.ts',
         eslintrc: {
           enabled: true,
           filepath: './.eslintrc-auto-import.json',
@@ -48,7 +45,7 @@ export default defineConfig(({ mode }) => {
         '/api': {
           // 本地联调时用 PROXY_TARGET 指向 wrangler dev（如 http://127.0.0.1:8787），
           // 不配置则回退线上接口
-          target: process.env.PROXY_TARGET,
+          target: env.PROXY_TARGET,
           changeOrigin: true,
           rewrite: (path) => path.replace(/^\/api/, '/api')
         }
