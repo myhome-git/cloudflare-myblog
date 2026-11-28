@@ -8,7 +8,7 @@
     {
         "path": "/login",
         "name": "登录",
-        "source": "/Login.vue"
+        "source": "/login/index.vue"
     },
     {
         "path": "/:pathMatch(.*)*",
