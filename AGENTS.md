@@ -74,7 +74,7 @@ Vue 3 博客前端，一套代码两套壳：
 ```bash
 bun install          # 依赖安装（仓库根有 bun.lock）
 npm run dev          # 先 lint，再 vite --host --mode dev --port 5173
-npm run build        # 先 lint，再 vite build（产出 release/）
+npm run build        # 先 lint，再 vite build（产出 dist/，不入库）
 npm run lint         # eslint src/ --ext .js,.ts
 npm run lint:fix
 npm run type-check   # vue-tsc --build
@@ -82,6 +82,8 @@ npm run preview
 ```
 
 > **`dev` / `build` 都会先跑 lint** —— lint 不过就起不来 / 打不出包。这是设计，不要为了起服务去改脚本。
+>
+> **`release/` 没有生成脚本**：它是**手动维护**的发布目录（产物贴入后提交），`build` 只写 `dist/`，不会清空或重建它。
 
 ### 包管理器与实测版本
 
@@ -94,10 +96,10 @@ npm run preview
 |---|---|---|
 | `API_PATH` | 接口前缀，默认 `/api` | `.env.example`；构建期由 `vite.plugins/envReplace.ts` 替换 `process.env.API_PATH` |
 | `SYSTEM_NAME` | 侧栏 Logo / 登录页品牌 / 底栏名称，默认 `MyBlog` | 同上 |
-| `PROXY_TARGET` | **仅本地联调用**，dev 代理指向本地 worker（如 `http://127.0.0.1:8787`） | 进程环境变量（`vite.config.ts` 读 `process.env.PROXY_TARGET`），不写进 `.env.example` |
+| `PROXY_TARGET` | **仅本地联调用**，dev 代理指向本地 worker（如 `http://127.0.0.1:8787`） | `.env.example` / `.env.dev`；`vite.config.ts` 读 `loadEnv()` 的 `env.PROXY_TARGET`（进程环境变量仍可覆盖） |
 
 - `.gitignore` 只放行 `.env.example`；`.env` / `.env.dev` / `.env.production` 属敏感，**不入库**
-- 未建 `.env.*` 也能跑：`vite.config.ts` 给 `API_PATH`/`SYSTEM_NAME` 兜了默认值
+- ⚠️ `API_PATH` / `SYSTEM_NAME` 的兜底默认值**已移除**（`vite.config.ts` 现在直接用 `loadEnv()` 的结果）：未建 `.env.*` 时这两个值落空，构建产物里的接口前缀会变成 `undefined` —— 构建/发版前必须确保 `.env.*` 存在且有值
 
 ---
 
@@ -116,7 +118,7 @@ npm run preview
 | `src/utils/` | 工具：`utils.ts`（加解密/类型）、`request.js`（前台与登录共用）、`object.ts`、`postMessage.js` | 改前必读 |
 | `public/` | 静态资源、`web.loader*.js`（站点资源加载器） | 可直接加，**不改既有** |
 | `docs/` | `部署手册.md` | **需授权** |
-| `release/` | 构建产物（**入库**：Pages 直接上传整个目录）；**只由手动 `npm run build` 生成**，dev / CI / hook 都不会写它 | 不要手改里面的文件；改了源码就重新 build 再提交 |
+| `release/` | **手动维护的发布目录**（**入库**：Pages 直接上传整个目录）。只有你手动贴入的产物，`npm run build` 只写 `dist/`，任何脚本都不清空、不重建它（`release/.gitkeep` 为占位） | 手动维护；贴入新产物后提交 |
 
 ---
 
@@ -124,14 +126,14 @@ npm run preview
 
 | 红线 | 为什么 |
 |---|---|
-| **不许手改 `src/auto-imports.d.ts`** | `unplugin-auto-import` 每次启动 / 构建重写；要加自动导入改 `vite.config.ts` 的 `AutoImport({ imports })` |
+| **不许手改 `src/auto-imports.d.ts`** | `unplugin-auto-import` 每次启动 / 构建重写；要加自动导入改 `vite.plugins/autoImport.js` |
 | **不许动 `vite.plugins/build/rollupOptions.js` 里 `manualChunks` 的 vxe / md / echarts 分组** | 分组是踩坑换来的：vxe 全家（`@vxe-ui`/`vxe-table`/`vxe-pc-ui`/`xe-utils`/`dom-zindex`）必须同 chunk，否则跨 chunk 循环引用触发 ESM TDZ；`echarts`+`zrender`、`md-editor-v3`+`@codemirror`+`@lezer` 同理 |
 | **不许改 `.env.example` 的键名 `API_PATH` / `SYSTEM_NAME`** | 被 `vite.plugins/envReplace.ts` 在构建期替换，改键名会让替换**静默落空** |
 | **不许把 `.env*` 真实值提交** | 铁律六；`.gitignore` 只放行 `.env.example` |
 | **不许顺手升级 `ant-design-vue` / `vxe-table`** | 两个都是锁死版本（无 `^`），升级属跨代重构 |
 | **不许把接口改成跨域调用** | 页面与接口必须同域：登录是 HttpOnly Cookie，且 `*.pages.dev` 子域无法配 `/api/*` 路由 |
 | **不要"顺手恢复" `vueDevTools()`** | `vite.config.ts` 里它是注释状态（原注释：排查 LINE 浏览器卡死），属未结兼容问题 |
-| **不许给 build 加自动触发** | `release/` 是入库的发布快照，**只能由手动 `npm run build` 生成**；不要串进 `dev` / `pre*` 脚本 / CI / git hook，否则入库产物会变成不可控的随机快照 |
+| **不许让任何脚本写 `release/`，也不许给 build 加自动触发** | `release/` 是手动维护的发布快照；`dev` / `pre*` / CI / git hook / `build` 都不能写它或清空它，否则入库产物会变成不可控的随机快照 |
 
 ---
 
@@ -211,13 +213,14 @@ src/views/admin/page/<模块>/
 
 ## 7. 构建要点
 
-- **发布目录**：`build.outDir = 'release'` + `emptyOutDir: true`；多页插件也把 `index.html` 复制到 `release/` 下对应路由目录。该目录**入库**
+- **产物目录**：`build` 走 Vite 默认 `dist/`（`emptyOutDir: true` 只清空 `dist/`，`.gitignore` 已忽略）；多页插件按解析后的 `build.outDir` 把 `index.html` 复制到各路由目录
+- **发布目录**：`release/` 是**手动维护**的入库目录，不再有任何脚本生成它（见 §5 红线）
 - **env 替换**：`vite.plugins/envReplace.ts` 只在应用代码里替换 `process.env.*`，跳过 `node_modules`
 - **多页产物**：`vite.plugins/multipage.ts` 在 `build` 后按 `index.config.ts` 为每个静态路由复制一份 `index.html`（跳过含 `:` 的动态路由）
 - **分包**：`chunk-vue` / `chunk-antd` / `chunk-vxe` / `chunk-md` / `chunk-echarts` / `chunk-vendor`
 - **压缩**：`terser`，丢 `log/info/debug/trace`，保留 `warn/error`
-- **本地接口联调**：`wrangler dev`（api 仓库，端口 `8787`）+ `PROXY_TARGET=http://127.0.0.1:8787 npm run dev`
-  - **不设 `PROXY_TARGET` 时不转发 `/api`**（`af7a4e5` 去掉了线上兜底）：此时 dev 的接口请求会失败，属预期，不要再把兜底加回去
+- **本地接口联调**：api 仓库起 `wrangler dev`（端口 `8787`），在本工程 `.env.dev` 里写 `PROXY_TARGET = 'http://127.0.0.1:8787'`（`vite.config.ts` 用 `loadEnv()` 读它，进程环境变量仍可覆盖）
+  - **没有 `PROXY_TARGET` 时**：代理 target 为空，每个 `/api` 请求都会被 Vite 代理拒绝并打印 `http proxy error: Must provide a proper URL as target`（返回 500），属预期，不要再把线上兜底加回去
 
 ---
 
@@ -225,11 +228,11 @@ src/views/admin/page/<模块>/
 
 | 项 | 取值 |
 |---|---|
-| 当前分支 | `feature/arch-refactor`（改造分支，**未推送**） |
+| 当前分支 | `feature/arch-refactor`（已于 2026-11-29 回流，与 `main` 同一提交） |
 | 基线分支 | `main` |
 | 远程 | `origin` → `https://github.com/myhome-git/cloudflare-myblog.git` |
-| 集成分支 / MR 目标 | **待宿主确认**（仓库只有 `main` 与本次改造分支） |
-| `release/` | **入库**：构建产物随仓库分发，部署者下载整个目录上传 Pages。只由**手动** `npm run build` 生成（`emptyOutDir` 会先清空，文件名带 hash，每次构建是整批替换）。旧 `dist/` 已停用并在 `.gitignore` 中忽略 |
+| 集成分支 / MR 目标 | `main`（2026-11-29 已用 `--no-ff` 合入并推送，`origin/main` = 合并提交） |
+| `release/` | **入库、手动维护**：部署者下载整个目录上传 Pages；内容由维护者手动贴入（`npm run build` 只写 `dist/`，不碰 `release/`） |
 
 > 通用流程见 `D:\ai-worker-docs\git工作流.md`。**没有明确集成分支前，不要自行假设 MR 目标。**
 
@@ -250,7 +253,7 @@ src/views/admin/page/<模块>/
 
 **改前三件事**
 
-1. `git status --porcelain` —— 确认工作区状态（`dist/` 已停用并被忽略；`release/` 是入库产物，改源码后要么重新 build 要么明确知道它已过期）
+1. `git status --porcelain` —— 确认工作区状态（`dist/` 被忽略；`release/` 是手动维护的入库目录，改源码后它不会自动更新，需要自己贴入新产物）
 2. `git log --oneline -5` —— 看最近在改什么
 3. `npm run lint` —— 拿基线
 
@@ -263,7 +266,7 @@ src/views/admin/page/<模块>/
 | 页面 / 组件 | `npm run dev` 能起、目标页能进、控制台无新报错 |
 | 路由 / 菜单 | 登录 → `/admin` → 目标路由可直达、刷新不 404 |
 | 接口契约 | 本地 `wrangler dev` + `PROXY_TARGET` 下，目标列表 / 详情 / 删除返回 200 |
-| 构建配置 / 依赖 | `npm run build` 通过，且 chunk 分组未变（对比 `release/assets` 文件名前缀） |
+| 构建配置 / 依赖 | `npm run build` 通过，且 chunk 分组未变（对比 `dist/assets` 文件名前缀） |
 | 主题 | 明暗切换后侧栏 / 卡片 / 表格 / 弹窗都跟随，刷新不闪白 |
 
 > 验不过就停手报告，不要"再改改看"（铁律八）。
@@ -281,7 +284,7 @@ src/views/admin/page/<模块>/
 
 | 项 | 状态 |
 |---|---|
-| 集成分支 / MR 目标 | 只有 `main` + `feature/arch-refactor`；**待宿主确认** |
+| ~~集成分支 / MR 目标~~ | 已确认 `main`（2026-11-29 合并），此项关闭 |
 | 前台 `/app` 是否迁到后台 `useRequest` | 仍用 `src/utils/request.js`（后台用 `hooks/useRequest`，两套并存）；是否统一待定。注：`requestTiming` 目前**没有任何调用方**，不构成迁移阻碍 |
 | 前台 Markdown | 已于 `b745304` 迁到 `c-markdown`，`src/views/componentsPlus/` 已删除（不再是待办） |
 | i18n / 按钮权限 / 动态路由 / 路由时间戳守卫 | 本轮按决定**未移植**（接口侧无角色与菜单数据）；后续是否补待定 |
