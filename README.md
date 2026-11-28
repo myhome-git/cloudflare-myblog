@@ -170,4 +170,4 @@ src/views/admin/page/<模块>/
   (接口统一走 `createApi`，自动拼 `API_PATH` 前缀)
 - Theme is managed by `stores/theme` + `hooks/useTheme` (明暗主题由 Pinia store 统一管理)
 - Environment variables `API_PATH` / `SYSTEM_NAME` are replaced at build time by
-  `vite-plugin-env-replace.ts` (环境变量在构建期替换，键名不可改)
+  `vite.plugins/envReplace.ts` (环境变量在构建期替换，键名不可改)

@@ -92,7 +92,7 @@ npm run preview
 
 | 键 | 用途 | 落点 |
 |---|---|---|
-| `API_PATH` | 接口前缀，默认 `/api` | `.env.example`；构建期由 `vite-plugin-env-replace.ts` 替换 `process.env.API_PATH` |
+| `API_PATH` | 接口前缀，默认 `/api` | `.env.example`；构建期由 `vite.plugins/envReplace.ts` 替换 `process.env.API_PATH` |
 | `SYSTEM_NAME` | 侧栏 Logo / 登录页品牌 / 底栏名称，默认 `MyBlog` | 同上 |
 | `PROXY_TARGET` | **仅本地联调用**，dev 代理指向本地 worker（如 `http://127.0.0.1:8787`） | 进程环境变量（`vite.config.ts` 读 `process.env.PROXY_TARGET`），不写进 `.env.example` |
 
@@ -125,8 +125,8 @@ npm run preview
 | 红线 | 为什么 |
 |---|---|
 | **不许手改 `src/auto-imports.d.ts`** | `unplugin-auto-import` 每次启动 / 构建重写；要加自动导入改 `vite.config.ts` 的 `AutoImport({ imports })` |
-| **不许动 `vite.config.ts` 里 `manualChunks` 的 vxe / md / echarts 分组** | 分组是踩坑换来的：vxe 全家（`@vxe-ui`/`vxe-table`/`vxe-pc-ui`/`xe-utils`/`dom-zindex`）必须同 chunk，否则跨 chunk 循环引用触发 ESM TDZ；`echarts`+`zrender`、`md-editor-v3`+`@codemirror`+`@lezer` 同理 |
-| **不许改 `.env.example` 的键名 `API_PATH` / `SYSTEM_NAME`** | 被 `vite-plugin-env-replace` 在构建期替换，改键名会让替换**静默落空** |
+| **不许动 `vite.plugins/build/rollupOptions.js` 里 `manualChunks` 的 vxe / md / echarts 分组** | 分组是踩坑换来的：vxe 全家（`@vxe-ui`/`vxe-table`/`vxe-pc-ui`/`xe-utils`/`dom-zindex`）必须同 chunk，否则跨 chunk 循环引用触发 ESM TDZ；`echarts`+`zrender`、`md-editor-v3`+`@codemirror`+`@lezer` 同理 |
+| **不许改 `.env.example` 的键名 `API_PATH` / `SYSTEM_NAME`** | 被 `vite.plugins/envReplace.ts` 在构建期替换，改键名会让替换**静默落空** |
 | **不许把 `.env*` 真实值提交** | 铁律六；`.gitignore` 只放行 `.env.example` |
 | **不许顺手升级 `ant-design-vue` / `vxe-table`** | 两个都是锁死版本（无 `^`），升级属跨代重构 |
 | **不许把接口改成跨域调用** | 页面与接口必须同域：登录是 HttpOnly Cookie，且 `*.pages.dev` 子域无法配 `/api/*` 路由 |
@@ -212,8 +212,8 @@ src/views/admin/page/<模块>/
 ## 7. 构建要点
 
 - **发布目录**：`build.outDir = 'release'` + `emptyOutDir: true`；多页插件也把 `index.html` 复制到 `release/` 下对应路由目录。该目录**入库**
-- **env 替换**：`vite-plugin-env-replace.ts` 只在应用代码里替换 `process.env.*`，跳过 `node_modules`
-- **多页产物**：`vite.config.multipage.ts` 在 `build` 后按 `index.config.ts` 为每个静态路由复制一份 `index.html`（跳过含 `:` 的动态路由）
+- **env 替换**：`vite.plugins/envReplace.ts` 只在应用代码里替换 `process.env.*`，跳过 `node_modules`
+- **多页产物**：`vite.plugins/multipage.ts` 在 `build` 后按 `index.config.ts` 为每个静态路由复制一份 `index.html`（跳过含 `:` 的动态路由）
 - **分包**：`chunk-vue` / `chunk-antd` / `chunk-vxe` / `chunk-md` / `chunk-echarts` / `chunk-vendor`
 - **压缩**：`terser`，丢 `log/info/debug/trace`，保留 `warn/error`
 - **本地接口联调**：`wrangler dev`（api 仓库，端口 `8787`）+ `PROXY_TARGET=http://127.0.0.1:8787 npm run dev`
