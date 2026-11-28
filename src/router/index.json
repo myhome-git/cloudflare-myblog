@@ -11,8 +11,13 @@
         "source": "/login/index.vue"
     },
     {
+        "path": "/logout",
+        "name": "登出",
+        "source": "/logout/index.vue"
+    },
+    {
         "path": "/:pathMatch(.*)*",
         "name": "NotFound",
-        "source": "/NotFound.vue"
+        "source": "/NotFoundPage.vue"
     }
 ]

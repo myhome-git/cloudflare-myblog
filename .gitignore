@@ -12,6 +12,7 @@ dist-ssr
 .vite
 *.local
 /bun.lock
+/dist
 
 # Environment variables
 .env*

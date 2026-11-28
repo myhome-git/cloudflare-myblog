@@ -8,9 +8,6 @@
   position: fixed;
   display: flex;
   flex-direction: column;
-  --appwin--bg-color-opacity: 0.2;
-  --appwin--bg-color-opacity-hover: 0.2;
-  --appwin--border-color-opacity: 0.5;
 }
 /* 所有内容在背景层之上 */
 .app-win > * {
@@ -18,124 +15,170 @@
   z-index: 1;
 }
 
-/* ========== 主题配色 ========== */
+/* ==================================================================
+   明暗主题
+   ==================================================================
+   由 src/stores/theme.ts 在 body 上挂 light / dark 两个 class 之一，
+   并同步 documentElement 的 color-scheme（让浏览器原生控件跟随）。
 
-/* 默认主题 - 淡紫灰 */
-body.default .app-win{
-  --appwin--bg-color-rgb: 126, 87, 194;
-  --appwin--bg-color-opacity: 0.2;
-  --appwin--bg-color-rgb-hover: 130, 120, 160;
-  --appwin--bg-color-opacity-hover: 0.5;
-  --appwin--border-color-rgb: var(--appwin--bg-color-rgb);
-  --appwin--border-color-opacity: 0.35;
-  --appwin--color-hover: #ffffff;
-  --appwin--color: 255, 255, 255;
-  --appwin--color-opacity: 1;
-  background-color: rgba(var(--appwin--bg-color-rgb), var(--appwin--bg-color-opacity));
-  color: rgba(var(--appwin--color), var(--appwin--color-opacity));
+   变量用【语义化】命名（bg / surface / text / border…）而不是
+   "颜色 + 不透明度"的堆叠 —— 后者在切换明暗时要重算叠加结果，
+   容易算错；语义变量直接给最终色值，改起来一目了然。
+
+   色板对齐 system-admin-child（Tailwind 体系）：
+     · 主色 teal 青绿  #14b8a6（浅色下用 #0d9488 保证对比度）
+     · 深色底 slate    #0f172a / #1e293b / #334155
+     · 中性灰 gray     #f3f4f6 / #e5e7eb / #6b7280 / #9ca3af
+   ================================================================== */
+
+/* ---------- 浅色：纯白侧栏 + 浅灰内容区 ---------- */
+body.light {
+  --app-bg: #ffffff;            /* 页面底（浅色下与面板同色，纯白） */
+  --app-surface: #ffffff;       /* 卡片 / 面板 */
+  --app-sidebar: #ffffff;       /* 侧边栏（纯白） */
+  --app-header: #ffffff;        /* 顶栏 */
+  --app-hover: #f3f4f6;         /* 悬停底（gray-100，用于按钮/表格等中性场景） */
+  --app-hover-tint: #ccfbf1;    /* 菜单项悬停：淡青（teal-100） */
+  --app-active: #f0fdfa;        /* 选中底：极淡青（teal-50），更轻 */
+  --app-text: #0f172a;          /* 主文字（slate-900） */
+  --app-text-dim: #6b7280;      /* 次要文字（gray-500） */
+  --app-text-inverse: #ffffff;  /* 反色文字（用于主色底上） */
+  --app-border: #e5e7eb;        /* 分隔线（gray-200） */
+  /* 表格专用边框：比 --app-border 略深一档。
+     表格内线条密集，若与表头底色同色会看不见（深色下尤其明显）。 */
+  --app-table-border: #d8dce3;
+  /* 浅色底上用 teal-600：teal-500 在白色上对比度偏低 */
+  --app-primary: #0d9488;
+  /* 主色的弱化版：用于不需要抢眼的主色描边（如标签栏底边） */
+  --app-primary-weak: rgba(13, 148, 136, 0.35);
+  /* 危险色：删除、关闭等破坏性操作（悬停时提示"这是有代价的动作"） */
+  --app-danger: #e5484d;
+  --app-shadow: rgba(0, 0, 0, 0.08);
 }
 
-/* 绿色主题 - 清新草木绿 */
-body.green .app-win{
-  --appwin--bg-color-rgb: 102, 187, 106;
-  --appwin--bg-color-opacity: 0.2;
-  --appwin--bg-color-rgb-hover: 27, 94, 32;
-  --appwin--bg-color-opacity-hover: 0.5;
-  --appwin--border-color-rgb: var(--appwin--bg-color-rgb);
-  --appwin--border-color-opacity: 0.35;
-  --appwin--color: 255, 255, 255;
-  --appwin--color-opacity: 1;
-  background-color: rgba(var(--appwin--bg-color-rgb), var(--appwin--bg-color-opacity));
-  color: rgba(var(--appwin--color), var(--appwin--color-opacity));
+/* ---------- 深色：slate 石板灰蓝 ---------- */
+body.dark {
+  --app-bg: #1e293b;            /* 页面底（与面板同色，整体统一为 slate-800） */
+  --app-surface: #1e293b;       /* 卡片 / 面板（slate-800） */
+  --app-sidebar: #1e293b;
+  --app-header: #1e293b;
+  --app-hover: #334155;         /* 悬停底（slate-700） */
+  --app-hover-tint: #134e4a;    /* 菜单项悬停：暗青（teal-900） */
+  --app-active: #0f2e2b;        /* 选中底：更暗一档（teal-950） */
+  --app-text: #f1f5f9;          /* 主文字（slate-100） */
+  --app-text-dim: #94a3b8;      /* 次要文字（slate-400） */
+  --app-text-inverse: #0f172a;
+  --app-border: #334155;        /* 分隔线（slate-700） */
+  /* 表格专用边框：比 --app-border 略浅一档。
+     深色下表头底色也是 #334155，若边框同色则线条完全看不见。 */
+  --app-table-border: #475569;
+  /* 深色底上用 teal-500：更亮，与暗底形成足够对比 */
+  --app-primary: #14b8a6;
+  /* 主色的弱化版（深色下透明度略高，暗底上太淡会看不见） */
+  --app-primary-weak: rgba(20, 184, 166, 0.4);
+  /* 危险色：深色下用更亮一档，保证在暗底上足够醒目 */
+  --app-danger: #ff6369;
+  --app-shadow: rgba(0, 0, 0, 0.5);
 }
 
-/* 蓝色主题 - 天空蓝 */
-body.blue .app-win{
-  --appwin--bg-color-rgb: 66, 165, 245;
-  --appwin--bg-color-opacity: 0.2;
-  --appwin--bg-color-rgb-hover: 13, 71, 161;
-  --appwin--bg-color-opacity-hover: 0.5;
-  --appwin--border-color-rgb: var(--appwin--bg-color-rgb);
-  --appwin--border-color-opacity: 0.35;
-  --appwin--color-hover: #ffffff;
-  --appwin--color: 255, 255, 255;
-  --appwin--color-opacity: 1;
-  background-color: rgba(var(--appwin--bg-color-rgb), var(--appwin--bg-color-opacity));
-  color: rgba(var(--appwin--color), var(--appwin--color-opacity));
+/* ---------- 应用变量 ---------- */
+body.light .app-win,
+body.dark .app-win {
+  background-color: var(--app-bg);
+  color: var(--app-text);
 }
 
-/* 粉色主题 - 樱花粉 */
-body.pink .app-win{
-  --appwin--bg-color-rgb: 240, 98, 146;
-  --appwin--bg-color-opacity: 0.2;
-  --appwin--bg-color-rgb-hover: 136, 14, 79;
-  --appwin--bg-color-opacity-hover: 0.5;
-  --appwin--border-color-rgb: var(--appwin--bg-color-rgb);
-  --appwin--border-color-opacity: 0.35;
-  --appwin--color-hover: #ffffff;
-  --appwin--color: 255, 255, 255;
-  --appwin--color-opacity: 1;
-  background-color: rgba(var(--appwin--bg-color-rgb), var(--appwin--bg-color-opacity));
-  color: rgba(var(--appwin--color), var(--appwin--color-opacity));
+/* 平滑过渡：切换主题时颜色渐变而不是硬切（避免闪一下） */
+body.light,
+body.light .app-win,
+body.dark,
+body.dark .app-win {
+  transition: background-color 0.25s ease, color 0.25s ease;
 }
 
-/* 象牙白主题 - 温暖米白 */
-body.Ivory .app-win{
-  --appwin--bg-color-rgb: 245, 235, 220;
-  --appwin--bg-color-opacity: 0.25;
-  --appwin--bg-color-rgb-hover: 180, 160, 130;
-  --appwin--bg-color-opacity-hover: 0.5;
-  --appwin--border-color-rgb: var(--appwin--bg-color-rgb);
-  --appwin--border-color-opacity: 0.35;
-  --appwin--color-hover: #333333;
-  --appwin--color: 51, 51, 51;
+/* ==================================================================
+   兼容层：旧的 --appwin-- 变量
+   ==================================================================
+   layout/Index.vue 与 layout/sider/Index.vue 仍引用这组旧变量。
+   这里把旧变量映射到新的语义变量上，使那两个文件【无需改动】即可
+   随主题切换 —— 减少本次改动的波及面。
+   将来若清理旧变量，删掉这一段即可。
+
+   注意语义对应关系（容易搞错）：
+     --appwin--bg-color-rgb    在旧代码里表示【主题色】，
+       用于菜单选中项背景、logo 区背景等，**不是**面板底色。
+       故映射到 --app-primary-rgb 而非 --app-surface-rgb。
+     --appwin--color           表示【前景文字色】→ --app-text-rgb
+   ================================================================== */
+body.light .app-win,
+body.dark .app-win {
+  --appwin--bg-color-rgb: var(--app-primary-rgb);
+  --appwin--bg-color-opacity: 1;
+  --appwin--bg-color-rgb-hover: var(--app-primary-rgb);
+  --appwin--bg-color-opacity-hover: 1;
+  --appwin--border-color-rgb: var(--app-border-rgb);
+  --appwin--border-color-opacity: 1;
+  --appwin--color: var(--app-text-rgb);
   --appwin--color-opacity: 1;
-  background-color: rgba(var(--appwin--bg-color-rgb), var(--appwin--bg-color-opacity));
-  color: rgba(var(--appwin--color), var(--appwin--color-opacity));
+  --appwin--color-hover: var(--app-primary);
 }
 
-/* 灰色主题 - 简约灰 */
-body.gray .app-win{
-  --appwin--bg-color-rgb: 158, 158, 158;
-  --appwin--bg-color-opacity: 0.2;
-  --appwin--bg-color-rgb-hover: 66, 66, 66;
-  --appwin--bg-color-opacity-hover: 0.5;
-  --appwin--border-color-rgb: var(--appwin--bg-color-rgb);
-  --appwin--border-color-opacity: 0.35;
-  --appwin--color-hover: #ffffff;
-  --appwin--color: 255, 255, 255;
-  --appwin--color-opacity: 1;
-  background-color: rgba(var(--appwin--bg-color-rgb), var(--appwin--bg-color-opacity));
-  color: rgba(var(--appwin--color), var(--appwin--color-opacity));
+/* 供上面的兼容层换算用的 rgb 分量（须与上方色值保持一致） */
+body.light {
+  --app-surface-rgb: 255, 255, 255;
+  --app-hover-rgb: 243, 244, 246;
+  --app-border-rgb: 229, 231, 235;
+  --app-text-rgb: 15, 23, 42;
+  --app-primary-rgb: 13, 148, 136;
+}
+body.dark {
+  --app-surface-rgb: 30, 41, 59;
+  --app-hover-rgb: 51, 65, 85;
+  --app-border-rgb: 51, 65, 85;
+  --app-text-rgb: 241, 245, 249;
+  --app-primary-rgb: 20, 184, 166;
 }
 
-/* 棕褐色主题 - 复古暖棕 */
-body.sepia .app-win{
-  --appwin--bg-color-rgb: 161, 136, 103;
-  --appwin--bg-color-opacity: 0.2;
-  --appwin--bg-color-rgb-hover: 93, 64, 55;
-  --appwin--bg-color-opacity-hover: 0.5;
-  --appwin--border-color-rgb: var(--appwin--bg-color-rgb);
-  --appwin--border-color-opacity: 0.35;
-  --appwin--color-hover: #ffffff;
-  --appwin--color: 255, 255, 255;
-  --appwin--color-opacity: 1;
-  background-color: rgba(var(--appwin--bg-color-rgb), var(--appwin--bg-color-opacity));
-  color: rgba(var(--appwin--color), var(--appwin--color-opacity));
-}
+/* ==================================================================
+   VXE Table 主题对齐
+   ==================================================================
+   列表页的表格用的是 vxe-grid（不是 antd Table），它不认上面的 --app-* 变量，
+   而是走自己的一套 --vxe-ui-* 变量；暗色由
+   [data-vxe-ui-theme=dark]（src/stores/theme.ts 里同步）启用。
 
-/* 暗色主题 - 深邃夜空 */
-body.dark .app-win{
-  color: #e0e0e0;
-  --appwin--bg-color-rgb: 255, 255, 255;
-  --appwin--bg-color-opacity: 0.08;
-  --appwin--bg-color-rgb-hover: 255, 255, 255;
-  --appwin--bg-color-opacity-hover: 0.25;
-  --appwin--border-color-rgb: var(--appwin--bg-color-rgb);
-  --appwin--border-color-opacity: 0.1;
-  --appwin--color-hover: #333333;
-  --appwin--color: 51, 51, 51;
-  --appwin--color-opacity: 1;
-  background-color: rgba(var(--appwin--bg-color-rgb), var(--appwin--bg-color-opacity));
-  color: rgba(var(--appwin--color), var(--appwin--color-opacity));
+   VXE 内置暗色是通用灰（#121212），与本项目的 slate 深蓝不同调，
+   故这里用我们的语义变量覆盖关键几项，让表格融入主题。
+   仅覆盖必要的（底色/文字/边框/主色），其余沿用 VXE 默认，避免过度干预。
+
+   两个必须同时满足的条件：
+
+   1) 规则要挂在【变量所在的那一层】
+      --app-* 系列定义在 body.light / body.dark 上，
+      而 CSS 变量只沿 DOM 向下继承 —— 若把规则挂在 html 上，
+      其中的 var(--app-*) 看不到后代 body 上的定义，解析失败。
+      因此这里必须挂 body，而不是 html。
+
+   2) 特异性要高于 VXE 自身
+      VXE 的规则是 [data-vxe-ui-theme=dark]，特异性 (0,1,0)。
+      用 body[data-vxe-ui-theme] 得到 (0,1,1)，可稳定覆盖，
+      不依赖样式加载顺序。
+   ================================================================== */
+body[data-vxe-ui-theme] {
+  --vxe-ui-layout-background-color: var(--app-surface);
+  --vxe-ui-font-color: var(--app-text);
+  --vxe-ui-font-lighten-color: var(--app-text-dim);
+  --vxe-ui-font-darken-color: var(--app-text-dim);
+  --vxe-ui-table-border-color: var(--app-table-border);
+  /* 表头背景用 --app-hover（比表体略深/略浅），而不是 --app-bg：
+     否则浅色下表头与表体同为 #fff 会糊在一起，深色下方向也反了。 */
+  --vxe-ui-table-header-background-color: var(--app-hover);
+  --vxe-ui-table-row-hover-background-color: var(--app-active);
+  --vxe-ui-table-row-striped-background-color: var(--app-hover);
+  --vxe-ui-table-row-hover-striped-background-color: var(--app-active);
+  --vxe-ui-table-header-font-color: var(--app-text);
+  --vxe-ui-input-border-color: var(--app-border);
+  --vxe-ui-input-placeholder-color: var(--app-text-dim);
+  --vxe-ui-base-popup-border-color: var(--app-border);
+  /* 主色：选中/聚焦等强调态 */
+  --vxe-ui-font-primary-color: var(--app-primary);
 }

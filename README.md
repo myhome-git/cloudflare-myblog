@@ -10,8 +10,8 @@ https://blog.myhome1985.dpdns.org
 
 ### 重要说明
 - **必须先部署 api**，链接地址：https://github.com/myhome-git/cloudflare-myblog-api
-- 如果想快速部署的话，直接下载dist内的压缩包，上传到cloudflare的pages就行（推荐），具体：首页->计算(workers)->workers和pages->创建->pages->使用直接上传->开始使用->创建项目（名称为pages-myblog）->部署站点
-- 上传dist后绑定自己的域名，用自己的域名访问，例如：blog.xxx.com，具体：首页->计算(workers)->workers和pages->pages-myblog->自定义域->设置自定义域
+- 如果想快速部署的话，直接下载release内的压缩包，上传到cloudflare的pages就行（推荐），具体：首页->计算(workers)->workers和pages->创建->pages->使用直接上传->开始使用->创建项目（名称为pages-myblog）->部署站点
+- 上传release后绑定自己的域名，用自己的域名访问，例如：blog.xxx.com，具体：首页->计算(workers)->workers和pages->pages-myblog->自定义域->设置自定义域
 - 进入自己的域名菜单，找到workers路由，添加一条规则，例如：blog.xxx.com/api/*，选择自己的worker-myblog，这里应该首先部署api，链接地址：https://github.com/myhome-git/cloudflare-myblog-api
 - **注意**：页面与接口必须在同一个自定义域名下，`/api/*` 路由是登录和数据的必要条件；`*.pages.dev` 平台子域无法配置路由
 
@@ -57,9 +57,11 @@ MIT License - 免责声明
   - Vite for fast development
   - Bun for package management and runtime
   - Ant Design Vue for UI components
+  - Vxe Table + Vxe PC UI for admin data grids
   - TypeScript support
-  - Markdown editor (Cherry Markdown)
+  - Markdown editor (md-editor-v3)
   - ECharts for data visualization
+  - Light/Dark theme (CSS variables + antd ConfigProvider)
 
 ## Recommended IDE Setup / 推荐 IDE 设置
 
@@ -105,24 +107,52 @@ vite    v6.2.0
 
 ```
 src/
-├── assets/           # Static assets (静态资源)
-├── components/       # Reusable components (可复用组件)
-├── router/           # Router configuration (路由配置)
-├── utils/            # Utility functions (工具函数)
-├── views/            # Page components (页面组件)
-│   ├── admin/        # Admin dashboard (后台管理)
-│   └── app/          # Frontend pages (前台页面)
-└── App.vue          # Root component (根组件)
+├── assets/           # Static assets (静态资源：main.css / base.css)
+├── components/       # Component library (通用组件库，c-* 前缀)
+│   ├── Button/       # c-button
+│   ├── Form/         # c-form（查询表单 / 弹窗表单）
+│   ├── Grid/         # c-grid（查询区 + 表格区装配）
+│   ├── Table/        # c-table（vxe-grid 封装）
+│   ├── TableAction/  # c-table-action（行操作按钮）
+│   ├── Tree/         # c-tree（zTree 封装，无页面使用时不会初始化）
+│   ├── Modal/        # c-modal（动态弹窗宿主）
+│   └── MarkdownEditor/ # c-markdown / c-markdown-preview
+├── hooks/            # Composables (useApi/useRequest/useGrid/useTable/useForm/useDataSource/useModal/useTheme …)
+├── stores/           # Pinia (theme 明暗主题 / tagsView 多标签)
+├── router/           # Router (baseRouterBuild 静态装配，index*.json 配路由)
+├── utils/            # Utilities (加解密、类型判断、前台请求封装)
+├── views/            # Pages (页面)
+│   ├── admin/        # Admin dashboard (后台：layout 骨架 + page/<模块>)
+│   ├── app/          # Frontend pages (前台博客展示)
+│   └── login/        # Login (brandWall 品牌墙 + loginForm 表单)
+└── App.vue          # Root component (根组件，含主题 ConfigProvider)
+```
+
+### 后台页面约定（新增模块照此建目录）
+
+```
+src/views/admin/page/<模块>/
+├── index.vue                # 页面入口（<c-grid> + 装配结果）
+└── components/page/
+    ├── index.js             # pageOption：query / formConfig / tableConfig
+    ├── api.js               # createApi 接口定义（page/detail/post/put/delete）
+    ├── form.js              # 查询表单配置
+    ├── table.js             # 表格列、工具栏动作、取数函数
+    ├── dataSource.js        # 下拉数据源（可选）
+    └── modal/add.vue        # 新增 / 编辑弹窗（可选）
 ```
 
 ## Key Components / 主要组件
 
 - **Admin Panel**: 后台管理面板
-  - Dashboard with statistics charts (统计图表仪表板)
+  - Config-driven CRUD pages (配置驱动页面：index.vue + components/page/*)
+  - Statistics dashboard with cards and charts (卡片化首页 + 统计图表)
   - Blog post CRUD operations (博客文章增删改查)
-  - Category management (分类管理)
-  - User management (用户管理)
-  
+  - Category / Notepad / Friendly links management (分类 / 日记 / 友链管理)
+  - Account management (账户管理)
+  - Database backup management (数据库备份管理)
+  - Multi-tab navigation and light/dark theme (多标签页 + 明暗主题)
+
 - **Frontend**: 前台展示
   - Blog listing with pagination (分页博客列表)
   - Blog detail view with Markdown rendering (Markdown 渲染的博客详情)
@@ -132,7 +162,12 @@ src/
 ## Development Notes / 开发说明
 
 - The project uses Ant Design Vue for UI components (项目使用 Ant Design Vue 作为 UI 组件库)
-- Markdown editor is implemented with Cherry Markdown (使用 Cherry Markdown 实现 Markdown 编辑器)
-- Routing is configured with Vue Router (使用 Vue Router 进行路由配置)
-- API requests are handled with Axios (使用 Axios 处理 API 请求)
-- State management is handled with Vue's reactivity system (使用 Vue 的响应式系统进行状态管理)
+- Admin grids are built on Vxe Table through the `c-table` / `c-grid` components (后台表格统一走 vxe-table 封装)
+- Markdown editor is implemented with md-editor-v3 (使用 md-editor-v3 实现 Markdown 编辑器)
+- Routing is configured with Vue Router, assembled by `baseRouterBuild` from `src/router/*.json`
+  (路由由 `baseRouterBuild` 读取 `src/router/*.json` 装配，组件路径不存在时兜底到 NotFoundPage)
+- API requests are handled with Axios, wrapped by `hooks/useApi` + `hooks/useRequest`
+  (接口统一走 `createApi`，自动拼 `API_PATH` 前缀)
+- Theme is managed by `stores/theme` + `hooks/useTheme` (明暗主题由 Pinia store 统一管理)
+- Environment variables `API_PATH` / `SYSTEM_NAME` are replaced at build time by
+  `vite.plugins/envReplace.ts` (环境变量在构建期替换，键名不可改)

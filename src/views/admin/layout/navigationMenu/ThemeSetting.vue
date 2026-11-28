@@ -1,74 +1,64 @@
 <template>
-    <a-sub-menu key="theme" :title="`主题-${themeLabel}`">
+    <!-- 一键切换明暗：点一下就在 浅色 ⇄ 深色 之间切。
+         需要「跟随系统」时用右侧下拉显式选择（auto 不参与点击循环，
+         否则会出现"点了没反应"的错觉）。
+
+         图标说明：Ant Design Vue 没有月亮/太阳图标，
+         故用灯泡表示亮度：实心＝当前是浅色（亮）、线框＝当前是深色。 -->
+    <a-menu-item key="theme-toggle" @click="toggle">
         <template #icon>
-            <BgColorsOutlined />
+            <BulbFilled v-if="!isDark" />
+            <BulbOutlined v-else />
         </template>
-        <a-menu-item
-            v-for="item in themeItems"
-            :key="`theme-${item.key}`"
-            @click="handleSettingChange(item.key)"
-        >
-            <component :is="item.icon" v-if="item.icon" />
-            {{ item.label }}
-        </a-menu-item>
-    </a-sub-menu>
+        <span class="theme-toggle-label">{{ isDark ? '深色模式' : '浅色模式' }}</span>
+        <a-dropdown :trigger="['click']" placement="bottomRight">
+            <span class="theme-more" @click.stop>
+                <MoreOutlined />
+            </span>
+            <template #overlay>
+                <a-menu @click="onPick">
+                    <a-menu-item key="light">
+                        <BulbFilled /> 浅色模式
+                    </a-menu-item>
+                    <a-menu-item key="dark">
+                        <BulbOutlined /> 深色模式
+                    </a-menu-item>
+                    <a-menu-item key="auto">
+                        <DesktopOutlined /> 跟随系统
+                    </a-menu-item>
+                </a-menu>
+            </template>
+        </a-dropdown>
+    </a-menu-item>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from 'vue';
 import {
-    BgColorsOutlined,
-    HomeOutlined,
-    CloudOutlined,
-    ThunderboltOutlined
-} from '@ant-design/icons-vue';
-import PostMessage from '@/utils/postMessage.js'
+    BulbFilled,
+    BulbOutlined,
+    DesktopOutlined,
+    MoreOutlined
+} from '@ant-design/icons-vue'
+import useTheme from '@/hooks/useTheme'
+import type { ThemeMode } from '@/stores/theme'
 
-const { handleSendSystemMessage } = PostMessage()
+const { isDark, toggle, setMode } = useTheme()
 
-// 主题 key 到中文的映射
-const themeLabels: Record<string, string> = {
-    default: '默认',
-    green: '护眼绿',
-    blue: '海水蓝',
-    pink: '胭脂粉',
-    Ivory: '象牙白',
-    gray: '冷淡灰',
-    sepia: '纸张黄',
-    dark: '夜间模式',
-};
-
-// 主题菜单项
-const themeItems = [
-    { key: 'default', label: '默认', icon: null },
-    { key: 'green', label: '护眼绿', icon: HomeOutlined },
-    { key: 'blue', label: '海水蓝', icon: CloudOutlined },
-    { key: 'pink', label: '胭脂粉', icon: CloudOutlined },
-    { key: 'Ivory', label: '象牙白', icon: CloudOutlined },
-    { key: 'gray', label: '冷淡灰', icon: CloudOutlined },
-    { key: 'sepia', label: '纸张黄', icon: CloudOutlined },
-    { key: 'dark', label: '夜间模式', icon: ThunderboltOutlined },
-];
-
-// 主题设置
-const theme = ref(localStorage.getItem('theme') || 'default');
-const themeLabel = computed(() => themeLabels[theme.value] || theme.value);
-
-// 主题设置变化
-const handleSettingChange = (key: string) => {
-    theme.value = key;
-};
-
-// 监听主题变化
-watch(theme, (newValue) => {
-    document.body.className = newValue;
-    localStorage.setItem('theme', newValue);
-    handleSendSystemMessage('themeChange', newValue)
-});
-
-onMounted(() => {
-    // document.body.className = theme.value;
-});
+function onPick({ key }: { key: string }) {
+    setMode(key as ThemeMode)
+}
 </script>
 
-<style scoped></style>
+<style scoped>
+.theme-toggle-label {
+    margin-right: 8px;
+}
+.theme-more {
+    float: right;
+    padding: 0 4px;
+    opacity: 0.65;
+}
+.theme-more:hover {
+    opacity: 1;
+}
+</style>

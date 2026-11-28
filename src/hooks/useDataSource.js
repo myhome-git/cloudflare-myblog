@@ -1,64 +1,79 @@
 import { reactive } from 'vue'
+import { getType } from '@/utils/utils'
 import api from './useDataSourceApi'
+import { createApi } from './useApi'
 export default function(config = {}) {
     const dataSource = reactive({})
     const allConfig = {}
 
     const result = dataSourceDispatch(config)
-    function dataSourceDispatch(config = {}) {
+    async function dataSourceDispatch(config = {}) {
+        Object.keys(config).forEach((name) => {
+            allConfig[name] = config[name]
+        })
         const pp = []
-        Object.keys(config).map((name) => {
-            const value = config[name]
-            allConfig[name] = value
-            const type = typeof value
-            if(type === 'string' || type instanceof Array){
+        Object.keys(allConfig).forEach((name) => {
+            const value = allConfig[name]
+            const type = getType(value)
+            if(type === 'string'){
                 dataSource[name] = value
             }else if(type === 'object'){
                 dataSource[name] = []
+                pp.push(
+                    getRequest(value).then((res = []) => {
+                        dataSource[name] = res
+                    })
+                )
             }
-            pp.push(
-                getRequest(value).then((res = []) => {
-                    dataSource[name] = res
-                })
-            )
         })
-        return Promise.all(pp).then(() => {
-            return dataSource
-        })
+        await Promise.all(pp)
+        return Promise.resolve(dataSource)
     }
 
-    function getRequest(option) {
-        if (option.api) {
-            return option.api(option)
+    function getRequest(option = {}) {
+        if(option.api){
+            if (typeof option.api === 'function') {
+                return Promise.resolve(option.api(option)).catch(() => [])
+            }
+            const api = createApi({ list: option.api })
+            return Promise.resolve(api.list(option.data || option.params)).catch(() => [])
         } else if(option.type === 'lov'){
-            return api[option.type]({ data: option.params }).then((res) => {
+            return api[option.type](option.data || option.params).then((res) => {
                 return res || []
-            })
+            }).catch(() => [])
         } else if(option.type === 'lovHeader'){
-            return api[option.type]({ data: option.params }).then((res) => {
+            return api[option.type](option.data || option.params).then((res) => {
                 return res.content || {}
-            })
+            }).catch(() => ({}))
         }
         return Promise.resolve(option || [])
     }
 
-    const returnData = {
+    return {
         dataSource,
         dataSourceDispatch,
         then(fn) {
             return result.then(fn)
         },
-        refashDataSource(names) {
+        refreshDataSource(names) {
             if(typeof names === 'string'){
-                return getRequest(allConfig[names])
+                return getRequest(allConfig[names]).then((res) => {
+                    dataSource[names] = res
+                    return dataSource
+                })
             }else if(names instanceof Array) {
                 const pp = []
-                names.forEach((item) => pp.push(getRequest(item)))
+                names.forEach((name) => {
+                    pp.push(
+                        getRequest(allConfig[name]).then((res) => {
+                            dataSource[name] = res
+                        })
+                    )
+                })
                 return Promise.all(pp).then(() => {
                     return dataSource
                 })
             }
         }
     }
-    return returnData
 }

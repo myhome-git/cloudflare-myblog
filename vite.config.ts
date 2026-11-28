@@ -3,76 +3,65 @@ import { defineConfig, loadEnv } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import vueJsx from '@vitejs/plugin-vue-jsx'
 // @ts-ignore
-import redefineConsole from './redefine-console-plugin.js'
-import { multiPagePlugin } from './vite.config.multipage.js'
-import AutoImport from "unplugin-auto-import/vite"
+import scriptHook from './vite.plugins/scriptHook.js'
+import { multiPagePlugin } from './vite.plugins/multipage.js'
+import { envReplacePlugin } from './vite.plugins/envReplace.js'
+import autoImportPlugin from './vite.plugins/autoImport.js'
+import rollupOptions from './vite.plugins/build/rollupOptions.js'
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
-  // 加载环境变量
-  const env = loadEnv(mode, process.cwd(), '')
+    // 加载环境变量
+    const env = loadEnv(mode, process.cwd(), '')
 
-  return {
-    plugins: [
-      vue(),
-      vueJsx(),
-      // vueDevTools(),  // 临时禁用，排查 LINE 浏览器卡死问题
-      redefineConsole(),
-      multiPagePlugin,
-      AutoImport({
-        imports: ["vue", "vue-router"],
-        dts: "./src/auto-imports.d.ts",
-        eslintrc: {
-          enabled: true,
-          filepath: './.eslintrc-auto-import.json',
-          globalsPropValue: true
-        }
-      })
-    ],
-    define: {
-      // 将环境变量注入到客户端代码中
-      __VITE_API_HOST__: JSON.stringify(env.VITE_API_HOST || ''),
-      'process.env.NODE_ENV': JSON.stringify(process.env.NODE_ENV || 'development')
-    },
-    resolve: {
-      alias: {
-        '@': fileURLToPath(new URL('./src', import.meta.url))
-      },
-    },
-    server: {
-      allowedHosts: true,
-      proxy: {
-        '/api': {
-          target: 'https://blog.myhome.top', // 代理的目标地址
-          changeOrigin: true,
-          rewrite: (path) => path.replace(/^\/api/, '/api')
-        }
-      }
-    },
-    publicDir: 'public', //编译时将public一起编译
-    build: {
-      rollupOptions: {
-        output: {
-          manualChunks: function(id) {
-            if (id.includes('node_modules') && (id.endsWith('.js') || id.endsWith('.ts'))) {
-              return 'vendor'
-            }
-          }
-        }
-      },
-      // 移除生产环境中的 console 语句
-      terserOptions: {
-        compress: {
-          drop_console: true,
-          drop_debugger: true,
-          pure_funcs: ['console.log', 'console.info', 'console.warn', 'console.error', 'console.debug', 'console.trace']
+    return {
+        plugins: [
+            vue(),
+            vueJsx(),
+            // vueDevTools(),  // 临时禁用，排查 LINE 浏览器卡死问题
+            scriptHook(),
+            multiPagePlugin,
+            envReplacePlugin(env),
+            autoImportPlugin()
+        ],
+        // 不使用 define 注入 process.env.*，改用自定义插件 envReplacePlugin 来避免影响 node_modules
+        define: {},
+        resolve: {
+            alias: {
+                '@': fileURLToPath(new URL('./src', import.meta.url))
+            },
         },
-        mangle: true,
-        format: {
-          comments: false
-        }
-      },
-      minify: 'terser'
-    },
-  }
+        server: {
+            allowedHosts: true,
+            proxy: {
+                '/api': {
+                    // 本地联调时用 PROXY_TARGET 指向 wrangler dev（如 http://127.0.0.1:8787）
+                    target: env.PROXY_TARGET,
+                    changeOrigin: true,
+                    rewrite: (path) => path.replace(/^\/api/, '/api')
+                }
+            }
+        },
+        publicDir: 'public', //编译时将public一起编译
+        build: {
+            rollupOptions: rollupOptions,
+            // 产物目录：`npm run build` 走 Vite 默认 dist/（不入库，.gitignore 已忽略 /dist）；
+            // 发版用 `npm run release`（vite build --outDir release）产出入库的 release/。
+            // 两者都只由手动命令生成，dev、CI、hook 都不会自动构建（见 AGENTS.md §5 红线）
+            emptyOutDir: true,
+            // 移除生产环境中的 console 语句
+            terserOptions: {
+                compress: {
+                    drop_console: ['log', 'info', 'debug', 'trace'],
+                    drop_debugger: true,
+                    pure_funcs: ['console.log', 'console.info', 'console.debug', 'console.trace']
+                },
+                mangle: true,
+                format: {
+                    comments: false
+                }
+            },
+            minify: 'terser'
+        },
+    }
 })

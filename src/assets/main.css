@@ -1,4 +1,3 @@
-
 #app {
   margin: 0 auto;
   font-weight: normal;
@@ -12,4 +11,55 @@
 }
 #app .body-row-selected>td:hover{
   background-color: inherit !important;
+}
+
+/* ---------- c-table（vxe-grid）全局外观 ---------- */
+.ant-btn >.anticon+span{
+  margin-inline-start: 2px;
+}
+.ant-alert{
+  border-radius: 0;
+  -webkit-border-radius: 0;
+  -moz-border-radius: 0;
+  -ms-border-radius: 0;
+  -o-border-radius: 0;
+}
+.vxe-grid::before{
+    display: block;
+    content: '';
+    position: absolute;
+    left: 0;
+    top: -1px;
+    width: calc(100% - 1px);
+    height: calc(100% + 1px);
+    /* 表格整体的外框线：跟随主题变量 */
+    border: 1px solid var(--app-table-border, #ddd);
+    border-top-style: none;
+    z-index: -1;
+}
+.vxe-grid .vxe-table .vxe-grid--pager-wrapper {
+    margin-top: auto;
+}
+.vxe-grid .vxe-toolbar {
+    background-color: transparent;
+}
+.vxe-grid .vxe-toolbar--title {
+    display: none;
+}
+.vxe-grid .vxe-table--render-wrapper {
+    background-color: transparent;
+}
+.vxe-grid .vxe-table--border-line::before {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    /* 表格外框：跟随主题变量 */
+    border: 1px solid var(--app-table-border, #eee);
+    z-index: -1;
+}
+.vxe-grid .empty-placeholder .ant-alert {
+    text-align: left;
+    border-radius: 6px;
 }
