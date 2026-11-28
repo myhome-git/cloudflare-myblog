@@ -1,0 +1,1 @@
+import{d as a,a7 as s,a8 as e,l as u,u as l,F as n,Z as o,ah as t}from"./chunk-vue-99KS9vYS.js";const m=a({__name:"Home",setup:a=>(a,m)=>(o(),s(n,null,[m[0]||(m[0]=e("h1",null,"index page",-1)),u(l(t))],64))});export{m as default};

@@ -1,0 +1,1 @@
+import{f as r,u as e}from"./chunk-vue-99KS9vYS.js";function a(a={}){let n=r();function t(){return e(n)}return(a.ref||a.gridRef)&&(n=a.gridRef||a.ref),{formRef:n,validate:function(){var r;return null==(r=t())?void 0:r.validate()},clearValidate:function(){var r;return null==(r=t())?void 0:r.clearValidate()}}}export{a as u};

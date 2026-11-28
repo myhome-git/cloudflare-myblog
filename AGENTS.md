@@ -53,7 +53,7 @@ Vue 3 博客前端，一套代码两套壳：
 - **前台 `/app`**：博客展示（列表、详情、分类、友链、搜索），走旧接口（`GET /api/...`）
 - **后台 `/admin`**：配置驱动的 CRUD 后台（文章 / 分类 / 日记 / 友链 / 账户 / 备份 / 首页概览），走新接口（`POST /api/.../page`）
 
-产物是纯静态文件（`dist/`），由 Cloudflare Pages 托管；登录态是 HttpOnly Cookie（`user_token`），因此页面与接口**必须同域**。
+产物是纯静态文件（`release/`），由 Cloudflare Pages 托管；登录态是 HttpOnly Cookie（`user_token`），因此页面与接口**必须同域**。
 
 ---
 
@@ -74,7 +74,7 @@ Vue 3 博客前端，一套代码两套壳：
 ```bash
 bun install          # 依赖安装（仓库根有 bun.lock）
 npm run dev          # 先 lint，再 vite --host --mode dev --port 5173
-npm run build        # 先 lint，再 vite build（产出 dist/）
+npm run build        # 先 lint，再 vite build（产出 release/）
 npm run lint         # eslint src/ --ext .js,.ts
 npm run lint:fix
 npm run type-check   # vue-tsc --build
@@ -116,7 +116,7 @@ npm run preview
 | `src/utils/` | 工具：`utils.ts`（加解密/类型）、`request.js`（前台与登录共用）、`object.ts`、`postMessage.js` | 改前必读 |
 | `public/` | 静态资源、`web.loader*.js`（站点资源加载器） | 可直接加，**不改既有** |
 | `docs/` | `部署手册.md` | **需授权** |
-| `dist/` | 构建产物（**不入库**：`.gitignore` 已加 `/dist`），Pages 直接上传用 | 只在发布前构建，无需提交；见 §8 |
+| `release/` | 构建产物（**入库**：Pages 直接上传整个目录）；**只由手动 `npm run build` 生成**，dev / CI / hook 都不会写它 | 不要手改里面的文件；改了源码就重新 build 再提交 |
 
 ---
 
@@ -132,6 +132,7 @@ npm run preview
 | **不许把接口改成跨域调用** | 页面与接口必须同域：登录是 HttpOnly Cookie，且 `*.pages.dev` 子域无法配 `/api/*` 路由 |
 | **不许把前台请求封装并入后台 `useRequest`** | 前台 `utils/request.js` 的响应带 `requestTiming`（前台列表/详情靠它做延迟与空态文案），后台 `useRequest` 不返回该字段、还会注入 `Authorization`；合并会改变前台行为 |
 | **不要"顺手恢复" `vueDevTools()`** | `vite.config.ts` 里它是注释状态（原注释：排查 LINE 浏览器卡死），属未结兼容问题 |
+| **不许给 build 加自动触发** | `release/` 是入库的发布快照，**只能由手动 `npm run build` 生成**；不要串进 `dev` / `pre*` 脚本 / CI / git hook，否则入库产物会变成不可控的随机快照 |
 
 ---
 
@@ -202,6 +203,7 @@ src/views/admin/page/<模块>/
 
 ## 7. 构建要点
 
+- **发布目录**：`build.outDir = 'release'` + `emptyOutDir: true`；多页插件也把 `index.html` 复制到 `release/` 下对应路由目录。该目录**入库**
 - **env 替换**：`vite-plugin-env-replace.ts` 只在应用代码里替换 `process.env.*`，跳过 `node_modules`
 - **多页产物**：`vite.config.multipage.ts` 在 `build` 后按 `index.config.ts` 为每个静态路由复制一份 `index.html`（跳过含 `:` 的动态路由）
 - **分包**：`chunk-vue` / `chunk-antd` / `chunk-vxe` / `chunk-md` / `chunk-echarts` / `chunk-vendor`
@@ -219,7 +221,7 @@ src/views/admin/page/<模块>/
 | 基线分支 | `main` |
 | 远程 | `origin` → `https://github.com/myhome-git/cloudflare-myblog.git` |
 | 集成分支 / MR 目标 | **待宿主确认**（仓库只有 `main` 与本次改造分支） |
-| `dist/` | **不再入库**：`.gitignore` 已增加 `/dist`，历史产物已于 `27cff67` 从 git 索引摘除（磁盘文件保留）。构建产物只留在本地，供 Pages 直接上传 |
+| `release/` | **入库**：构建产物随仓库分发，部署者下载整个目录上传 Pages。只由**手动** `npm run build` 生成（`emptyOutDir` 会先清空，文件名带 hash，每次构建是整批替换）。旧 `dist/` 已停用并在 `.gitignore` 中忽略 |
 
 > 通用流程见 `D:\ai-worker-docs\git工作流.md`。**没有明确集成分支前，不要自行假设 MR 目标。**
 
@@ -229,8 +231,8 @@ src/views/admin/page/<模块>/
 |---|---|
 | 仓库根 | `D:\projects\cloudflare-myblog-api` |
 | 当前分支 | `feature/arch-refactor`（同样未推送） |
-| 构建 | `npm run build` → `dist/index.js`（esbuild 单文件） |
-| 发布 | **手动**：Cloudflare 网页 → Worker → 编辑代码 → 粘贴/上传 `dist/index.js` → 部署（仓库不提供 deploy 脚本） |
+| 构建 | `npm run build` → `release/index.js`（esbuild 单文件） |
+| 发布 | **手动**：Cloudflare 网页 → Worker → 编辑代码 → 粘贴/上传 `release/index.js` → 部署（仓库不提供 deploy 脚本） |
 | 本地 | `npm run dev`（wrangler，`127.0.0.1:8787`）；本地 D1 状态在 `.wrangler/state/` |
 | 质量门 | `npm run lint`、`npm test`（62 项） |
 
@@ -240,7 +242,7 @@ src/views/admin/page/<模块>/
 
 **改前三件事**
 
-1. `git status --porcelain` —— 确认工作区状态（`dist/` 已不入库，不再出现在 status 里）
+1. `git status --porcelain` —— 确认工作区状态（`dist/` 已停用并被忽略；`release/` 是入库产物，改源码后要么重新 build 要么明确知道它已过期）
 2. `git log --oneline -5` —— 看最近在改什么
 3. `npm run lint` —— 拿基线
 
@@ -253,7 +255,7 @@ src/views/admin/page/<模块>/
 | 页面 / 组件 | `npm run dev` 能起、目标页能进、控制台无新报错 |
 | 路由 / 菜单 | 登录 → `/admin` → 目标路由可直达、刷新不 404 |
 | 接口契约 | 本地 `wrangler dev` + `PROXY_TARGET` 下，目标列表 / 详情 / 删除返回 200 |
-| 构建配置 / 依赖 | `npm run build` 通过，且 chunk 分组未变（对比 `dist/assets` 文件名前缀） |
+| 构建配置 / 依赖 | `npm run build` 通过，且 chunk 分组未变（对比 `release/assets` 文件名前缀） |
 | 主题 | 明暗切换后侧栏 / 卡片 / 表格 / 弹窗都跟随，刷新不闪白 |
 
 > 验不过就停手报告，不要"再改改看"（铁律八）。

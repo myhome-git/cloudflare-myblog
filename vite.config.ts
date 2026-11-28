@@ -56,6 +56,10 @@ export default defineConfig(({ mode }) => {
     },
     publicDir: 'public', //编译时将public一起编译
     build: {
+      // 发布目录：release/（随仓库入库，Pages 直接上传整个目录）
+      // 注意：只有手动 `npm run build` 才会写这个目录，dev 不写、也没有任何 CI/hook 自动构建
+      outDir: 'release',
+      emptyOutDir: true,
       rollupOptions: {
         output: {
           manualChunks: function(id) {

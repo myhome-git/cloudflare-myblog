@@ -9,19 +9,19 @@ const __dirname = dirname(__filename);
 // 引入路由文件
 import { indexConf } from './src/router/index.config';
 
-// 在构建完成后复制index.html到各个目录
+// 在构建完成后复制index.html到各个目录（产物目录与 vite.config.ts 的 build.outDir 保持一致：release）
 function copyHtmlFiles() {
-  // 确保dist目录存在
-  const distDir = resolve(__dirname, 'dist');
+  // 确保 release 目录存在
+  const distDir = resolve(__dirname, 'release');
   if (!existsSync(distDir)) {
-    console.error('[multi-page] Dist directory does not exist');
+    console.error('[multi-page] release directory does not exist');
     return;
   }
 
   // 源文件路径
   const sourcePath = resolve(distDir, 'index.html');
   if (!existsSync(sourcePath)) {
-    console.error('[multi-page] Dist index.html file does not exist');
+    console.error('[multi-page] release index.html file does not exist');
     return;
   }
 

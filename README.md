@@ -10,8 +10,8 @@ https://blog.myhome1985.dpdns.org
 
 ### 重要说明
 - **必须先部署 api**，链接地址：https://github.com/myhome-git/cloudflare-myblog-api
-- 如果想快速部署的话，直接下载dist内的压缩包，上传到cloudflare的pages就行（推荐），具体：首页->计算(workers)->workers和pages->创建->pages->使用直接上传->开始使用->创建项目（名称为pages-myblog）->部署站点
-- 上传dist后绑定自己的域名，用自己的域名访问，例如：blog.xxx.com，具体：首页->计算(workers)->workers和pages->pages-myblog->自定义域->设置自定义域
+- 如果想快速部署的话，直接下载release内的压缩包，上传到cloudflare的pages就行（推荐），具体：首页->计算(workers)->workers和pages->创建->pages->使用直接上传->开始使用->创建项目（名称为pages-myblog）->部署站点
+- 上传release后绑定自己的域名，用自己的域名访问，例如：blog.xxx.com，具体：首页->计算(workers)->workers和pages->pages-myblog->自定义域->设置自定义域
 - 进入自己的域名菜单，找到workers路由，添加一条规则，例如：blog.xxx.com/api/*，选择自己的worker-myblog，这里应该首先部署api，链接地址：https://github.com/myhome-git/cloudflare-myblog-api
 - **注意**：页面与接口必须在同一个自定义域名下，`/api/*` 路由是登录和数据的必要条件；`*.pages.dev` 平台子域无法配置路由
 
