@@ -23,11 +23,11 @@
                     />
                 </div>
                 <template v-if="props.catalog">
-                    <div class="markdown-preview-catalog" :style="{ height: `${catalogHeight}px`}">
+                    <div class="markdown-preview-catalog" :style="{ top: props.catalogTop }">
                         <MdCatalog
                             :editor-id="uuid"
                             :theme="theme"
-                            :catalog-max-depth="5"
+                            :catalog-max-depth="props.catalogMaxDepth"
                             :scroll-element="props.scrollElement"
                             :scroll-element-offset-top="props.scrollElementOffsetTop"
                         />
@@ -39,7 +39,7 @@
 </template>
 
 <script lang="ts" setup>
-import { ref, watch, onMounted, nextTick } from 'vue'
+import { ref, watch } from 'vue'
 import { MdEditor, MdPreview, MdCatalog } from 'md-editor-v3'
 // @ts-ignore
 import 'md-editor-v3/lib/style.css'
@@ -73,6 +73,16 @@ const props = defineProps({
     scrollElementOffsetTop: {
         type: Number,
         default: 0
+    },
+    // 目录最大层级：参考工程默认 5；前台文章页为保持旧观感传 3
+    catalogMaxDepth: {
+        type: Number,
+        default: 5
+    },
+    // 目录吸顶位置：默认贴顶；前台文章页传 60px 让出站点头部
+    catalogTop: {
+        type: String,
+        default: '0px'
     }
 })
 const markdownValue = ref(props.value);
@@ -84,21 +94,6 @@ const uuid = `markdown-${createUUID()}`;
 const theme = ref('light' as const);
 const previewTheme = ref('github' as const);
 const language = ref('zh-CN');
-
-const catalogHeight = ref(100)
-
-// 组件挂载后，根据滚动容器高度动态调整目录高度
-onMounted(() => {
-    nextTick(() => {
-        if (props.scrollElement) {
-            const el = document.querySelector(props.scrollElement)
-            if (el) {
-                const rect = el.getBoundingClientRect()
-                catalogHeight.value = rect.height - 50
-            }
-        }
-    })
-})
 
 const onChange = (value: string) => {
     markdownValue.value = value;
@@ -138,6 +133,11 @@ defineExpose({ setValue, getValue, clearValue, getHtml, getPreviewer, exportToFi
 <style scoped>
 .md-editor{
     background-color: transparent;
+}
+/* 代码块头部（语言标签 / 复制按钮）压在内容之上：
+   旧的前台 Markdown 组件里有这条修复，收进组件库后前后台一致生效 */
+:deep(.md-editor-preview) .md-editor-code .md-editor-code-head{
+    z-index: 1;
 }
 .markdown-container {
     position: relative;

@@ -13,14 +13,14 @@
                         </div>
                     </div>
                     <div class="x-content">
-                        <MarkdownEditor
+                        <c-markdown
                             ref="refMarkdownEditor"
                             type="view"
                             :value="rowData.content"
-                            :on-after-change="onAfterChange"
-                            :on-after-async-render="onAfterAsyncRender"
                             :catalog="true"
-                            :scroll-element="'.app-win'"
+                            catalog-top="60px"
+                            :catalog-max-depth="3"
+                            :scroll-element="`.app-win`"
                         />
                     </div>
                 </div>
@@ -45,7 +45,7 @@ import { isValidValue, handleDecodemultiple } from "@/utils/utils.js";
 // @ts-ignore
 import request from "@/utils/request.js";
 import { useRoute } from 'vue-router';
-import MarkdownEditor from "@/views/componentsPlus/MarkdownEditor.vue";
+// 正文预览用全局注册的 c-markdown（原 componentsPlus 旧件已删除）
 
 // 声明常量
 const route = useRoute();
@@ -95,15 +95,6 @@ const setValue = (val: string) => {
     } catch (error) {
         console.log(error);
     }
-}
-
-const onAfterChange = () => {
-
-}
-const onAfterAsyncRender = () => {
-    // setTimeout(() => {
-    //   setValueA(obj);
-    // }, 1000)
 }
 
 watch(() => rowData.value, (newVal) => {
