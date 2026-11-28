@@ -10,9 +10,9 @@ export interface TagView extends Partial<RouteLocationNormalized> {
   name?: string
   path: string
   fullPath?: string
-  query?: Record<string, any>
-  params?: Record<string, any>
-  meta?: Record<string, any>
+  query?: Record<string, string | string[]>
+  params?: Record<string, string | string[]>
+  meta?: Record<string, unknown>
 }
 
 /** 从路由表中查找第一个 fix 标签页 */

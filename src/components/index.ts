@@ -1,3 +1,4 @@
+import type { App } from 'vue'
 import { setupGrid } from './Grid'
 import { setupForm } from './Form'
 import { setupTable } from './Table'
@@ -8,7 +9,7 @@ import { setupButton } from './Button'
 import setupMarkdownEditor from './MarkdownEditor'
 
 // import './style.scss'
-export function setupComponents(app: any) {
+export function setupComponents(app: App) {
     setupForm(app)
     setupGrid(app)
     setupTable(app)

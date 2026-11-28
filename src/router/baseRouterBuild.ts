@@ -1,8 +1,26 @@
 import { defineComponent, h } from 'vue'
 import { createUUID } from '@/utils/utils'
 
-// @ts-ignore
-const components = import.meta.glob('../views/**/*.vue')
+/** 路由配置节点：来自 src/router/*.json，字段会在这里被补全/改写 */
+interface RouteConf {
+    path: string
+    name?: string
+    source?: string
+    redirect?: string
+    icon?: string
+    display?: boolean
+    meta?: Record<string, unknown>
+    children?: RouteConf[]
+    component?: unknown
+    __fullPath?: string
+    __name?: string
+}
+
+/** views 下的 .vue 懒加载映射（由 Vite 在构建期生成） */
+const components = import.meta.glob('../views/**/*.vue') as Record<
+    string,
+    () => Promise<{ default: { name?: string } }>
+>
 
 /**
  * 将路径补全为绝对路径（相对于 parentPath）
@@ -21,9 +39,9 @@ function toAbsolutePath(path: string, parentPath: string): string {
     return `${parentPath}/${path.replace(/^\/+/, '')}`.replace(/\/+$/, '')
 }
 
-function baseRouterBuild(list: any, parentPath: string = '') {
+function baseRouterBuild(list: RouteConf[], parentPath: string = '') {
     // eslint-disable-next-line max-statements
-    list.forEach((element: any) => {
+    list.forEach((element) => {
         try {
             const sourcePath = element.path
             const sourceName = element.name
@@ -67,7 +85,7 @@ function baseRouterBuild(list: any, parentPath: string = '') {
             }
             element.name = `${sourceName}-${createUUID()}`
             // eslint-disable-next-line no-underscore-dangle
-            element.path = element.__fullPath
+            element.path = element.__fullPath as string
 
             if (element.source) {
                 const componentPath = `../views${element.source}`
@@ -76,13 +94,13 @@ function baseRouterBuild(list: any, parentPath: string = '') {
                     // 生成唯一的组件名称（基于完整绝对路由路径），用于 KeepAlive 缓存匹配
                     // 规则与 tagsView.cacheNames 保持一致：如 /admin/welcome → R_admin_welcome
                     // eslint-disable-next-line no-underscore-dangle
-                    let name = element.__fullPath.replace(/[^a-zA-Z0-9]/g, '_')
+                    let name = (element.__fullPath as string).replace(/[^a-zA-Z0-9]/g, '_')
                     if (name.startsWith('_')) {name = name.substring(1)}
                     const componentName = 'R_' + name
                     // 使用异步函数返回组件，Vue Router 4 推荐直接使用 () => import(...) 形式
                     // 而非 defineAsyncComponent 包装，避免 Vue Router warning
                     element.component = async() => {
-                        const comp: any = await tempComponent()
+                        const comp = await tempComponent()
                         // 给组件添加 name 属性，支持 KeepAlive include 匹配
                         comp.default.name = componentName
                         return comp.default
@@ -108,7 +126,7 @@ function baseRouterBuild(list: any, parentPath: string = '') {
             if (element.children) {
                 // 递归时传入完整绝对路径作为父路径，保证孙路由的 __fullPath 拼接正确
                 // eslint-disable-next-line no-underscore-dangle
-                baseRouterBuild(element.children, element.__fullPath)
+                baseRouterBuild(element.children, element.__fullPath as string)
             }
         } catch {
             debugger
