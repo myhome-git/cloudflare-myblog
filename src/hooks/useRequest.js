@@ -7,18 +7,27 @@ const alertMessageError = (text, duration = 1) => {
 
 //引入axios
 import axios from 'axios'
+import useStorage from './useStorage'
 // 创建axios对象
 const service = axios.create()
+const storage = useStorage()
 
 // 请求拦截器
 service.interceptors.request.use(config => {
+    // const isShowMessage = error.config?._isShowMessage !== false
+    // if(isShowMessage){
+    //     setTimeout(() => {
+    //         message.loading({ content: 'Loading...', key, duration: 1 })
+    //     }, 50)
+    // }
     // console.log(`收到请求拦截`,config);
-    // setTimeout(() => {
-    //     message.loading({ content: 'Loading...', key, duration: 1 })
-    // }, 50)
+    const token = storage.getValue('token')
+    if (token) {
+        config.headers['Authorization'] = `Bearer ${token}`
+    }
     return config
 }, (error) => {
-    Promise.reject(error)
+    return Promise.reject(error)
 })
 
 // 响应拦截器
@@ -27,42 +36,42 @@ service.interceptors.response.use((response) => {
     if (response.status === 200) {
         return response.config.responseCall ? response.config.responseCall(response) : response.data
     }
-    console.log(response)
-    const message = `Error：${response.status}，${response.statusText}`
-    throw new Error(message)
+    // 非 200 状态，reject 给错误拦截器处理
+    return Promise.reject(response)
 }, (error) => {
-    // Object.assign(error.config.headers, {
-    //     reqEndTime: Date.now(),
-    //     reqTimeConsuming: Date.now() - error.config.headers.reqStartTime
-    // })
-    // if(['put', 'delete'].includes(error.config.method)){
-    //     throw error
-    // }
-    if (error.status === 401) {
-        location.href = '/login'
-        return
+    const status = error.response?.status || error.status
+    if (status === 401) {
+        location.href = `/login?timestamp=${Date.now()}`
+        return Promise.reject(error)
     }
+
+    // 判断是否显示消息（默认显示，传 _isShowMessage: false 可关闭）
+    // eslint-disable-next-line no-underscore-dangle
+    const isShowMessage = error.config?._isShowMessage !== false
+
     // 判断服务器是否有返回信息
-    if (error.response) {
-        if (error.response.data) {
-            try {
-                const data = error.response.data
-                if (data && data.message) {
-                    alertMessageError(data.message, 5)
-                }
-            // eslint-disable-next-line no-unused-vars
-            } catch (e) {
-                console.error(error)
+    const res = error.response
+    if (res) {
+        if (res.data && res?.data?.message) {
+            if (isShowMessage) {
+                alertMessageError(res?.data?.message, 5)
             }
         }
         return Promise.reject(error.response)
     }
     const message = `Error：${error.status}，${error.message}`
-    alertMessageError(message, 1)
+    if (isShowMessage) {
+        alertMessageError(message, 1)
+    }
     return Promise.reject(error)
 })
 
 const requestWithTiming = (config) => {
+    const { method, data } = config
+    if(method === 'get'){
+        config.params = data
+        delete config.data
+    }
     const originalPromise = service(config)
     return originalPromise
 }

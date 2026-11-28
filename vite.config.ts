@@ -5,12 +5,17 @@ import vueJsx from '@vitejs/plugin-vue-jsx'
 // @ts-ignore
 import redefineConsole from './redefine-console-plugin.js'
 import { multiPagePlugin } from './vite.config.multipage.js'
+import { envReplacePlugin } from './vite-plugin-env-replace.js'
 import AutoImport from "unplugin-auto-import/vite"
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
-  // 加载环境变量
-  const env = loadEnv(mode, process.cwd(), '')
+  // 加载环境变量；API_PATH / SYSTEM_NAME 给默认值，避免缺 .env.* 时替换落空
+  const env = {
+    API_PATH: '/api',
+    SYSTEM_NAME: 'MyBlog',
+    ...loadEnv(mode, process.cwd(), '')
+  }
 
   return {
     plugins: [
@@ -19,6 +24,7 @@ export default defineConfig(({ mode }) => {
       // vueDevTools(),  // 临时禁用，排查 LINE 浏览器卡死问题
       redefineConsole(),
       multiPagePlugin,
+      envReplacePlugin(env),
       AutoImport({
         imports: ["vue", "vue-router"],
         dts: "./src/auto-imports.d.ts",
@@ -29,11 +35,8 @@ export default defineConfig(({ mode }) => {
         }
       })
     ],
-    define: {
-      // 将环境变量注入到客户端代码中
-      __VITE_API_HOST__: JSON.stringify(env.VITE_API_HOST || ''),
-      'process.env.NODE_ENV': JSON.stringify(process.env.NODE_ENV || 'development')
-    },
+    // 不使用 define 注入 process.env.*，改用自定义插件 envReplacePlugin 来避免影响 node_modules
+    define: {},
     resolve: {
       alias: {
         '@': fileURLToPath(new URL('./src', import.meta.url))
@@ -43,7 +46,9 @@ export default defineConfig(({ mode }) => {
       allowedHosts: true,
       proxy: {
         '/api': {
-          target: 'https://blog.myhome.top', // 代理的目标地址
+          // 本地联调时用 PROXY_TARGET 指向 wrangler dev（如 http://127.0.0.1:8787），
+          // 不配置则回退线上接口
+          target: process.env.PROXY_TARGET || 'https://blog.myhome.top',
           changeOrigin: true,
           rewrite: (path) => path.replace(/^\/api/, '/api')
         }
@@ -54,18 +59,37 @@ export default defineConfig(({ mode }) => {
       rollupOptions: {
         output: {
           manualChunks: function(id) {
-            if (id.includes('node_modules') && (id.endsWith('.js') || id.endsWith('.ts'))) {
-              return 'vendor'
-            }
+            // Vite 动态 import 预加载 helper 并入已在首屏的 chunk-vue（避免落入 chunk-md 等按需 chunk 导致被全局 preload）
+            if (id.includes('preload-helper')) return 'chunk-vue'
+            if (!id.includes('node_modules')) return
+
+            // 统一路径分隔符，兼容 Windows 反斜杠与 Linux 斜杠
+            const uid = id.split('\\').join('/')
+            const inNode = (p) => uid.includes('node_modules/' + p + '/')
+
+            // Vue 全家桶（vue / vue-router / pinia / @vueuse）
+            if (inNode('vue') || inNode('@vue') || inNode('vue-router') || inNode('pinia') || inNode('@vueuse')) return 'chunk-vue'
+            // @ant-design/icons-vue 不参与手动分组：静态显式导入的图标随使用方打包，sider/icon 页等动态全量导入自动形成懒加载 chunk
+            if (inNode('@ant-design/icons-vue')) return
+            // Ant Design Vue（其余 @ant-design/* 如 cssinjs、icons-svg 仍随 antd）
+            if (inNode('ant-design-vue') || inNode('@ant-design')) return 'chunk-antd'
+            // vxe 表格系列（vxe-table / vxe-pc-ui / @vxe-ui/core / xe-utils / dom-zindex，自包含依赖簇）
+            if (inNode('@vxe-ui') || inNode('vxe-table') || inNode('vxe-pc-ui') || inNode('xe-utils') || inNode('dom-zindex')) return 'chunk-vxe'
+            // markdown 编辑器（仅 md-editor-v3 及其内核,不含 @babel/runtime 共享 helpers）
+            if (inNode('md-editor-v3') || inNode('@codemirror') || inNode('@lezer')) return 'chunk-md'
+            // 图表（echarts / zrender 必须整簇同 chunk）
+            if (inNode('echarts') || inNode('zrender')) return 'chunk-echarts'
+            // 其余零散依赖（axios / lodash / uuid 等）
+            return 'chunk-vendor'
           }
         }
       },
       // 移除生产环境中的 console 语句
       terserOptions: {
         compress: {
-          drop_console: true,
+          drop_console: ['log', 'info', 'debug', 'trace'],
           drop_debugger: true,
-          pure_funcs: ['console.log', 'console.info', 'console.warn', 'console.error', 'console.debug', 'console.trace']
+          pure_funcs: ['console.log', 'console.info', 'console.debug', 'console.trace']
         },
         mangle: true,
         format: {

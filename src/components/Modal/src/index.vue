@@ -45,7 +45,7 @@
                 </slot>
             </div>
         </template>
-        <div class="diy-form" :style="{height:`${props.height}px`}">
+        <div class="diy-form" :style="{ height: formatHeight(props.height) }">
             <slot name="default">
                 表单内容
             </slot>
@@ -57,11 +57,10 @@
 </template>
 <script lang="ts" setup>
 // 模态对话框
-import { ref, onMounted, onUnmounted, nextTick, computed } from 'vue'
+import { ref, computed } from 'vue'
 import { PlusOutlined, EditOutlined, EyeOutlined, CloseOutlined, FullscreenOutlined } from '@ant-design/icons-vue'
-// @ts-ignore
-import Draggable from 'draggable'
 import { toObject } from '@/utils/utils';
+import useModalDrag from './useModalDrag'
 
 // const attrs = useAttrs();
 // const slots = useSlots();
@@ -69,10 +68,17 @@ import { toObject } from '@/utils/utils';
 // console.log(`modal透传插槽`, slots);
 
 // 接收父层传递对象
+// 格式化高度，支持数字（px）和字符串（如 calc()、100%）
+function formatHeight(height) {
+    if (typeof height === 'number') {
+        return `${height}px`
+    }
+    return height || '100%'
+}
+
 const props = defineProps({
     title: {
         type: [String, Function],
-        required: false,
         default: '提示'
     },
     status: {
@@ -80,58 +86,46 @@ const props = defineProps({
         required: true
     },
     maskClosable: {
-        type: Boolean,
-        required: false
+        type: Boolean
     },
     fullscreen: {
         type: Boolean,
-        required: false,
         default: false
     },
     width: {
-        type: Number,
-        required: false
+        type: Number
     },
     height: {
-        type: Number,
-        required: false
+        type: [Number, String]
     },
     visible: {
         type: [Boolean, Function],
-        required: false,
         default: true
     },
     disabled: {
         type: [Boolean, Function],
-        required: false,
         default: false
     },
     handleClickOK: {
-        type: Function,
-        required: false
+        type: Function
     },
     handleClickCancel: {
-        type: Function,
-        required: false
+        type: Function
     },
     okButtonProps: {
         type: Object,
-        required: false,
         default: () => ({})
     },
     cancelButtonProps: {
         type: Object,
-        required: false,
         default: () => ({})
     },
     cancelText: {
         type: [String, Function],
-        required: false,
         default: '取消'
     },
     okText: {
         type: [String, Function],
-        required: false,
         default: '确定'
     }
 });
@@ -165,7 +159,7 @@ const cancelButtonProps = computed(() => {
     })
 })
 
-const open = defineModel("open")
+const open = defineModel<boolean>("open")
 const fullscreen = ref(props.fullscreen)
 const maskClosable = computed(() => {
     if (props.maskClosable !== undefined) {
@@ -236,55 +230,7 @@ const defaultHandleCancel = (e: MouseEvent) => {
 
 // 拖动
 const modalTitleRef = ref<HTMLElement | null>(null)
-const draggableInited = ref(false)
-let dragInstance: any = null
-
-// 鼠标按下事件处理
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-function handleMouseDown(e: MouseEvent) {
-    if (!draggableInited.value) {
-        const ele = document.querySelector('.ant-modal-wrap');
-        if (ele) {
-            dragInstance = new Draggable(ele, {
-                // 拖拽handle设置为Modal头部
-                handle: document.querySelector('.ant-modal-header')
-            })
-            draggableInited.value = true
-        }
-    }
-  
-    // 绑定鼠标松开事件到 document，确保在任意位置松开都能触发
-    document.addEventListener('mouseup', handleMouseUp)
-}
-
-// 鼠标松开事件处理
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-function handleMouseUp(e: MouseEvent) {
-    // 解绑鼠标松开事件
-    document.removeEventListener('mouseup', handleMouseUp)
-  
-    // 如果需要在松开时做其他处理，可以在这里添加
-}
-
-onMounted(() => {
-    nextTick(() => {
-    // 确保DOM已渲染完成后获取元素引用
-        if (modalTitleRef.value) {
-            // 绑定鼠标按下事件
-            modalTitleRef.value.addEventListener('mousedown', handleMouseDown)
-        }
-    })
-})
-
-// 组件卸载时清理事件监听器
-onUnmounted(() => {
-    if (modalTitleRef.value) {
-        modalTitleRef.value.removeEventListener('mousedown', handleMouseDown)
-    }
-    if (dragInstance) {
-        dragInstance.destroy()
-    }
-})
+useModalDrag(modalTitleRef, { isFullscreen: fullscreen })
 
 </script>
 <style lang="less">
@@ -292,19 +238,26 @@ onUnmounted(() => {
     top: 50% !important;
     transform: translateY(-50%) !important;
     margin: 0 auto !important;
+    margin-bottom: 0 !important;
+    padding-bottom: 0 !important;
 }
 
+.ant-modal .ant-modal-content{
+    padding: 0;
+}
 /* 覆盖 Ant Design Vue 的默认样式，解决开发环境中的 CSS 变量前缀问题 */
 .a-modal-win[class*="ant-modal"] {
     top: 50% !important;
     transform: translateY(-50%) !important;
     margin: 0 auto !important;
+    margin-bottom: 0 !important;
+    padding-bottom: 0 !important;
     max-height: 100vh;
 }
 .a-modal-win .title-button{
   position: absolute;
-  right: 0;
-  top: 0;
+  right: 17px;
+  top: 13px;
 }
 .a-modal-win .title-button button{
   padding: 4px 8px;
@@ -313,6 +266,8 @@ onUnmounted(() => {
     top: 50% !important;
     transform: translateY(-50%) !important;
     margin: 0 auto !important;
+    margin-bottom: 0 !important;
+    padding-bottom: 0 !important;
 }
 .a-modal-win .ant-modal-header{
   position: relative;
@@ -321,7 +276,7 @@ onUnmounted(() => {
 }
 .a-modal-win .ant-modal-header .ant-modal-title > div{
   /* outline: 1px solid blue; */
-   padding: 10px 0px 10px 0px;
+   padding: 20px 24px;
 }
 .a-modal-win .ant-modal-header::after {
     display: block;
@@ -330,13 +285,22 @@ onUnmounted(() => {
     left: 0;
     bottom: 0;
     width: 100%;
-    border-bottom: 1px solid #eee;
+    /* 跟随主题：原硬编码 #eee，深色下会显出一条浅色分隔线 */
+    border-bottom: 1px solid var(--app-border, #eee);
 }
 
 .a-modal-win .ant-modal-body {
     min-height: 30px;
     overflow-y: auto;
     max-height: calc(100vh - 140px);
+    padding: 0px 24px;
+}
+.a-modal-win .ant-modal-body form{
+    width: 100% !important;
+}
+.a-modal-win .ant-modal-footer {
+    padding: 20px 40px;
+    margin-top: 0;
 }
 
 .a-modal-win .diy-form {
@@ -344,20 +308,24 @@ onUnmounted(() => {
 }
 .full-modal {
   .ant-modal {
-    max-width: calc(100vw);
-    min-width: 100%;
-    top: 0;
+    top: 0 !important;                 /* 覆盖基础规则 top: 50% !important */
+    transform: none !important;        /* 覆盖基础规则 translateY(-50%) !important */
+    width: auto !important;            /* 覆盖模板传入的 inline width，全屏铺满 */
+    margin: 20px !important;
     padding-bottom: 0;
-    margin: 0;
+    max-width: none;
+    min-width: 0;
   }
   .ant-modal-content {
     display: flex;
     flex-direction: column;
-    height: calc(100vh);
-    padding: 10px 24px;
+    height: calc(100vh - 40px);
   }
   .ant-modal-body {
     flex: 1;
+    .diy-form {
+      height: 100% !important;   /* 覆盖模板传入的 inline height，全屏铺满 */
+    }
   }
 }
 </style>

@@ -28,8 +28,8 @@ function copyHtmlFiles() {
   // 复制HTML文件的函数
   function copyFiles(list: any, parentPath: string = '') {
     list.forEach((element: any) => {
-      // 跳过通配符路由，不需要为它生成HTML文件
-      if (element.path && element.path.includes(':pathMatch')) {
+      // 跳过通配符路由和动态路由，不需要为它们生成HTML文件
+      if (element.path && element.path.includes(':')) {
         return;
       }
 

@@ -6,27 +6,35 @@ export function createUUID() {
 
 /**
  * 函数防抖
- * @param func
- * @param duration
+ * @param func 要防抖的函数
+ * @param duration 延迟毫秒数，默认 500
+ * @returns 防抖后的函数
  */
 export function debounce(func: Function, duration = 500) {
-    let timerId: any
-    // @ts-ignore
-    return function(...args) {
-        clearTimeout(timerId)
+    let timerId: any = null
+    return function(this: any, ...args: any) {
+        if (timerId !== null) {
+            clearTimeout(timerId)
+        }
         timerId = setTimeout(() => {
-            // @ts-ignore
             func.apply(this, args)
+            timerId = null
         }, duration)
     }
 }
-
 /**
  * 判断对象类型
  */
 export const getType = (obj: any) => {
     // Object,Array,Date,RegExp,Function,Null,Undefined,Number,String,Boolean
-    return Object.prototype.toString.call(obj).slice(8, -1)
+    return Object.prototype.toString.call(obj).slice(8, -1).toLowerCase()
+}
+
+export function toObject(obj: any){
+    if(typeof obj === 'function'){
+        return obj()
+    }
+    return unref(obj)
 }
 
 /**
@@ -170,7 +178,7 @@ export function getKey() {
     Math.random()
     // 循环1000次
     for (let i = 0; i < 1000; i++) {
-        // 生成两个随机数，分别表示字符在字符串中的位置
+    // 生成两个随机数，分别表示字符在字符串中的位置
         const x = parseInt((Math.random() * (key.length) + 1).toString()),
             y = parseInt((Math.random() * (key.length) + 1).toString()),
             // 获取两个位置的字符
@@ -195,7 +203,7 @@ export function encodeString(keyStr: string, s: string) {
     s = encodeURIComponent(s)
     // 遍历0-127的字符
     for (let i = 0; i < 128; i++) {
-        // 将字符转换为字符串，并存储到_array数组中
+    // 将字符转换为字符串，并存储到_array数组中
         _array[i] = String.fromCharCode(i)
         // 在temp_str中查找该字符，如果找到了，则将keyStr中对应位置的字符替换到_array中
         const li = KEY_BASE.indexOf(_array[i])
@@ -205,7 +213,7 @@ export function encodeString(keyStr: string, s: string) {
     }
     // 遍历编码后的字符串s
     for (let i = 0; i < s.length; i++) {
-        // 将编码后的字符添加到e中
+    // 将编码后的字符添加到e中
         e = e + _array[s.charCodeAt(i)]
     }
     // 返回编码后的字符串e，并去除末尾的-字符
@@ -220,13 +228,13 @@ export function decodeString(keyStr: string, s: string) {
     let e = ''
     // 遍历0-127的字符编码
     for (let i = 0; i < 128; i++) {
-        // 将字符编码转换为字符，并存储到数组中
+    // 将字符编码转换为字符，并存储到数组中
         _array[i] = String.fromCharCode(i)
         // 在临时字符串中查找该字符，并获取其索引
         const li = KEY_BASE.indexOf(_array[i])
         // 如果找到了该字符，则将其替换为keyStr中的对应字符
         if (li > -1) {
-            _array[i] = keyStr.substring(li, li + 1)
+            _array[i] = `${keyStr}`.substring(li, li + 1)
         }
     }
     // 将s赋值给_s
@@ -234,8 +242,8 @@ export function decodeString(keyStr: string, s: string) {
     const _s = s
     // 遍历_s中的每个字符
     for (let i = 0; i < _s.length; i++) {
-        // 获取当前字符
-        // eslint-disable-next-line no-underscore-dangle
+    // 获取当前字符
+    // eslint-disable-next-line no-underscore-dangle
         const _d = _s[i]
         // 定义一个变量，用于存储当前字符在_array中的索引
         // eslint-disable-next-line no-underscore-dangle
@@ -294,7 +302,7 @@ export const handleItemClick = (obj: any, url: string, router: any, mergeQuery: 
     const query: { [key: string]: string } = {}
     // 如果需要合并现有查询参数
     if (mergeQuery) {
-        // 复制现有的查询参数
+    // 复制现有的查询参数
         Object.keys(currentQuery).forEach((key) => {
             // @ts-ignore
             query[key] = currentQuery[key]
@@ -308,7 +316,7 @@ export const handleItemClick = (obj: any, url: string, router: any, mergeQuery: 
 
     // 如果需要在新窗口中打开
     if (openInNewWindow) {
-        // 构建完整的URL
+    // 构建完整的URL
         const path = url || router.currentRoute.value.path
         const queryString = new URLSearchParams(query).toString()
         const fullUrl = queryString ? `${path}?${queryString}` : path
@@ -316,7 +324,7 @@ export const handleItemClick = (obj: any, url: string, router: any, mergeQuery: 
         // 在新窗口中打开
         window.open(fullUrl, '_blank')
     } else {
-        // 使用 Vue Router 进行导航
+    // 使用 Vue Router 进行导航
         router.push({
             path: url || router.currentRoute.value.path,
             query: query
@@ -324,9 +332,54 @@ export const handleItemClick = (obj: any, url: string, router: any, mergeQuery: 
     }
 }
 
-export function toObject(obj: any){
-    if(typeof obj === 'function'){
-        return obj()
+// 把 params 合并进 qs（params 优先级更高，重名时覆盖）
+export const fill = (qs, params) => {
+    if (typeof params === 'string') {
+    // 't=123' 或 'a=1&b=2'，兼容带 ? 前缀
+        new URLSearchParams(params.replace(/^\?/, '')).forEach((v, k) => qs.set(k, v))
+    } else if (params instanceof URLSearchParams) {
+        params.forEach((v, k) => qs.set(k, v))
+    } else if (params && typeof params === 'object') {
+        Object.entries(params).forEach(([k, v]) => {
+            if (v !== undefined && v !== null) {qs.set(k, String(v))}
+        })
     }
-    return unref(obj)
+}
+
+// 为 URL 追加参数，第一个参数支持 string / URL 对象 / { path, query } 对象
+export const addTimestamp = (url, params = {}) => {
+    const qs = new URLSearchParams()
+
+    // —— ① 归一化第一个参数 ——
+    let urlStr
+    if (url instanceof URL) {
+        urlStr = url.toString()
+    } else if (url && typeof url === 'object') {
+    // { path: '/admin', query: { a: 1 } }：query 先装进 qs（append 不覆盖）
+        const { path = '', query = {} } = url
+        urlStr = path
+        Object.entries(query).forEach(([k, v]) => {
+            if (v !== undefined && v !== null) {qs.append(k, String(v))}
+        })
+    } else {
+        urlStr = url
+    }
+
+    // —— ② 绝对路径：交给 URL 对象，规范处理编码 ——
+    if (/^https?:\/\//i.test(urlStr)) {
+        const u = new URL(urlStr)
+        new URLSearchParams(u.search).forEach((v, k) => qs.append(k, v))
+        fill(qs, params) // params 覆盖同名参数
+        u.search = qs.toString()
+        return u.toString()
+    }
+
+    // —— ③ 相对路径：手动拼接（先解析原 query，再合并 params） ——
+    const [pathPart, queryPart] = urlStr.split('?')
+    if (queryPart) {
+        new URLSearchParams(queryPart).forEach((v, k) => qs.append(k, v))
+    }
+    fill(qs, params)
+    const suffix = qs.toString()
+    return suffix ? `${pathPart}?${suffix}` : pathPart
 }

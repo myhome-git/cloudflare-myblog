@@ -1,5 +1,5 @@
 <template>
-    <div v-html="props.data"></div>
+    <div>{{ props.data }}</div>
 </template>
 <script lang="ts" setup>
 // @ts-ignore
@@ -9,7 +9,6 @@ import { initModal } from '@/hooks/useModal'
 const props = defineProps({
     data: {
         type: [Object, String],
-        required: false,
         default: ''
     }
 });

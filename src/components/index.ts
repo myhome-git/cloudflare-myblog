@@ -1,7 +1,21 @@
+import { setupGrid } from './Grid'
+import { setupForm } from './Form'
+import { setupTable } from './Table'
+import { setupTableAction } from './TableAction'
 import { dynamicApp } from '@/hooks/useModal'
+import { setupTree } from './Tree'
+import { setupButton } from './Button'
+import setupMarkdownEditor from './MarkdownEditor'
 
 // import './style.scss'
 export function setupComponents(app: any) {
+    setupForm(app)
+    setupGrid(app)
+    setupTable(app)
+    setupTableAction(app)
+    setupTree(app)
+    setupButton(app)
+    setupMarkdownEditor(app)
     // 注册动态模态框组件
     app.component('DynamicApp', dynamicApp)
 }

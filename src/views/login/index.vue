@@ -1,80 +1,17 @@
 <template>
     <div class="login-page">
         <main class="login-card">
-            <!-- 品牌行：Logo 方块 + 站名 + 右侧小字 -->
-            <header class="login-brand">
-                <span class="login-mark">
-                    <svg
-                        viewBox="0 0 24 24"
-                        width="17"
-                        height="17"
-                        fill="none"
-                        stroke="#fff"
-                        stroke-width="2"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                    >
-                        <path d="M12 20h9" />
-                        <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
-                    </svg>
-                </span>
-                <span class="login-brand__name">MyBlog</span>
-                <span class="login-brand__sub">BLOG ADMIN</span>
-            </header>
+            <!-- 品牌行：拆成独立组件，结构对齐参考工程的 brandWall -->
+            <BrandWall />
 
             <h1 class="login-title">欢迎回来</h1>
-            <p class="login-sub">登录 MyBlog 后台，看看今天要记下什么。</p>
+            <p class="login-sub">登录 {{ systemName }} 后台，看看今天要记下什么。</p>
 
-            <a-form
-                layout="vertical"
-                :model="formState"
-                name="loginForm"
-                :wrapper-col="{ span: 24 }"
-                autocomplete="off"
-                class="login-form"
-                @finish="onFinish"
-            >
-                <a-form-item name="username" label="用户名" :rules="[{ required: true, message: '请输入用户名' }]">
-                    <a-input
-                        v-model:value="formState.username"
-                        size="large"
-                        placeholder="请输入用户名"
-                        autocomplete="username"
-                    >
-                        <template #prefix><UserOutlined /></template>
-                    </a-input>
-                </a-form-item>
-
-                <a-form-item name="password" label="密码" :rules="[{ required: true, message: '请输入密码' }]">
-                    <a-input-password
-                        v-model:value="formState.password"
-                        size="large"
-                        placeholder="请输入密码"
-                        autocomplete="current-password"
-                    >
-                        <template #prefix><LockOutlined /></template>
-                    </a-input-password>
-                </a-form-item>
-
-                <div class="login-row">
-                    <a-checkbox v-model:checked="formState.remember">记住我</a-checkbox>
-                    <a class="login-link" href="/app">回到博客首页</a>
-                </div>
-
-                <a-button
-                    type="primary"
-                    html-type="submit"
-                    size="large"
-                    block
-                    :loading="loading"
-                    class="login-submit"
-                >
-                    {{ loading ? '登录中...' : '登 录' }}
-                </a-button>
-            </a-form>
+            <!-- 表单：拆成独立组件，提交流程与账号信息落盘都在内部 -->
+            <LoginForm />
 
             <footer class="login-foot">
-                <span>© {{ year }} MyBlog · Tell the world we were here!</span>
+                <span>© {{ year }} {{ systemName }} · Tell the world we were here!</span>
                 <span class="login-version">v{{ version }}</span>
             </footer>
         </main>
@@ -84,52 +21,18 @@
 </template>
 
 <script lang="ts" setup>
-import { reactive, ref } from 'vue';
-import { UserOutlined, LockOutlined } from '@ant-design/icons-vue';
-import { accountVerification } from './api';
+import BrandWall from './brandWall/index.vue';
+import LoginForm from './loginForm/index.vue';
 
-interface FormState {
-    username: string;
-    password: string;
-    remember: boolean;
-}
-
+/**
+ * 登录页（A 方案 · teal 青绿 / 冷白）
+ *
+ * 视觉与配色沿用 blog 既有设计，只把结构拆成 brandWall + loginForm，
+ * 与参考工程 system-admin 的登录模块层级一致。
+ */
+const systemName = String(process.env.SYSTEM_NAME || 'MyBlog');
 const version = '0.0.1';
 const year = new Date().getFullYear();
-
-const formState = reactive<FormState>({
-    username: localStorage.getItem('remember') === 'true' ? `${localStorage.getItem('username')}` : '',
-    password: '',
-    remember: true,
-});
-
-const loading = ref(false);
-
-const onFinish = async () => {
-    loading.value = true;
-    try {
-        const resp: any = await accountVerification({ ...formState });
-        const result = resp?.result;
-        if (!result) {
-            throw new Error('登录失败：返回数据异常');
-        }
-        sessionStorage.setItem('username', result.username);
-        sessionStorage.setItem('file_upload_max_size', result.file_upload_max_size);
-        // 记住用户名
-        if (formState.remember) {
-            localStorage.setItem('username', result.username);
-            localStorage.setItem('remember', formState.remember.toString());
-        } else {
-            localStorage.removeItem('username');
-            localStorage.removeItem('remember');
-        }
-        location.href = '/admin';
-    } catch (err) {
-        console.log(err);
-    } finally {
-        loading.value = false;
-    }
-};
 </script>
 
 <!-- 主题变量：不加 scoped，变量作用域由 .login-page 选择器本身限定 -->
@@ -170,41 +73,6 @@ const onFinish = async () => {
     box-shadow: var(--login-card-shadow);
 }
 
-/* ========== 品牌行 ========== */
-.login-brand {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 32px;
-}
-
-.login-mark {
-    width: 34px;
-    height: 34px;
-    flex: none;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 9px;
-    background: linear-gradient(135deg, var(--login-brand-light), var(--login-brand));
-    box-shadow: 0 4px 10px var(--login-brand-mark-shadow);
-}
-
-.login-brand__name {
-    font-size: 15px;
-    font-weight: 600;
-    letter-spacing: 0.2px;
-    color: var(--login-ink);
-}
-
-.login-brand__sub {
-    margin-left: auto;
-    font-size: 11px;
-    font-weight: 400;
-    letter-spacing: 1px;
-    color: var(--login-muted);
-}
-
 /* ========== 标题 ========== */
 .login-title {
     margin: 0;
@@ -220,133 +88,6 @@ const onFinish = async () => {
     font-size: 13.5px;
     line-height: 1.7;
     color: var(--login-ink-soft);
-}
-
-/* ========== 表单 ========== */
-.login-form {
-    :deep(.ant-form-item) {
-        margin-bottom: 18px;
-    }
-
-    /* 校验出现时 antd 会用负偏移抵消该项 margin，红字会贴住下一个标签；
-       这里给解释行补一点底部留白，让错误文案和后续字段拉开距离。 */
-    :deep(.ant-form-item-explain) {
-        padding-bottom: 9px;
-    }
-
-    :deep(.ant-form-item-label) {
-        padding: 0 0 7px;
-    }
-
-    :deep(.ant-form-item-label > label) {
-        height: auto;
-        font-size: 13px;
-        color: var(--login-label);
-    }
-
-    /* 必填星号会打断极简标签排版；校验提示仍然保留 */
-    :deep(.ant-form-item-required::before) {
-        display: none !important;
-    }
-
-    :deep(.ant-form-item-explain-error) {
-        margin-top: 6px;
-        font-size: 12px;
-    }
-
-    :deep(.ant-input-affix-wrapper) {
-        height: 44px;
-        padding: 0 13px;
-        border: 1px solid var(--login-line);
-        border-radius: var(--login-control-radius);
-        background: #fff;
-        box-shadow: none;
-        transition: border-color 0.18s, box-shadow 0.18s;
-    }
-
-    :deep(.ant-input-affix-wrapper:hover) {
-        border-color: var(--login-line-hover);
-    }
-
-    :deep(.ant-input-affix-wrapper-focused),
-    :deep(.ant-input-affix-wrapper:focus-within) {
-        border-color: var(--login-brand);
-        box-shadow: 0 0 0 3px var(--login-brand-ring);
-    }
-
-    :deep(.ant-input-affix-wrapper .ant-input) {
-        font-size: 14px;
-        color: var(--login-ink);
-        background: transparent;
-    }
-
-    :deep(.ant-input-prefix) {
-        margin-right: 10px;
-        font-size: 16px;
-        color: var(--login-muted);
-    }
-
-    :deep(.ant-input-password-icon) {
-        color: var(--login-muted);
-    }
-
-    :deep(.ant-checkbox-wrapper) {
-        font-size: 13px;
-        color: var(--login-ink-soft);
-    }
-
-    :deep(.ant-checkbox-inner) {
-        border-radius: 4px;
-        border-color: var(--login-line-hover);
-    }
-
-    :deep(.ant-checkbox-checked .ant-checkbox-inner) {
-        background: var(--login-brand);
-        border-color: var(--login-brand);
-    }
-}
-
-/* ========== 勾选行 / 链接 / 主按钮 ========== */
-.login-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin: 6px 0 24px;
-    font-size: 13px;
-}
-
-.login-link {
-    color: var(--login-brand-strong);
-    text-decoration: none;
-
-    &:hover {
-        color: var(--login-brand-hover);
-    }
-}
-
-.login-submit {
-    height: 46px !important;
-    border: 0 !important;
-    border-radius: 10px !important;
-    background: var(--login-brand-strong) !important;
-    color: #fff !important;
-    font-size: 15px;
-    font-weight: 600;
-    letter-spacing: 2px;
-    box-shadow: 0 6px 16px var(--login-brand-shadow);
-    transition: background 0.18s, box-shadow 0.18s;
-
-    &:hover {
-        background: var(--login-brand-hover) !important;
-        box-shadow: 0 8px 20px var(--login-brand-shadow-hover);
-    }
-
-    &:disabled,
-    &[disabled] {
-        background: #4e9f97 !important;
-        color: #fff !important;
-        box-shadow: none;
-    }
 }
 
 /* ========== 页脚与卡外提示 ========== */
@@ -382,10 +123,6 @@ const onFinish = async () => {
     .login-card {
         padding: 30px 22px 20px;
         border-radius: 12px;
-    }
-
-    .login-brand {
-        margin-bottom: 26px;
     }
 
     .login-title {

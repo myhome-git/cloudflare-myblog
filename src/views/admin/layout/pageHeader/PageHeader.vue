@@ -1,20 +1,22 @@
 <template>
     <a-page-header
         size="small"
-        style="border: 1px solid rgb(235, 237, 240);padding:12px 24px;"
+        style="padding:0;"
         :breadcrumb="{ routes }"
         @click.prevent
     />
 </template>
 <script lang="ts" setup>
 import { useRouter } from 'vue-router'
-import { ref } from 'vue';
+import { ref, onMounted } from 'vue';
 
 // 获取路由对象
 const newRouter = useRouter();
 const routesOptions = newRouter?.options?.routes;
 
 let routes = ref([]);
+// 添加导航守卫
+
 newRouter.beforeEach((to, _from, next) => {
     routes.value = <any>formatRouterListToNav(to.path);
     next();
@@ -31,7 +33,8 @@ function formatRouterListToNav(path: String) {
         const node = findNodeById(routesOptions, element);
         if (node) {
             newList.unshift({
-                path: extractStrings(element),
+                // 修改：使用完整路径 element 作为 path，确保唯一性
+                path: element,
                 breadcrumbName: node.__name,
             });
         }
@@ -44,7 +47,7 @@ function formatRouterListToNav(path: String) {
  * @param str 
  */
 const generateSubstrings = (str: String) => {
-    const substrings = [];
+    const substrings: String[] = [];
     let currentString = str;
     while (currentString) {
         substrings.push(currentString);
@@ -57,18 +60,6 @@ const generateSubstrings = (str: String) => {
     return substrings;
 };
 
-/**
- * 取出最后的字符串
- * @param inputString 
- */
-function extractStrings(inputString: String) {
-    // 使用 split 方法将字符串分割成数组，以 "/" 为分隔符
-    const parts = inputString.split("/");
-
-    // 过滤掉空字符串（由于字符串以 "/" 开头，所以第一个元素是空字符串）
-    const filteredParts = parts.filter(part => part !== "");
-    return filteredParts[filteredParts.length - 1];
-}
 
 /**
  * 递归查找节点
@@ -77,7 +68,9 @@ function extractStrings(inputString: String) {
  */
 const findNodeById: any = (tree: any, targetId: String) => {
     for (const node of tree) {
-        if (node.path === targetId) {
+        // 使用 __fullPath（绝对路径）匹配路由，因为子路由的 path 是相对路径（如 welcome）
+        const nodePath = node.__fullPath || node.path
+        if (nodePath === targetId) {
             return node;
         }
         if (node.children) {
@@ -90,5 +83,9 @@ const findNodeById: any = (tree: any, targetId: String) => {
     return null; // 如果没找到，返回 null
 };
 
+// 在组件挂载时也执行一次，确保页面刷新时也能获取当前路由信息
+onMounted(() => {
+    routes.value = <any>formatRouterListToNav(newRouter.currentRoute.value.path);
+});
 </script>
 <style scoped></style>

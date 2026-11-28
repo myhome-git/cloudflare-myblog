@@ -1,5 +1,5 @@
 import { computed } from 'vue'
-export default function useStorage(config = {}) {
+export default function useStorage(config = {}, storageType = 'localStorage') {
 
     Object.keys(config).forEach((item) => {
         setValue(item, config[item])
@@ -10,7 +10,7 @@ export default function useStorage(config = {}) {
         'localStorage': localStorage
     }
 
-    let defaultObj = defaultConf['sessionStorage']
+    let defaultObj = defaultConf[storageType]
     function chenage(key){
         defaultObj = defaultConf[key]
         return this
@@ -34,13 +34,12 @@ export default function useStorage(config = {}) {
     }
 
     // token
-
     function setTokenValue(value){
-        defaultConf['sessionStorage'].setItem('token', value)
+        defaultConf.setItem('token', value)
         return this
     }
     function getTokenValue(){
-        return defaultConf['sessionStorage'].getItem('token')
+        return defaultConf.getItem('token')
     }
 
     const user = computed(() => getValue('user'))
