@@ -116,7 +116,7 @@ npm run preview
 | `src/utils/` | 工具：`utils.ts`（加解密/类型）、`request.js`（前台与登录共用）、`object.ts`、`postMessage.js` | 改前必读 |
 | `public/` | 静态资源、`web.loader*.js`（站点资源加载器） | 可直接加，**不改既有** |
 | `docs/` | `部署手册.md` | **需授权** |
-| `dist/` | 已入库的构建产物（Pages 直接上传用） | 只在发布时更新，见 §8 |
+| `dist/` | 构建产物（**不入库**：`.gitignore` 已加 `/dist`），Pages 直接上传用 | 只在发布前构建，无需提交；见 §8 |
 
 ---
 
@@ -207,7 +207,7 @@ src/views/admin/page/<模块>/
 - **分包**：`chunk-vue` / `chunk-antd` / `chunk-vxe` / `chunk-md` / `chunk-echarts` / `chunk-vendor`
 - **压缩**：`terser`，丢 `log/info/debug/trace`，保留 `warn/error`
 - **本地接口联调**：`wrangler dev`（api 仓库，端口 `8787`）+ `PROXY_TARGET=http://127.0.0.1:8787 npm run dev`
-  - 不设 `PROXY_TARGET` 时 dev 代理回退线上接口；**新接口未部署时后台列表会 404**
+  - **不设 `PROXY_TARGET` 时不转发 `/api`**（`af7a4e5` 去掉了线上兜底）：此时 dev 的接口请求会失败，属预期，不要再把兜底加回去
 
 ---
 
@@ -219,7 +219,7 @@ src/views/admin/page/<模块>/
 | 基线分支 | `main` |
 | 远程 | `origin` → `https://github.com/myhome-git/cloudflare-myblog.git` |
 | 集成分支 / MR 目标 | **待宿主确认**（仓库只有 `main` 与本次改造分支） |
-| `dist/` | **已入库**（历史发布习惯：Pages 直接上传 `dist/`）。最近一次重构的构建产物**尚未入库**，是否继续把 `dist/` 纳入提交待宿主决定 |
+| `dist/` | **不再入库**：`.gitignore` 已增加 `/dist`，历史产物已于 `27cff67` 从 git 索引摘除（磁盘文件保留）。构建产物只留在本地，供 Pages 直接上传 |
 
 > 通用流程见 `D:\ai-worker-docs\git工作流.md`。**没有明确集成分支前，不要自行假设 MR 目标。**
 
@@ -240,7 +240,7 @@ src/views/admin/page/<模块>/
 
 **改前三件事**
 
-1. `git status --porcelain` —— 确认工作区状态（尤其是 `dist/` 里未提交的产物）
+1. `git status --porcelain` —— 确认工作区状态（`dist/` 已不入库，不再出现在 status 里）
 2. `git log --oneline -5` —— 看最近在改什么
 3. `npm run lint` —— 拿基线
 
@@ -272,7 +272,6 @@ src/views/admin/page/<模块>/
 | 项 | 状态 |
 |---|---|
 | 集成分支 / MR 目标 | 只有 `main` + `feature/arch-refactor`；**待宿主确认** |
-| `dist/` 是否继续入库 | 历史入库；本轮改造产物未入库，**待宿主决定** |
 | 前台 `/app` 是否迁到后台 `useRequest` | 仍用 `src/utils/request.js`（依赖响应里的 `requestTiming`）；是否统一待定（见 §5 红线：不要直接合并） |
 | 前台 Markdown | 已于 `b745304` 迁到 `c-markdown`，`src/views/componentsPlus/` 已删除（不再是待办） |
 | i18n / 按钮权限 / 动态路由 / 路由时间戳守卫 | 本轮按决定**未移植**（接口侧无角色与菜单数据）；后续是否补待定 |
