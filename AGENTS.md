@@ -1,0 +1,278 @@
+# cloudflare-myblog
+
+> **本文是这个工程唯一的工程文档**：取值、边界、定位、构建、git、架构全在这里。
+> 通用规则不在这里 —— 铁律见 `D:\ai-worker-docs\最高铁律.md`，判断方法见 `D:\ai-worker-docs\越界判断方法.md`，分层通识见 `D:\ai-worker-docs\项目文档\工程画像\`。
+> **落地位置：`<仓库根>\AGENTS.md`（本文）**，随代码入库。
+> **建档：2026-11-28　·　建档背景：后台架构对齐 `system-admin`（配置驱动页面 + c-* 组件库 + 明暗主题）**
+
+---
+
+## 0. 工作流（每次接到指令都按这四步走）
+
+> **铁律：发送命令 → 确认细节 → 确定细节 → 开工。四步不可合并、不可跳步。**
+
+| 步骤 | 做什么 | 是否动代码 |
+|---|---|---|
+| **1. 发送命令** | 宿主下达指令 | — |
+| **2. 确认细节** | 先读相关代码搞清现状（**不要凭空提问**），再复述我对需求的理解，并列出真正的不确定点，一次问清 | **不动** |
+| **3. 确定细节** | 宿主回答/修正，我复述最终结论，双方对齐 | **不动** |
+| **4. 开工** | 才允许改代码、构建、验证、commit | **动** |
+
+### 硬性要求
+
+- **哪怕改动再小也要走完四步**（例如"改个颜色""删掉一条线"）。
+- **第 2 步禁止空手提问**：先自己读代码、查配置、量数据，把能从代码里确认的先确认掉，
+  只把「宿主才知道」的问题拿去问（如视觉取舍、业务意图、是否要保留某功能）。
+- **需求有多个合理解释时，必须问清是哪一个**，不允许挑一个默认实现直接做。
+- 第 2/3 步的输出要**短**：复述理解 + 关键不确定点（通常 1~3 个），不要长篇分析。
+- 若宿主明确说"直接做"/"别问了"，则以该指令为准，跳过确认。
+
+> 本工程**没有**单文件行数上限的硬性规矩（历史文件普遍超 200 行）；拆不拆按可读性判断，拆之前先说方案。
+
+---
+
+## 1. 仓库与工作区
+
+| 参数 | 取值 |
+|---|---|
+| 前端仓库根 | `D:\projects\cloudflare-myblog` |
+| 配套接口仓库 | `D:\projects\cloudflare-myblog-api`（**独立仓库**，改它属跨仓库操作，要先获授权） |
+| 授权工作区 | `<前端仓库根>`（单体仓库，全部目录） |
+| 工作区之外一律不碰 | 其它仓库、`node_modules`、`.git`、系统目录 |
+| 线上前端 | Cloudflare Pages（可自定义域，例如 `blog.myhome.top`） |
+| 线上接口 | Cloudflare Workers + D1 + R2，**与页面同域**，路径 `/api/*` |
+
+> **前后端必须成对改**：后台页面现在走新接口契约（§6.2），只改前端或只改接口都会 404。
+
+---
+
+## 2. 这是什么
+
+Vue 3 博客前端，一套代码两套壳：
+
+- **前台 `/app`**：博客展示（列表、详情、分类、友链、搜索），走旧接口（`GET /api/...`）
+- **后台 `/admin`**：配置驱动的 CRUD 后台（文章 / 分类 / 日记 / 友链 / 账户 / 备份 / 首页概览），走新接口（`POST /api/.../page`）
+
+产物是纯静态文件（`dist/`），由 Cloudflare Pages 托管；登录态是 HttpOnly Cookie（`user_token`），因此页面与接口**必须同域**。
+
+---
+
+## 3. 栈与命令（照抄 `package.json`，不猜）
+
+| 项 | 取值 |
+|---|---|
+| 框架 | Vue `3.5` + TypeScript `~5.7` |
+| 构建 | Vite `6.1`（多页产物插件按路由复制 `index.html`） |
+| UI | `ant-design-vue 4.2.6`（**锁版本**，非 `^`） |
+| 表格 | `vxe-table 4.7.40`（**锁版本**）+ `vxe-pc-ui` |
+| 状态 | Pinia `4` |
+| 路由 | vue-router `4.5` |
+| Markdown | `md-editor-v3`（后台 `c-markdown`；前台仍用旧件，见 §4） |
+| 图表 | `echarts 6`（仅后台首页） |
+| 样式 | Less（无 sass） |
+
+```bash
+bun install          # 依赖安装（仓库根有 bun.lock）
+npm run dev          # 先 lint，再 vite --host --mode dev --port 5173
+npm run build        # 先 lint，再 vite build（产出 dist/）
+npm run lint         # eslint src/ --ext .js,.ts
+npm run lint:fix
+npm run type-check   # vue-tsc --build
+npm run preview
+```
+
+> **`dev` / `build` 都会先跑 lint** —— lint 不过就起不来 / 打不出包。这是设计，不要为了起服务去改脚本。
+
+### 包管理器与实测版本
+
+- 锁文件 `bun.lock` **已入库**（`.gitignore` 里有一条 `/bun.lock`，但它挡不住已跟踪文件；新克隆仍在库里）
+- 本机实测：`bun 1.3.2`、`node v24.10.0`、`npm 11.6.1`
+
+### 环境变量
+
+| 键 | 用途 | 落点 |
+|---|---|---|
+| `API_PATH` | 接口前缀，默认 `/api` | `.env.example`；构建期由 `vite-plugin-env-replace.ts` 替换 `process.env.API_PATH` |
+| `SYSTEM_NAME` | 侧栏 Logo / 登录页品牌 / 底栏名称，默认 `MyBlog` | 同上 |
+| `PROXY_TARGET` | **仅本地联调用**，dev 代理指向本地 worker（如 `http://127.0.0.1:8787`） | 进程环境变量（`vite.config.ts` 读 `process.env.PROXY_TARGET`），不写进 `.env.example` |
+
+- `.gitignore` 只放行 `.env.example`；`.env` / `.env.dev` / `.env.production` 属敏感，**不入库**
+- 未建 `.env.*` 也能跑：`vite.config.ts` 给 `API_PATH`/`SYSTEM_NAME` 兜了默认值
+
+---
+
+## 4. 目录地图（相对 `<仓库根>`）
+
+| 目录 | 放什么 | 改动自由度 |
+|---|---|---|
+| `src/views/admin/page/` | 后台业务页（`blogs` / `blogClass` / `notepad` / `link` / `user` / `database` / `systemconfig` / `welcome`），一页一个目录 | **可直接改** |
+| `src/views/admin/layout/` | 后台骨架（侧栏、面包屑、标签页、主题抽屉、底栏） | 改前必读 |
+| `src/views/login/`、`src/views/logout/` | 登录（`brandWall` + `loginForm`）与登出 | **改前必读**（动错登不进） |
+| `src/views/app/` | 前台页面与布局（**本轮改造未动**） | 可直接改 |
+| `src/views/componentsPlus/` | 只剩 `MarkdownEditor.vue`，供前台 `/app` 用 | 可删除，但需先改前台引用 |
+| `src/components/` | 通用组件库 `c-button/c-form/c-grid/c-table/c-table-action/c-tree/c-modal/c-markdown` | **需授权**（多处共用） |
+| `src/hooks/` | 组合式函数（`useApi`/`useRequest`/`useGrid`/`useTable`/`useForm`/`useDataSource`/`useModal`/`useTheme`/`useStorage`/`useTableActions`/`useVModel`/`useDownload`/`useStyle`） | **需授权**（全站依赖） |
+| `src/stores/` | Pinia：`theme`（明暗）、`tagsView`（多标签） | **需授权** |
+| `src/router/` | 路由装配（`baseRouterBuild` + `index*.json`） | **需授权** |
+| `src/utils/` | 工具：`utils.ts`（加解密/类型）、`request.js`（前台与登录共用）、`object.ts`、`postMessage.js` | 改前必读 |
+| `public/` | 静态资源、`web.loader*.js`（站点资源加载器） | 可直接加，**不改既有** |
+| `docs/` | `部署手册.md` | **需授权** |
+| `dist/` | 已入库的构建产物（Pages 直接上传用） | 只在发布时更新，见 §8 |
+
+---
+
+## 5. 红线与禁区
+
+| 红线 | 为什么 |
+|---|---|
+| **不许手改 `src/auto-imports.d.ts`** | `unplugin-auto-import` 每次启动 / 构建重写；要加自动导入改 `vite.config.ts` 的 `AutoImport({ imports })` |
+| **不许动 `vite.config.ts` 里 `manualChunks` 的 vxe / md / echarts 分组** | 分组是踩坑换来的：vxe 全家（`@vxe-ui`/`vxe-table`/`vxe-pc-ui`/`xe-utils`/`dom-zindex`）必须同 chunk，否则跨 chunk 循环引用触发 ESM TDZ；`echarts`+`zrender`、`md-editor-v3`+`@codemirror`+`@lezer` 同理 |
+| **不许改 `.env.example` 的键名 `API_PATH` / `SYSTEM_NAME`** | 被 `vite-plugin-env-replace` 在构建期替换，改键名会让替换**静默落空** |
+| **不许把 `.env*` 真实值提交** | 铁律六；`.gitignore` 只放行 `.env.example` |
+| **不许顺手升级 `ant-design-vue` / `vxe-table`** | 两个都是锁死版本（无 `^`），升级属跨代重构 |
+| **不许把接口改成跨域调用** | 页面与接口必须同域：登录是 HttpOnly Cookie，且 `*.pages.dev` 子域无法配 `/api/*` 路由 |
+| **不许把前台请求封装并入后台 `useRequest`** | 前台 `utils/request.js` 的响应带 `requestTiming`（前台列表/详情靠它做延迟与空态文案），后台 `useRequest` 不返回该字段、还会注入 `Authorization`；合并会改变前台行为 |
+| **不要"顺手恢复" `vueDevTools()`** | `vite.config.ts` 里它是注释状态（原注释：排查 LINE 浏览器卡死），属未结兼容问题 |
+
+---
+
+## 6. 架构要点（改路由 / 组件 / 请求层前必读）
+
+### 6.1 路由
+
+- **配置**：`src/router/index.json`（入口 / 登录 / 登出 / 404）、`index_admin.json`（后台菜单树）、`index_app.json`（前台）
+- **合并**：`index.config.ts` = `[...index.json, ...index_admin.json, ...index_app.json]`
+- **构建器**：`baseRouterBuild.ts` —— `import.meta.glob('../views/**/*.vue')` 懒加载；子路由 `path` 归一为绝对路径 `__fullPath`；给 `name` 追加 UUID 保证唯一；原中文名存进 `meta.title` 供标签页用；组件缺失兜底到 `views/NotFoundPage.vue`
+- **菜单与面包屑读的是同一份 `router.options.routes`**：侧栏按 `/admin` 的 children 渲染（`display:false` 过滤），面包屑按 `__fullPath` 逐级匹配
+
+### 6.2 接口契约（最容易踩的地方）
+
+**后台（新）**：`POST {API_PATH}/admin/<module>/page`，body 传 `pageIndex` / `pageSize` / 查询条件，响应
+
+```json
+{ "status": 200, "message": "success", "content": [], "total": 0 }
+```
+
+`POST {API_PATH}/admin/<module>/detail` → `{ status, message, result: {...} }`。
+
+**前台（旧）**：`GET {API_PATH}/app/blogs/query`、`GET {API_PATH}/app/blogClass` → `{ status, message, result, page: { total } }`，分页参数 `index` / `size`。旧的后台接口（`GET {API_PATH}/admin/...`，返回 `result` + `page.total`）也**保留不动**，供已部署的旧版前端使用。
+
+**登录/退出**：`POST {API_PATH}/user/accountVerification`、`GET {API_PATH}/user/out`。
+
+**挂载点坑**：管理员（账户）模块挂在 `/api/admin` **本身**，不是 `/api/admin/admin` —— 所以账户页的 `page` 是 `/admin/page`，不是 `/admin/admin/page`。
+
+### 6.3 页面骨架（新增模块照此建）
+
+```
+src/views/admin/page/<模块>/
+├── index.vue                # <c-grid :page-data :page-option>
+└── components/page/
+    ├── index.js             # pageOption：{ query, formConfig, createLoad, actions, tableConfig }
+    ├── api.js               # createApi({ page, detail, post, put, delete })
+    ├── form.js              # 查询表单（items）
+    ├── table.js             # 列、工具栏 actions、data(params) 取数
+    ├── dataSource.js        # 下拉数据源（可选）
+    └── modal/add.vue        # 新增/编辑弹窗（c-form + initModal）
+```
+
+- 权限位：本工程没有权限系统，`index.js` 里的 `permission` 一律写 `{ add:true, edit:true, remove:true, ... }`（`c-table` 的工具栏/行按钮只显示 permission 里为 `true` 的 code，**漏写就整排按钮消失**）
+- 加扰字段：文章标题/正文、日记正文在库里是加扰存储，列表取数后用该行 `key` 解码（`handleDecodemultiple`），保存前用同一个 `key` 加密（`getKey()` + `handleEncodemultiple`）
+
+### 6.4 主题
+
+- `stores/theme.ts` 管状态（`light/dark/auto`），写 `body.className`、`data-theme-mode`、`data-vxe-ui-theme`
+- `hooks/useTheme.ts` 把状态翻成 antd `ConfigProvider` 的 `algorithm` 与 token
+- `index.html` 里的**内联脚本负责防闪烁**，逻辑必须与 store 的归一化一致（改动一边就要同步另一边）
+- 颜色变量集中在 `views/admin/layout/layout-theme.css`（`--app-*`，并保留 `--appwin--*` 兼容层）
+
+### 6.5 登录态
+
+- 登录：`POST /api/user/accountVerification` → 后端下发 HttpOnly Cookie `user_token`，前端**不保存 token**
+- 落盘：`sessionStorage` 的 `username` / `admin_id` / `file_upload_max_size`；勾选「记住我」时另存 `localStorage.username`
+- 退出：`GET /api/user/out`（作废令牌 + 清 Cookie）→ 回 `/login`
+
+### 6.6 组件注册
+
+`src/components/index.ts` 的 `setupComponents(app)` **显式注册**（没有自动扫描）：`c-form` / `c-grid` / `c-table` / `c-table-action` / `c-tree` / `c-button` / `c-markdown` / `c-markdown-preview` + 动态弹窗 `DynamicApp`。新增全局组件必须在这里挂一次。
+
+`c-tree` 依赖站点 loader 注入的 `jquery.ztreev3`（`public/web.loader.resource.js`）；未加载时组件会打印一条 warning 并跳过初始化，不会让页面崩。
+
+---
+
+## 7. 构建要点
+
+- **env 替换**：`vite-plugin-env-replace.ts` 只在应用代码里替换 `process.env.*`，跳过 `node_modules`
+- **多页产物**：`vite.config.multipage.ts` 在 `build` 后按 `index.config.ts` 为每个静态路由复制一份 `index.html`（跳过含 `:` 的动态路由）
+- **分包**：`chunk-vue` / `chunk-antd` / `chunk-vxe` / `chunk-md` / `chunk-echarts` / `chunk-vendor`
+- **压缩**：`terser`，丢 `log/info/debug/trace`，保留 `warn/error`
+- **本地接口联调**：`wrangler dev`（api 仓库，端口 `8787`）+ `PROXY_TARGET=http://127.0.0.1:8787 npm run dev`
+  - 不设 `PROXY_TARGET` 时 dev 代理回退线上接口；**新接口未部署时后台列表会 404**
+
+---
+
+## 8. 分支与 git
+
+| 项 | 取值 |
+|---|---|
+| 当前分支 | `feature/arch-refactor`（改造分支，**未推送**） |
+| 基线分支 | `main` |
+| 远程 | `origin` → `https://github.com/myhome-git/cloudflare-myblog.git` |
+| 集成分支 / MR 目标 | **待宿主确认**（仓库只有 `main` 与本次改造分支） |
+| `dist/` | **已入库**（历史发布习惯：Pages 直接上传 `dist/`）。最近一次重构的构建产物**尚未入库**，是否继续把 `dist/` 纳入提交待宿主决定 |
+
+> 通用流程见 `D:\ai-worker-docs\git工作流.md`。**没有明确集成分支前，不要自行假设 MR 目标。**
+
+### 配套接口仓库
+
+| 项 | 取值 |
+|---|---|
+| 仓库根 | `D:\projects\cloudflare-myblog-api` |
+| 当前分支 | `feature/arch-refactor`（同样未推送） |
+| 构建 | `npm run build` → `dist/index.js`（esbuild 单文件） |
+| 发布 | **手动**：Cloudflare 网页 → Worker → 编辑代码 → 粘贴/上传 `dist/index.js` → 部署（仓库不提供 deploy 脚本） |
+| 本地 | `npm run dev`（wrangler，`127.0.0.1:8787`）；本地 D1 状态在 `.wrangler/state/` |
+| 质量门 | `npm run lint`、`npm test`（62 项） |
+
+---
+
+## 9. 改前必做 / 改后必验
+
+**改前三件事**
+
+1. `git status --porcelain` —— 确认工作区状态（尤其是 `dist/` 里未提交的产物）
+2. `git log --oneline -5` —— 看最近在改什么
+3. `npm run lint` —— 拿基线
+
+> 已知基线：`npm run lint` 当前 **0 error**（约 167 warning，均为历史 `no-explicit-any` 与模板换行风格，不阻塞构建）。
+
+**改完至少验到**
+
+| 改了什么 | 至少验到 |
+|---|---|
+| 页面 / 组件 | `npm run dev` 能起、目标页能进、控制台无新报错 |
+| 路由 / 菜单 | 登录 → `/admin` → 目标路由可直达、刷新不 404 |
+| 接口契约 | 本地 `wrangler dev` + `PROXY_TARGET` 下，目标列表 / 详情 / 删除返回 200 |
+| 构建配置 / 依赖 | `npm run build` 通过，且 chunk 分组未变（对比 `dist/assets` 文件名前缀） |
+| 主题 | 明暗切换后侧栏 / 卡片 / 表格 / 弹窗都跟随，刷新不闪白 |
+
+> 验不过就停手报告，不要"再改改看"（铁律八）。
+
+---
+
+## 10. 环境特殊处置
+
+本机若启用透明加密 / 代理 / 专有工具链，见 `D:\ai-worker-docs\templates\工程模板\环境特殊处置\`（按需复制过来）。
+加密环境下的读源码 / 还原明文 / 安全写文件，用该目录下的脚本与文档。
+
+---
+
+## 11. 还没确认的事（别当成事实用）
+
+| 项 | 状态 |
+|---|---|
+| 集成分支 / MR 目标 | 只有 `main` + `feature/arch-refactor`；**待宿主确认** |
+| `dist/` 是否继续入库 | 历史入库；本轮改造产物未入库，**待宿主决定** |
+| 前台 `/app` 是否迁到新请求层 / `c-markdown` | 本轮明确**不动**；后续是否统一待定 |
+| i18n / 按钮权限 / 动态路由 / 路由时间戳守卫 | 本轮按决定**未移植**（接口侧无角色与菜单数据）；后续是否补待定 |
+| 备份下载 / 数据库恢复 | blog-api 无对应接口，未移植 |
+| 前台 `/app` 的样式体系（`views/app/assets/css`）与后台主题变量的关系 | 两套独立；后台改主题不会影响前台，反之亦然 |
