@@ -45,9 +45,9 @@ export default defineConfig(({ mode }) => {
         publicDir: 'public', //编译时将public一起编译
         build: {
             rollupOptions: rollupOptions,
-            // 产物目录：`npm run build` 走 Vite 默认 dist/（不入库，.gitignore 已忽略 /dist）；
-            // 发版用 `npm run release`（vite build --outDir release）产出入库的 release/。
-            // 两者都只由手动命令生成，dev、CI、hook 都不会自动构建（见 AGENTS.md §5 红线）
+            // 产物目录：`npm run build` 走 Vite 默认 dist/（不入库，.gitignore 已忽略 /dist）。
+            // release/ 是**手动维护**的发布目录：产物手动贴入后提交，任何脚本都不再生成它；
+            // dev、CI、hook 也不会自动构建（见 AGENTS.md §5 红线）
             emptyOutDir: true,
             // 移除生产环境中的 console 语句
             terserOptions: {

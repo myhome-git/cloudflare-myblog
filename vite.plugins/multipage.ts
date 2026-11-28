@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, copyFileSync } from 'fs';
 import { indexConf } from '../src/router/index.config';
 
 // 在构建完成后复制index.html到各个目录（产物目录取 Vite 解析后的 build.outDir：
-// `npm run build` → dist/，`npm run release`（--outDir release）→ release/，不再写死）
+// `npm run build` → dist/；release/ 是手动维护的发布目录，不再有脚本往那里构建）
 let outDir = '';
 
 function copyHtmlFiles(distDir: string) {
