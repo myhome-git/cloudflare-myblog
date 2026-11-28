@@ -67,7 +67,7 @@ Vue 3 博客前端，一套代码两套壳：
 | 表格 | `vxe-table 4.7.40`（**锁版本**）+ `vxe-pc-ui` |
 | 状态 | Pinia `4` |
 | 路由 | vue-router `4.5` |
-| Markdown | `md-editor-v3`（后台 `c-markdown`；前台仍用旧件，见 §4） |
+| Markdown | `md-editor-v3`（后台编辑与前台文章正文预览都走 `c-markdown`） |
 | 图表 | `echarts 6`（仅后台首页） |
 | 样式 | Less（无 sass） |
 
@@ -108,8 +108,7 @@ npm run preview
 | `src/views/admin/page/` | 后台业务页（`blogs` / `blogClass` / `notepad` / `link` / `user` / `database` / `systemconfig` / `welcome`），一页一个目录 | **可直接改** |
 | `src/views/admin/layout/` | 后台骨架（侧栏、面包屑、标签页、主题抽屉、底栏） | 改前必读 |
 | `src/views/login/`、`src/views/logout/` | 登录（`brandWall` + `loginForm`）与登出 | **改前必读**（动错登不进） |
-| `src/views/app/` | 前台页面与布局（**本轮改造未动**） | 可直接改 |
-| `src/views/componentsPlus/` | 只剩 `MarkdownEditor.vue`，供前台 `/app` 用 | 可删除，但需先改前台引用 |
+| `src/views/app/` | 前台页面与布局（文章正文预览已改用 `c-markdown`，其余未动） | 可直接改 |
 | `src/components/` | 通用组件库 `c-button/c-form/c-grid/c-table/c-table-action/c-tree/c-modal/c-markdown` | **需授权**（多处共用） |
 | `src/hooks/` | 组合式函数（`useApi`/`useRequest`/`useGrid`/`useTable`/`useForm`/`useDataSource`/`useModal`/`useTheme`/`useStorage`/`useTableActions`/`useVModel`/`useDownload`/`useStyle`） | **需授权**（全站依赖） |
 | `src/stores/` | Pinia：`theme`（明暗）、`tagsView`（多标签） | **需授权** |
@@ -197,6 +196,8 @@ src/views/admin/page/<模块>/
 
 `c-tree` 依赖站点 loader 注入的 `jquery.ztreev3`（`public/web.loader.resource.js`）；未加载时组件会打印一条 warning 并跳过初始化，不会让页面崩。
 
+前台 `/app` 的文章正文也走全局 `c-markdown`（`type="view"` + `catalog-top="60px"` + `:catalog-max-depth="3"`，用于保持改造前的目录观感）；旧的 `src/views/componentsPlus/` 已整体删除，不要再往那里加文件。
+
 ---
 
 ## 7. 构建要点
@@ -272,7 +273,8 @@ src/views/admin/page/<模块>/
 |---|---|
 | 集成分支 / MR 目标 | 只有 `main` + `feature/arch-refactor`；**待宿主确认** |
 | `dist/` 是否继续入库 | 历史入库；本轮改造产物未入库，**待宿主决定** |
-| 前台 `/app` 是否迁到新请求层 / `c-markdown` | 本轮明确**不动**；后续是否统一待定 |
+| 前台 `/app` 是否迁到后台 `useRequest` | 仍用 `src/utils/request.js`（依赖响应里的 `requestTiming`）；是否统一待定（见 §5 红线：不要直接合并） |
+| 前台 Markdown | 已于 `b745304` 迁到 `c-markdown`，`src/views/componentsPlus/` 已删除（不再是待办） |
 | i18n / 按钮权限 / 动态路由 / 路由时间戳守卫 | 本轮按决定**未移植**（接口侧无角色与菜单数据）；后续是否补待定 |
 | 备份下载 / 数据库恢复 | blog-api 无对应接口，未移植 |
 | 前台 `/app` 的样式体系（`views/app/assets/css`）与后台主题变量的关系 | 两套独立；后台改主题不会影响前台，反之亦然 |
