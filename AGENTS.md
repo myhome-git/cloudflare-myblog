@@ -6,6 +6,7 @@
 > **建档：2026-11-28　·　建档背景：后台架构对齐 `system-admin`（配置驱动页面 + c-* 组件库 + 明暗主题）**
 > **2026-11-29 追加：文件上传与管理模块**（R2 双通道：分片直传 + Worker 中转；菜单 `/files`）
 > **2026-11-29 追加：后台菜单归并为二级**（文件 / 账户 / 数据 收进「系统配置」，路径改为 `/admin/systemconfig/*`，旧地址保留重定向；原「额度概览」页已删除）
+> **2026-11-29 追加：备份与上传体验调整**（备份改调 Cloudflare 导出接口并支持下载；上传按钮直接弹文件选择框；表格默认左对齐；接口侧删除跨域开关）
 
 ---
 
@@ -195,6 +196,18 @@ npm run preview
 > 这三个 presign 端点**保留平铺返回**，不要再套 `{ result }`：前端 `uploadFile` 直接读 `needUpload` / `uploadId`。
 > 返回里的 `apiURL` 是相对路径（`/{md5}.{ext}`），接口按接口侧的 `FILE_BASE_URL` 补域名；**该变量没配时前端拿到的仍是相对路径**，页面会提示「未配置公开域名」。
 
+**数据库备份（`/admin/database`）**：
+
+| 端点 | 方法 | 说明 |
+|---|---|---|
+| `/admin/database` | POST | 立即备份；接口侧调 **Cloudflare 官方 D1 导出接口**（不再是 Worker 拼 SQL），产物存 R2 |
+| `/admin/database/download` | GET | 下载备份，参数 `id`；从私有桶取流转发，响应带 `Content-Disposition: <备份名>.sql` |
+| `/admin/database` `/multiple` | DELETE | 删除备份（同时删 R2 对象） |
+
+> 备份失败会明确报「未配置数据库导出配置…」，需要接口侧的 `CF_API_TOKEN` / `CF_ACCOUNT_ID` / `CF_D1_DATABASE_ID`。
+> **导出期间该 D1 会阻塞其他查询**（Cloudflare 官方限制），备份时前台可能短暂不可用。
+> 前端行按钮用 `code:'download'` + `options.api`，由 `c-table-action` 取 blob 并触发保存（详见 §6.3）。
+
 **前端 `api.js` 的方法规则**（`hooks/useApi.js` 的 `createApi`，优先级从高到低）：
 
 1. 定义里显式写的 `method`（如 `stats: { url: '/admin/welcome', method: 'get' }`）
@@ -220,7 +233,9 @@ src/views/admin/page/<模块>/
 
 - 权限位：本工程没有权限系统，`index.js` 里的 `permission` 一律写 `{ add:true, edit:true, remove:true, ... }`（`c-table` 的工具栏/行按钮只显示 permission 里为 `true` 的 code，**漏写就整排按钮消失**）
 - **`code: 'download'` 是 `c-table-action` 的保留字**：它会覆盖 `onClick`、改成「经接口取 blob 下载」并调用 `options.api`。行内按钮若只是打开/复制公开地址，**必须换别的 code**（文件模块用的是 `copy` / `edit` / `rename`）
-- 文件模块不套 `modal/add.vue`：新增是 `modal/upload.vue`（拖拽队列 + 逐项进度，`initModal` 在上传中禁用「确定」），改名是 `modal/rename.vue`；上传逻辑本身在 `hooks/useUploadFile.js`，不在页面目录里
+- 文件模块不套 `modal/add.vue`：**上传按钮直接弹系统文件选择框、选完即传**（`components/page/uploadTrigger.js`，进度用顶部 message 显示），没有上传弹窗；改名才用 `modal/rename.vue`；上传逻辑本身在 `hooks/useUploadFile.js`
+- **表格默认左对齐**：`c-table` 的 `useTableColumns.js` 把默认 `align`/`headerAlign` 都定为 `left`（多选、序号、操作列也一起左对齐）。个别列要居中/右对齐，在该列显式写 `align` 覆盖，不要改组件默认值
+- **备份下载按钮**：`code:'download'` 是 `c-table-action` 的特判，行按钮必须提供 `options.api({ row, config })`（数据管理页就是这么接 `api.download`），写 `onClick` 无效
 - 加扰字段：文章标题/正文、日记正文在库里是加扰存储，列表取数后用该行 `key` 解码（`handleDecodemultiple`），保存前用同一个 `key` 加密（`getKey()` + `handleEncodemultiple`）
 
 ### 6.4 主题
@@ -282,7 +297,7 @@ src/views/admin/page/<模块>/
 | 构建 | `npm run build` → `release/index.js`（esbuild 单文件） |
 | 发布 | **手动**：Cloudflare 网页 → Worker → 编辑代码 → 粘贴/上传 `release/index.js` → 部署（仓库不提供 deploy 脚本） |
 | 本地 | `npm run dev`（wrangler，`127.0.0.1:8787`）；本地 D1 状态在 `.wrangler/state/` |
-| 质量门 | `npm run lint`、`npm test`（95 项）、`npm run check:schema` |
+| 质量门 | `npm run lint`、`npm test`（106 项）、`npm run check:schema` |
 
 ---
 
@@ -307,6 +322,8 @@ src/views/admin/page/<模块>/
 | 主题 | 明暗切换后侧栏 / 卡片 / 表格 / 弹窗都跟随，刷新不闪白 |
 | 文件上传 / 文件管理 | 本地 `wrangler dev` 下 `/admin/files/upload` 返回 200、列表能看到记录；删除后 `tb_files` 记录消失且（无其他引用时）R2 对象同步删除；未配 `FILE_BASE_URL` 时页面提示「未配置公开域名」而不报错 |
 | 编辑器插图 | 后台文章编辑里插图 → 文件出现在「文件管理」列表、正文里插入的是完整地址（需 `FILE_BASE_URL`） |
+| 备份 / 下载 | 本地 `wrangler dev` 下备份列表能出；`GET /admin/database/download?id=` 返回 200 且响应头带 `Content-Disposition: <备份名>.sql`（接口侧需配 `CF_*` 三项才会真正生成备份） |
+| 表格对齐 | 任意列表页刷新后表头与单元格均左对齐（多选/序号/操作列同）；若某列仍居中，检查该列是否显式写了 `align` |
 
 > 验不过就停手报告，不要"再改改看"（铁律八）。
 
@@ -327,7 +344,7 @@ src/views/admin/page/<模块>/
 | 前台 `/app` 是否迁到后台 `useRequest` | 仍用 `src/utils/request.js`（后台用 `hooks/useRequest`，两套并存）；是否统一待定。注：`requestTiming` 目前**没有任何调用方**，不构成迁移阻碍 |
 | 前台 Markdown | 已于 `b745304` 迁到 `c-markdown`，`src/views/componentsPlus/` 已删除（不再是待办） |
 | i18n / 按钮权限 / 动态路由 / 路由时间戳守卫 | 本轮按决定**未移植**（接口侧无角色与菜单数据）；后续是否补待定 |
-| 备份下载 / 数据库恢复 | blog-api 无对应接口，未移植 |
+| 备份下载 / 数据库恢复 | **下载已实现**（接口 `GET /api/admin/database/download` + 数据管理页行按钮）；**恢复仍未移植**，需用 Cloudflare 面板手动导入 SQL |
 | 文件模块的 `FILE_BASE_URL` | 接口侧变量**尚未配置**（R2 桶的公开域名未定）。当前列表里只有相对路径，点「打开/复制」会提示；桶建好、配 `FILE_BASE_URL` 后无需改代码即生效 |
 | 真实 R2 分片直传 | 2026-11-29 已用**线上同款签名代码 + 真实凭据**跑通 `init → part PUT → complete → GET 校验 → DELETE`（均 200/204，读回内容一致）；**但桶的 CORS 尚未配置**，浏览器直传仍会在预检阶段被拦（需在桶上配 CORS，并把 `ETag` 放进 `ExposeHeaders`） |
 | 前台 `/app` 的样式体系（`views/app/assets/css`）与后台主题变量的关系 | 两套独立；后台改主题不会影响前台，反之亦然 |

@@ -11,6 +11,15 @@ export default function({ permission, pageData, gridRef }) {
         permission,
         actions: [
             {
+                title: '下载',
+                // code 'download' 是 c-table-action 的特判分支：
+                // 它会忽略这里写的 onClick，改用 options.api({ row, config }) 取 blob 再触发保存
+                code: 'download',
+                options: {
+                    api: ({ row, config }) => api.download({ id: row.id }, config)
+                }
+            },
+            {
                 title: '删除',
                 code: 'remove',
                 onClick(row) {

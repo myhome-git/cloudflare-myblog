@@ -4,7 +4,7 @@ import useTableActions from '@/hooks/useTableActions'
 import useGrid from '@/hooks/useGrid'
 import api from './api'
 import { showModal } from '@/hooks/useModal'
-import ModalUpload from './modal/upload.vue'
+import { pickAndUpload } from './uploadTrigger'
 import ModalRename from './modal/rename.vue'
 
 /** 能在列表里直接出缩略图的图片扩展名 */
@@ -193,12 +193,12 @@ export default function({ permission, pageData, gridRef }) {
                 title: '上传文件',
                 code: 'add',
                 onClick() {
-                    return showModal(
-                        ModalUpload,
-                        {},
-                        { status: 'add', title: '上传文件', width: 620 }
-                    ).then(() => {
-                        reload()
+                    // 直接弹系统文件选择框，选完即传（不再经过上传弹窗）
+                    return pickAndUpload().then((count) => {
+                        if (count > 0) {
+                            reload()
+                        }
+                        return count
                     })
                 }
             },
