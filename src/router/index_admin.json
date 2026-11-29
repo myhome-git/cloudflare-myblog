@@ -40,29 +40,30 @@
                 "icon": "LinkOutlined"
             },
             {
-                "path": "/files",
-                "name": "文件管理",
-                "source": "/admin/page/files/index.vue",
-                "icon": "CloudUploadOutlined"
-            },
-            {
-                "path": "/user",
-                "name": "账户管理",
-                "source": "/admin/page/user/index.vue",
-                "icon": "UserOutlined"
-            },
-            {
-                "path": "/database",
-                "name": "数据管理",
-                "source": "/admin/page/database/index.vue",
-                "icon": "DatabaseOutlined"
-            },
-            {
                 "path": "/systemconfig",
                 "name": "系统配置",
-                "source": "/admin/page/systemconfig/index.vue",
                 "icon": "SettingOutlined",
-                "display": false
+                "redirect": "/admin/systemconfig/files",
+                "children": [
+                    {
+                        "path": "/files",
+                        "name": "文件管理",
+                        "source": "/admin/page/files/index.vue",
+                        "icon": "CloudUploadOutlined"
+                    },
+                    {
+                        "path": "/user",
+                        "name": "账户管理",
+                        "source": "/admin/page/user/index.vue",
+                        "icon": "UserOutlined"
+                    },
+                    {
+                        "path": "/database",
+                        "name": "数据管理",
+                        "source": "/admin/page/database/index.vue",
+                        "icon": "DatabaseOutlined"
+                    }
+                ]
             },
             {
                 "path": "/:pathMatch(.*)*",
@@ -71,5 +72,20 @@
                 "display": false
             }
         ]
+    },
+    {
+        "path": "/admin/files",
+        "name": "文件管理（旧地址）",
+        "redirect": "/admin/systemconfig/files"
+    },
+    {
+        "path": "/admin/user",
+        "name": "账户管理（旧地址）",
+        "redirect": "/admin/systemconfig/user"
+    },
+    {
+        "path": "/admin/database",
+        "name": "数据管理（旧地址）",
+        "redirect": "/admin/systemconfig/database"
     }
 ]

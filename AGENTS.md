@@ -5,6 +5,7 @@
 > **落地位置：`<仓库根>\AGENTS.md`（本文）**，随代码入库。
 > **建档：2026-11-28　·　建档背景：后台架构对齐 `system-admin`（配置驱动页面 + c-* 组件库 + 明暗主题）**
 > **2026-11-29 追加：文件上传与管理模块**（R2 双通道：分片直传 + Worker 中转；菜单 `/files`）
+> **2026-11-29 追加：后台菜单归并为二级**（文件 / 账户 / 数据 收进「系统配置」，路径改为 `/admin/systemconfig/*`，旧地址保留重定向；原「额度概览」页已删除）
 
 ---
 
@@ -110,7 +111,7 @@ npm run preview
 
 | 目录 | 放什么 | 改动自由度 |
 |---|---|---|
-| `src/views/admin/page/` | 后台业务页（`blogs` / `blogClass` / `notepad` / `link` / `files` / `user` / `database` / `systemconfig` / `welcome`），一页一个目录 | **可直接改** |
+| `src/views/admin/page/` | 后台业务页（`blogs` / `blogClass` / `notepad` / `link` / `files` / `user` / `database` / `welcome`），一页一个目录 | **可直接改** |
 | `src/views/admin/layout/` | 后台骨架（侧栏、面包屑、标签页、主题抽屉、底栏） | 改前必读 |
 | `src/views/login/`、`src/views/logout/` | 登录（`brandWall` + `loginForm`）与登出 | **改前必读**（动错登不进） |
 | `src/views/app/` | 前台页面与布局（文章正文预览已改用 `c-markdown`，其余未动） | 可直接改 |
@@ -150,6 +151,19 @@ npm run preview
 - **合并**：`index.config.ts` = `[...index.json, ...index_admin.json, ...index_app.json]`
 - **构建器**：`baseRouterBuild.ts` —— `import.meta.glob('../views/**/*.vue')` 懒加载；子路由 `path` 归一为绝对路径 `__fullPath`；给 `name` 追加 UUID 保证唯一；原中文名存进 `meta.title` 供标签页用；组件缺失兜底到 `views/NotFoundPage.vue`
 - **菜单与面包屑读的是同一份 `router.options.routes`**：侧栏按 `/admin` 的 children 渲染（`display:false` 过滤），面包屑按 `__fullPath` 逐级匹配
+
+**二级菜单（`/admin/systemconfig` 分组就是这样做的）**
+
+现状：`/admin` 下 5 个平铺页（首页 / 文章 / 记事 / 分类 / 友链）+ 1 个二级分组「系统配置」（文件管理 / 账户管理 / 数据管理，路径 `/admin/systemconfig/*`）。
+
+改这块前必须知道四条（都是踩过的）：
+
+1. **父节点不要写 `source`**。`vue-router` 的 `RouterView` 会跳过没有 `components` 的记录（源码：`while (matchedRoute && !matchedRoute.components) initialDepth++`），所以纯分组父级下，子页仍渲染在 `/admin` 骨架里。若给父级挂了组件，子页会渲染进**它的** `router-view`，而它通常没有 → 白屏。
+2. **子路由 URL 必然被拼到父路径下**：`__fullPath = 父.__fullPath + '/' + 子.path`。改父级路径 = 改所有子页 URL（本次就把 `/admin/files` 变成了 `/admin/systemconfig/files`），记得同步 `release/` 里的多页目录。
+3. **`redirect` 不能写在子级节点上**：构建器会调用 `toAbsolutePath(redirect, 父路径+自身路径)`，绝对地址会被再拼一遍，变成 `/admin/files/admin/systemconfig/files`。旧地址别名要放 **`index_admin.json` 顶层**（`parentPath` 为空时才原样保留），本次的 `/admin/files`、`/admin/user`、`/admin/database` 三条就是这么做的。
+4. **父级要带 `redirect` 指向某个可见子项**，否则直达父路径（如 `/admin/systemconfig`）没有组件也没有匹配的子路由 → 白屏。
+
+> 首页的模块入口（`page/welcome/hooks/useModuleEntries.js`）与侧栏同源，也会读这份路由树；它的 `DESCRIPTION_MAP` 按**路径分段从后往前**回退匹配，所以模块改名/迁移时要同步这张表，否则卡片会命中父级文案（或掉到通用文案「点击进入该模块」）。
 
 ### 6.2 接口契约（最容易踩的地方）
 
@@ -315,5 +329,5 @@ src/views/admin/page/<模块>/
 | i18n / 按钮权限 / 动态路由 / 路由时间戳守卫 | 本轮按决定**未移植**（接口侧无角色与菜单数据）；后续是否补待定 |
 | 备份下载 / 数据库恢复 | blog-api 无对应接口，未移植 |
 | 文件模块的 `FILE_BASE_URL` | 接口侧变量**尚未配置**（R2 桶的公开域名未定）。当前列表里只有相对路径，点「打开/复制」会提示；桶建好、配 `FILE_BASE_URL` 后无需改代码即生效 |
-| 真实 R2 分片直传 | 本地只验证到「凭据缺失时明确报错 + 前端退回转发」；**带真实 Secret 的大文件直传尚未实机验证**（需先在 Cloudflare 配三个机密并给桶加 CORS、暴露 `ETag`） |
+| 真实 R2 分片直传 | 2026-11-29 已用**线上同款签名代码 + 真实凭据**跑通 `init → part PUT → complete → GET 校验 → DELETE`（均 200/204，读回内容一致）；**但桶的 CORS 尚未配置**，浏览器直传仍会在预检阶段被拦（需在桶上配 CORS，并把 `ETag` 放进 `ExposeHeaders`） |
 | 前台 `/app` 的样式体系（`views/app/assets/css`）与后台主题变量的关系 | 两套独立；后台改主题不会影响前台，反之亦然 |
