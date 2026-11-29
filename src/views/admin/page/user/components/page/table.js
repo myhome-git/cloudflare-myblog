@@ -85,7 +85,6 @@ export default function({ permission, pageData, gridRef }) {
             {
                 title: '新增',
                 code: 'add',
-                position: 'left',
                 onClick() {
                     return showModal(
                         ModalAdd,

@@ -70,7 +70,6 @@ export default function({ permission, pageData, gridRef }) {
             {
                 title: '备份数据库',
                 code: 'backup',
-                position: 'left',
                 options: {
                     confirmText: '确定要立即备份数据库吗？'
                 },
