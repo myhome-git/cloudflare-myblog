@@ -9,6 +9,7 @@
             :language="language"
             :style="{ height: '100%' }"
             :on-change="onChange"
+            :on-upload-img="onUploadImg"
         />
         <template v-else>
             <div class="markdown-preview-layout">
@@ -40,10 +41,12 @@
 
 <script lang="ts" setup>
 import { ref, watch } from 'vue'
+import { message } from 'ant-design-vue'
 import { MdEditor, MdPreview, MdCatalog } from 'md-editor-v3'
 // @ts-ignore
 import 'md-editor-v3/lib/style.css'
 import { createUUID } from "@/utils/utils";
+import { uploadFile } from '@/hooks/useUploadFile'
 
 const emit = defineEmits<{
     (e: 'update:value', value: string): void
@@ -98,6 +101,33 @@ const language = ref('zh-CN');
 const onChange = (value: string) => {
     markdownValue.value = value;
     emit('update:value', value)
+}
+
+/**
+ * 编辑器内插图：把图片上传到「文件管理」模块，回填公开地址
+ *
+ * 未配置 FILE_BASE_URL 时接口只返回相对路径，插进正文也打不开，
+ * 因此这里只接受完整地址并给出提示，避免写出一堆坏链接。
+ *
+ * @param {File[]} files 用户粘贴或选择的图片
+ * @param {Function} callback md-editor-v3 回调，传入插入用的地址数组
+ */
+async function onUploadImg(files: File[], callback: (urls: string[]) => void) {
+    const urls: string[] = []
+    for (const file of files) {
+        try {
+            const saved = await uploadFile(file)
+            const url = saved?.apiURL || ''
+            if (/^https?:\/\//i.test(url)) {
+                urls.push(url)
+            } else {
+                message.warning('未配置 FILE_BASE_URL，插图得不到可访问地址')
+            }
+        } catch (error: any) {
+            message.error(`「${file.name}」上传失败：${error?.data?.message || error?.message || '未知错误'}`)
+        }
+    }
+    callback(urls)
 }
 
 // 阻止 Esc 键冒泡，防止触发全局关闭事件

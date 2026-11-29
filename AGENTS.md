@@ -4,6 +4,7 @@
 > 通用规则不在这里 —— 铁律见 `D:\ai-worker-docs\最高铁律.md`，判断方法见 `D:\ai-worker-docs\越界判断方法.md`，分层通识见 `D:\ai-worker-docs\项目文档\工程画像\`。
 > **落地位置：`<仓库根>\AGENTS.md`（本文）**，随代码入库。
 > **建档：2026-11-28　·　建档背景：后台架构对齐 `system-admin`（配置驱动页面 + c-* 组件库 + 明暗主题）**
+> **2026-11-29 追加：文件上传与管理模块**（R2 双通道：分片直传 + Worker 中转；菜单 `/files`）
 
 ---
 
@@ -51,7 +52,7 @@
 Vue 3 博客前端，一套代码两套壳：
 
 - **前台 `/app`**：博客展示（列表、详情、分类、友链、搜索），走旧接口（`GET /api/...`）
-- **后台 `/admin`**：配置驱动的 CRUD 后台（文章 / 分类 / 日记 / 友链 / 账户 / 备份 / 首页概览），走新接口（`POST /api/.../page`）
+- **后台 `/admin`**：配置驱动的 CRUD 后台（文章 / 分类 / 日记 / 友链 / 文件 / 账户 / 备份 / 首页概览），走新接口（`POST /api/.../page`）
 
 产物是纯静态文件（`release/`），由 Cloudflare Pages 托管；登录态是 HttpOnly Cookie（`user_token`），因此页面与接口**必须同域**。
 
@@ -83,6 +84,8 @@ npm run preview
 
 > **`dev` / `build` 都会先跑 lint** —— lint 不过就起不来 / 打不出包。这是设计，不要为了起服务去改脚本。
 >
+> **本机构建可能踩的坑**：若 `npm run build` 报 `esbuild ... Access is denied`（安全软件占住系统 `%TEMP%` 下的临时文件），把 `TMP` / `TEMP` 指到工作区内某个目录再跑即可通过；与代码无关，别去改 `vite.config.ts`。
+>
 > **`release/` 没有生成脚本**：它是**手动维护**的发布目录（产物贴入后提交），`build` 只写 `dist/`，不会清空或重建它。
 
 ### 包管理器与实测版本
@@ -107,15 +110,15 @@ npm run preview
 
 | 目录 | 放什么 | 改动自由度 |
 |---|---|---|
-| `src/views/admin/page/` | 后台业务页（`blogs` / `blogClass` / `notepad` / `link` / `user` / `database` / `systemconfig` / `welcome`），一页一个目录 | **可直接改** |
+| `src/views/admin/page/` | 后台业务页（`blogs` / `blogClass` / `notepad` / `link` / `files` / `user` / `database` / `systemconfig` / `welcome`），一页一个目录 | **可直接改** |
 | `src/views/admin/layout/` | 后台骨架（侧栏、面包屑、标签页、主题抽屉、底栏） | 改前必读 |
 | `src/views/login/`、`src/views/logout/` | 登录（`brandWall` + `loginForm`）与登出 | **改前必读**（动错登不进） |
 | `src/views/app/` | 前台页面与布局（文章正文预览已改用 `c-markdown`，其余未动） | 可直接改 |
-| `src/components/` | 通用组件库 `c-button/c-form/c-grid/c-table/c-table-action/c-tree/c-modal/c-markdown` | **需授权**（多处共用） |
-| `src/hooks/` | 组合式函数（`useApi`/`useRequest`/`useGrid`/`useTable`/`useForm`/`useDataSource`/`useModal`/`useTheme`/`useStorage`/`useTableActions`/`useVModel`/`useDownload`/`useStyle`） | **需授权**（全站依赖） |
+| `src/components/` | 通用组件库 `c-button/c-form/c-grid/c-table/c-table-action/c-tree/c-modal/c-markdown`（`c-markdown` 的编辑器插图走 `hooks/useUploadFile`） | **需授权**（多处共用） |
+| `src/hooks/` | 组合式函数（`useApi`/`useRequest`/`useGrid`/`useTable`/`useForm`/`useDataSource`/`useModal`/`useTheme`/`useStorage`/`useTableActions`/`useVModel`/`useDownload`/`useStyle`/`useUploadFile`） | **需授权**（全站依赖） |
 | `src/stores/` | Pinia：`theme`（明暗）、`tagsView`（多标签） | **需授权** |
 | `src/router/` | 路由装配（`baseRouterBuild` + `index*.json`） | **需授权** |
-| `src/utils/` | 工具：`utils.ts`（加解密/类型）、`request.js`（前台与登录共用）、`object.ts`、`postMessage.js` | 改前必读 |
+| `src/utils/` | 工具：`utils.ts`（加解密/类型）、`md5.js`（**增量 MD5**，供上传去重）、`request.js`（前台与登录共用）、`object.ts`、`postMessage.js` | 改前必读 |
 | `public/` | 静态资源、`web.loader*.js`（站点资源加载器） | 可直接加，**不改既有** |
 | `docs/` | `部署手册.md` | **需授权** |
 | `release/` | **手动维护的发布目录**（**入库**：Pages 直接上传整个目录）。只有你手动贴入的产物，`npm run build` 只写 `dist/`，任何脚本都不清空、不重建它（`release/.gitkeep` 为占位） | 手动维护；贴入新产物后提交 |
@@ -134,6 +137,8 @@ npm run preview
 | **不许把接口改成跨域调用** | 页面与接口必须同域：登录是 HttpOnly Cookie，且 `*.pages.dev` 子域无法配 `/api/*` 路由 |
 | **不要"顺手恢复" `vueDevTools()`** | `vite.config.ts` 里它是注释状态（原注释：排查 LINE 浏览器卡死），属未结兼容问题 |
 | **不许让任何脚本写 `release/`，也不许给 build 加自动触发** | `release/` 是手动维护的发布快照；`dev` / `pre*` / CI / git hook / `build` 都不能写它或清空它，否则入库产物会变成不可控的随机快照 |
+| **不许把 R2 直传凭据（`R2_ACCOUNT_ID` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY`）写进任何入库文件** | 铁律六；这三个是接口侧 Secret，只配在 Cloudflare 面板，缺失时前端会自动退回 Worker 中转 |
+| **不许改接口侧的 R2 绑定名 `MY_BUCKET` / `FILE_BUCKET`** | 接口代码按这两个名字取桶；改了上传与备份会同时失效（改桶请改 `bucket_name`，不要改 `binding`） |
 
 ---
 
@@ -162,6 +167,20 @@ npm run preview
 
 **挂载点坑**：管理员（账户）模块挂在 `/api/admin` **本身**，不是 `/api/admin/admin` —— 所以账户页的 `page` 是 `/admin/page`，不是 `/admin/admin/page`。
 
+**文件模块（`/admin/files`，两套上传通道）**：
+
+| 端点 | 方法 | 说明 |
+|---|---|---|
+| `/admin/files/page` | POST | 列表 `{ content, total }`；`searchText` 同时匹配 `name` 与 `originalname` |
+| `/admin/files/detail` | POST | 详情 `{ result }` |
+| `/admin/files/upload` | POST | 中转上传（`multipart/form-data`，字段 `file` + `name`），受 Worker 请求体上限约束 |
+| `/admin/files/presign/init` `/part` `/complete` | POST | 分片直传三步；`init` 返回 `needUpload` / `uploadId` / `objectKey` / `partSize` / `totalParts`，**平铺返回**（不包 `result`） |
+| `/admin/files` | PUT | 改原始文件名（`id` + `originalname`），不动对象键 |
+| `/admin/files` `/multiple` | DELETE | 删除；请求体为数组时按批量。对象按 `apiURL` **引用计数**决定是否删 R2 对象 |
+
+> 这三个 presign 端点**保留平铺返回**，不要再套 `{ result }`：前端 `uploadFile` 直接读 `needUpload` / `uploadId`。
+> 返回里的 `apiURL` 是相对路径（`/{md5}.{ext}`），接口按接口侧的 `FILE_BASE_URL` 补域名；**该变量没配时前端拿到的仍是相对路径**，页面会提示「未配置公开域名」。
+
 **前端 `api.js` 的方法规则**（`hooks/useApi.js` 的 `createApi`，优先级从高到低）：
 
 1. 定义里显式写的 `method`（如 `stats: { url: '/admin/welcome', method: 'get' }`）
@@ -186,6 +205,8 @@ src/views/admin/page/<模块>/
 ```
 
 - 权限位：本工程没有权限系统，`index.js` 里的 `permission` 一律写 `{ add:true, edit:true, remove:true, ... }`（`c-table` 的工具栏/行按钮只显示 permission 里为 `true` 的 code，**漏写就整排按钮消失**）
+- **`code: 'download'` 是 `c-table-action` 的保留字**：它会覆盖 `onClick`、改成「经接口取 blob 下载」并调用 `options.api`。行内按钮若只是打开/复制公开地址，**必须换别的 code**（文件模块用的是 `copy` / `edit` / `rename`）
+- 文件模块不套 `modal/add.vue`：新增是 `modal/upload.vue`（拖拽队列 + 逐项进度，`initModal` 在上传中禁用「确定」），改名是 `modal/rename.vue`；上传逻辑本身在 `hooks/useUploadFile.js`，不在页面目录里
 - 加扰字段：文章标题/正文、日记正文在库里是加扰存储，列表取数后用该行 `key` 解码（`handleDecodemultiple`），保存前用同一个 `key` 加密（`getKey()` + `handleEncodemultiple`）
 
 ### 6.4 主题
@@ -209,6 +230,8 @@ src/views/admin/page/<模块>/
 
 前台 `/app` 的文章正文也走全局 `c-markdown`（`type="view"` + `catalog-top="60px"` + `:catalog-max-depth="3"`，用于保持改造前的目录观感）；旧的 `src/views/componentsPlus/` 已整体删除，不要再往那里加文件。
 
+后台编辑器（`c-markdown` 的 `type` 非 `view`）已接 `onUploadImg`：插图直接上传到文件模块并回填地址，用的是 `hooks/useUploadFile` 的 `uploadFile`。只接受完整地址，未配 `FILE_BASE_URL` 时会提示而不插入坏链接。
+
 ---
 
 ## 7. 构建要点
@@ -228,7 +251,7 @@ src/views/admin/page/<模块>/
 
 | 项 | 取值 |
 |---|---|
-| 当前分支 | `feature/arch-refactor`（已于 2026-11-29 回流，与 `main` 同一提交） |
+| 当前分支 | `main`（`feature/arch-refactor` 已于 2026-11-29 回流后删除，本地只剩 `main`） |
 | 基线分支 | `main` |
 | 远程 | `origin` → `https://github.com/myhome-git/cloudflare-myblog.git` |
 | 集成分支 / MR 目标 | `main`（2026-11-29 已用 `--no-ff` 合入并推送，`origin/main` = 合并提交） |
@@ -241,11 +264,11 @@ src/views/admin/page/<模块>/
 | 项 | 取值 |
 |---|---|
 | 仓库根 | `D:\projects\cloudflare-myblog-api` |
-| 当前分支 | `feature/arch-refactor`（同样未推送） |
+| 当前分支 | `main`（本地无 `feature/arch-refactor`） |
 | 构建 | `npm run build` → `release/index.js`（esbuild 单文件） |
 | 发布 | **手动**：Cloudflare 网页 → Worker → 编辑代码 → 粘贴/上传 `release/index.js` → 部署（仓库不提供 deploy 脚本） |
 | 本地 | `npm run dev`（wrangler，`127.0.0.1:8787`）；本地 D1 状态在 `.wrangler/state/` |
-| 质量门 | `npm run lint`、`npm test`（62 项） |
+| 质量门 | `npm run lint`、`npm test`（95 项）、`npm run check:schema` |
 
 ---
 
@@ -268,6 +291,8 @@ src/views/admin/page/<模块>/
 | 接口契约 | 本地 `wrangler dev` + `PROXY_TARGET` 下，目标列表 / 详情 / 删除返回 200 |
 | 构建配置 / 依赖 | `npm run build` 通过，且 chunk 分组未变（对比 `dist/assets` 文件名前缀） |
 | 主题 | 明暗切换后侧栏 / 卡片 / 表格 / 弹窗都跟随，刷新不闪白 |
+| 文件上传 / 文件管理 | 本地 `wrangler dev` 下 `/admin/files/upload` 返回 200、列表能看到记录；删除后 `tb_files` 记录消失且（无其他引用时）R2 对象同步删除；未配 `FILE_BASE_URL` 时页面提示「未配置公开域名」而不报错 |
+| 编辑器插图 | 后台文章编辑里插图 → 文件出现在「文件管理」列表、正文里插入的是完整地址（需 `FILE_BASE_URL`） |
 
 > 验不过就停手报告，不要"再改改看"（铁律八）。
 
@@ -289,4 +314,6 @@ src/views/admin/page/<模块>/
 | 前台 Markdown | 已于 `b745304` 迁到 `c-markdown`，`src/views/componentsPlus/` 已删除（不再是待办） |
 | i18n / 按钮权限 / 动态路由 / 路由时间戳守卫 | 本轮按决定**未移植**（接口侧无角色与菜单数据）；后续是否补待定 |
 | 备份下载 / 数据库恢复 | blog-api 无对应接口，未移植 |
+| 文件模块的 `FILE_BASE_URL` | 接口侧变量**尚未配置**（R2 桶的公开域名未定）。当前列表里只有相对路径，点「打开/复制」会提示；桶建好、配 `FILE_BASE_URL` 后无需改代码即生效 |
+| 真实 R2 分片直传 | 本地只验证到「凭据缺失时明确报错 + 前端退回转发」；**带真实 Secret 的大文件直传尚未实机验证**（需先在 Cloudflare 配三个机密并给桶加 CORS、暴露 `ETag`） |
 | 前台 `/app` 的样式体系（`views/app/assets/css`）与后台主题变量的关系 | 两套独立；后台改主题不会影响前台，反之亦然 |
