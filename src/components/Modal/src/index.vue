@@ -242,7 +242,7 @@ useModalDrag(modalTitleRef, { isFullscreen: fullscreen })
     padding-bottom: 0 !important;
 }
 
-.ant-modal .ant-modal-content{
+.a-modal-win .ant-modal-content{
     padding: 0;
 }
 /* 覆盖 Ant Design Vue 的默认样式，解决开发环境中的 CSS 变量前缀问题 */
@@ -262,7 +262,7 @@ useModalDrag(modalTitleRef, { isFullscreen: fullscreen })
 .a-modal-win .title-button button{
   padding: 4px 8px;
 }
-:where(.ant-modal) {
+:where(.a-modal-win.ant-modal) {
     top: 50% !important;
     transform: translateY(-50%) !important;
     margin: 0 auto !important;
