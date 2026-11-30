@@ -62,6 +62,18 @@
                         "name": "数据管理",
                         "source": "/admin/page/database/index.vue",
                         "icon": "DatabaseOutlined"
+                    },
+                    {
+                        "path": "/redeem",
+                        "name": "兑换码",
+                        "source": "/admin/page/redeem/index.vue",
+                        "icon": "GiftOutlined"
+                    },
+                    {
+                        "path": "/order",
+                        "name": "订单管理",
+                        "source": "/admin/page/order/index.vue",
+                        "icon": "ShoppingCartOutlined"
                     }
                 ]
             },
