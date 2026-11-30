@@ -40,6 +40,32 @@
                 "icon": "LinkOutlined"
             },
             {
+                "path": "/ordermanage",
+                "name": "订单管理",
+                "icon": "ShoppingCartOutlined",
+                "redirect": "/admin/ordermanage/order",
+                "children": [
+                    {
+                        "path": "/redeem",
+                        "name": "兑换码",
+                        "source": "/admin/page/redeem/index.vue",
+                        "icon": "GiftOutlined"
+                    },
+                    {
+                        "path": "/order",
+                        "name": "订单列表",
+                        "source": "/admin/page/order/index.vue",
+                        "icon": "UnorderedListOutlined"
+                    },
+                    {
+                        "path": "/payevent",
+                        "name": "支付回调",
+                        "source": "/admin/page/payEvent/index.vue",
+                        "icon": "BellOutlined"
+                    }
+                ]
+            },
+            {
                 "path": "/systemconfig",
                 "name": "系统配置",
                 "icon": "SettingOutlined",
@@ -68,32 +94,6 @@
                         "name": "数据管理",
                         "source": "/admin/page/database/index.vue",
                         "icon": "DatabaseOutlined"
-                    }
-                ]
-            },
-            {
-                "path": "/ordermanage",
-                "name": "订单管理",
-                "icon": "ShoppingCartOutlined",
-                "redirect": "/admin/ordermanage/order",
-                "children": [
-                    {
-                        "path": "/redeem",
-                        "name": "兑换码",
-                        "source": "/admin/page/redeem/index.vue",
-                        "icon": "GiftOutlined"
-                    },
-                    {
-                        "path": "/order",
-                        "name": "订单列表",
-                        "source": "/admin/page/order/index.vue",
-                        "icon": "UnorderedListOutlined"
-                    },
-                    {
-                        "path": "/payevent",
-                        "name": "支付回调",
-                        "source": "/admin/page/payEvent/index.vue",
-                        "icon": "BellOutlined"
                     }
                 ]
             },
