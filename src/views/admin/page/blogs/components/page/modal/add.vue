@@ -33,6 +33,11 @@ if (props.status === 'edit' && formData.key && formData.content) {
 }
 formData.readTop = String(formData.readTop)
 
+// 付费阅读：库里 price 存「分」，表单里按「元」编辑；previewChars=0 表示试读默认前 100 字
+formData.payMode = formData.payMode === 'paid' ? 'paid' : 'free'
+formData.priceYuan = Number(formData.price) > 0 ? (Number(formData.price) / 100).toFixed(2) : ''
+formData.previewChars = formData.previewChars ?? 0
+
 // 分类下拉：取分类分页接口的前 200 条
 const classOptions = ref([])
 onMounted(() => {
@@ -98,6 +103,37 @@ const formOptions = {
                     { value: 'false', label: '不置顶' }
                 ]
             }
+        },
+        {
+            label: () => '付费阅读',
+            prop: 'payMode',
+            type: 'radio',
+            span: 24,
+            options: {
+                required: true,
+                items: [
+                    { value: 'free', label: '免费' },
+                    { value: 'paid', label: '付费' }
+                ]
+            }
+        },
+        {
+            label: () => '价格（元）',
+            prop: 'priceYuan',
+            type: 'input',
+            span: 12,
+            options: {
+                placeholder: '例如 3 或 9.90，仅对付费文章生效'
+            }
+        },
+        {
+            label: () => '试读字数',
+            prop: 'previewChars',
+            type: 'input',
+            span: 12,
+            options: {
+                placeholder: '0 表示默认前 100 字，仅对付费文章生效'
+            }
         }
     ]
 }
@@ -111,6 +147,11 @@ initModal({
         return validate().then(() => {
             const key = formData.key || getKey()
             const sendValue = { ...formData, key }
+            // 元 → 分（整数），试读字数转非负整数；付费开关归一化
+            sendValue.payMode = sendValue.payMode === 'paid' ? 'paid' : 'free'
+            sendValue.price = Math.round((Number(sendValue.priceYuan) || 0) * 100)
+            sendValue.previewChars = Math.max(0, Math.floor(Number(sendValue.previewChars) || 0))
+            delete sendValue.priceYuan
             // 标题与正文在库里都是加扰存储，写入前统一加密
             handleEncodemultiple(sendValue, key, ['title', 'content'])
             sendValue.readTop = String(sendValue.readTop)
