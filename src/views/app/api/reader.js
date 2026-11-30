@@ -48,6 +48,18 @@ export function getReaderMe(config = {}) {
 }
 
 /**
+ * 读者侧公开配置（Turnstile siteKey 等）
+ * @param {object} [config]
+ */
+export function getReaderConfig(config = {}) {
+    return readerRequest({
+        url: `${API_PATH}/app/reader/config`,
+        method: 'get',
+        ...config
+    })
+}
+
+/**
  * 退出登录
  * @param {object} [config]
  */

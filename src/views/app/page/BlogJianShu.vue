@@ -12,6 +12,9 @@
                         <div class="x-item">
                             <div class="item-title">
                                 <a-tag v-if="item.readTop == 'true'" color="red">置顶</a-tag>
+                                <a-tag v-if="item.payMode === 'paid'" color="orange">
+                                    付费 ¥{{ ((Number(item.price) || 0) / 100).toFixed(2) }}
+                                </a-tag>
                                 <span>{{ item.title }}</span>
                             </div>
                             <div class="item-content">

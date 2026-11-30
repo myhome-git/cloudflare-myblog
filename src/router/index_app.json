@@ -19,6 +19,11 @@
                 "path": "/blog",
                 "name": "博客详情",
                 "source": "/app/page/BlogDetail.vue"
+            },
+            {
+                "path": "/mine",
+                "name": "我的",
+                "source": "/app/page/Mine.vue"
             }
         ]
     }

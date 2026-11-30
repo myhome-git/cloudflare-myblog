@@ -1,5 +1,9 @@
 <template>
     <div class="header-login">
+        <a href="javascript:void(0);" @click="handleItemClickWrapper({}, '/app/mine')">
+            <SolutionOutlined />
+            <span>我的</span>
+        </a>
         <template v-if="isLogin">
             <a href="javascript:void(0);" @click="handleItemClickWrapper({}, '/admin')">
                 <DashboardOutlined />
@@ -17,7 +21,7 @@
 <script setup lang="ts">
 import { isValidValue, handleItemClick } from '@/utils/utils';
 import { useRouter } from "vue-router";
-import { UserOutlined, DashboardOutlined } from '@ant-design/icons-vue';
+import { UserOutlined, DashboardOutlined, SolutionOutlined } from '@ant-design/icons-vue';
 const router = useRouter();
 
 const isLogin = isValidValue(sessionStorage.getItem('username'));

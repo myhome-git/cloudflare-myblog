@@ -74,6 +74,12 @@
                         "name": "订单管理",
                         "source": "/admin/page/order/index.vue",
                         "icon": "ShoppingCartOutlined"
+                    },
+                    {
+                        "path": "/payevent",
+                        "name": "支付回调",
+                        "source": "/admin/page/payEvent/index.vue",
+                        "icon": "BellOutlined"
                     }
                 ]
             },
