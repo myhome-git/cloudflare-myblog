@@ -68,7 +68,15 @@
                         "name": "数据管理",
                         "source": "/admin/page/database/index.vue",
                         "icon": "DatabaseOutlined"
-                    },
+                    }
+                ]
+            },
+            {
+                "path": "/ordermanage",
+                "name": "订单管理",
+                "icon": "ShoppingCartOutlined",
+                "redirect": "/admin/ordermanage/order",
+                "children": [
                     {
                         "path": "/redeem",
                         "name": "兑换码",
@@ -77,9 +85,9 @@
                     },
                     {
                         "path": "/order",
-                        "name": "订单管理",
+                        "name": "订单列表",
                         "source": "/admin/page/order/index.vue",
-                        "icon": "ShoppingCartOutlined"
+                        "icon": "UnorderedListOutlined"
                     },
                     {
                         "path": "/payevent",
@@ -111,5 +119,20 @@
         "path": "/admin/database",
         "name": "数据管理（旧地址）",
         "redirect": "/admin/systemconfig/database"
+    },
+    {
+        "path": "/admin/systemconfig/redeem",
+        "name": "兑换码（旧地址）",
+        "redirect": "/admin/ordermanage/redeem"
+    },
+    {
+        "path": "/admin/systemconfig/order",
+        "name": "订单管理（旧地址）",
+        "redirect": "/admin/ordermanage/order"
+    },
+    {
+        "path": "/admin/systemconfig/payevent",
+        "name": "支付回调（旧地址）",
+        "redirect": "/admin/ordermanage/payevent"
     }
 ]
