@@ -29,6 +29,7 @@ const DESCRIPTION_MAP = {
     notepad: '日常记事与随手记录',
     blogClass: '文章分类与排序维护',
     link: '友情链接与打开方式',
+    basic: '基础配置项维护',
     files: '上传文件与访问地址管理',
     user: '后台账户与登录信息管理',
     database: '数据库备份与恢复管理',
