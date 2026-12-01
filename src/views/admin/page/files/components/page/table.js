@@ -45,6 +45,30 @@ function copyText(text) {
     message.warning('当前浏览器不支持自动复制，请手动选中地址')
 }
 
+/**
+ * 用公开直链触发下载
+ *
+ * 不走接口取流（已取消 /api/admin/files/download）：
+ *   - 直链是 R2 公开域名，浏览器直接下载，不占 Worker 配额
+ *   - 跨域时 download 属性可能被忽略（浏览器会打开而不是保存），属预期
+ *
+ * @param {string} url 公开直链
+ * @param {string} [filename] 建议文件名
+ */
+function triggerDownload(url, filename) {
+    const link = document.createElement('a')
+    link.href = url
+    if (filename) {
+        link.download = filename
+    }
+    link.target = '_blank'
+    link.rel = 'noopener noreferrer'
+    link.style.display = 'none'
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+}
+
 export default function({ permission, pageData, gridRef }) {
     const tabKey = 'table'
     const { getTable } = useGrid({ ref: gridRef, tabKey })
@@ -69,15 +93,30 @@ export default function({ permission, pageData, gridRef }) {
                 }
             },
             {
-                title: '打开',
-                code: 'edit',
+                title: '预览',
+                code: 'view',
                 onClick(row) {
                     const url = usableUrl(row)
                     if (!url) {
-                        message.warning('尚未配置 FILE_BASE_URL，无法直接下载')
+                        message.warning('尚未配置 FILE_BASE_URL，无法预览')
                         return Promise.resolve()
                     }
                     window.open(url, '_blank', 'noopener')
+                    return Promise.resolve()
+                }
+            },
+            {
+                title: '下载',
+                // 直接用公开直链下载；不能用 code 'download' ——
+                // c-table-action 会把它特判成「经接口取 blob」，而这里要走直链
+                code: 'fileDownload',
+                onClick(row) {
+                    const url = usableUrl(row)
+                    if (!url) {
+                        message.warning('尚未配置 FILE_BASE_URL，无法下载')
+                        return Promise.resolve()
+                    }
+                    triggerDownload(url, row.originalname || row.name)
                     return Promise.resolve()
                 }
             },
@@ -160,21 +199,6 @@ export default function({ permission, pageData, gridRef }) {
             title: '上传时间',
             field: 'create_time',
             width: '160px'
-        },
-        {
-            title: '地址',
-            field: 'apiURL',
-            align: 'left',
-            minWidth: 200,
-            slots: {
-                default: ({ row }) => {
-                    const url = usableUrl(row)
-                    if (!url) {
-                        return h('span', { style: { opacity: 0.55 } }, '未配置公开域名')
-                    }
-                    return h('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, '打开')
-                }
-            }
         }
     ]
 
