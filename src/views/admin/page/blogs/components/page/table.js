@@ -89,6 +89,20 @@ export default function({ permission, pageData, gridRef }) {
             minWidth: 140
         },
         {
+            title: '付费',
+            field: 'payMode',
+            width: '110px',
+            slots: {
+                default({ row }) {
+                    if (row.payMode !== 'paid') {
+                        return '免费'
+                    }
+                    const yuan = (Number(row.price) || 0) / 100
+                    return `¥${yuan.toFixed(2)}`
+                }
+            }
+        },
+        {
             title: '置顶',
             field: 'readTop',
             width: '80px',

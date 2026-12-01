@@ -6,6 +6,8 @@ export default function({ gridRef }) {
     const permission = {
         add: true,
         copy: true,
+        view: true,
+        fileDownload: true,
         edit: true,
         rename: true,
         remove: true
