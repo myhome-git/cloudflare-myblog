@@ -7,6 +7,7 @@
 > **2026-11-29 追加：文件上传与管理模块**（R2 双通道：分片直传 + Worker 中转；菜单 `/files`）
 > **2026-11-29 追加：后台菜单归并为二级**（文件 / 账户 / 数据 收进「系统配置」，路径改为 `/admin/systemconfig/*`，旧地址保留重定向；原「额度概览」页已删除）
 > **2026-11-29 追加：备份与上传体验调整**（备份改调 Cloudflare 导出接口并支持下载；上传按钮直接弹文件选择框；表格默认左对齐；接口侧删除跨域开关）
+> **2026-11-29 追加：接口侧配置合并为单条 `APP_CONFIG`**（JSON，含 `r2` 与 `backup` 段；本地写 `wrangler.jsonc`，线上写面板变量）
 
 ---
 
@@ -139,7 +140,7 @@ npm run preview
 | **不许把接口改成跨域调用** | 页面与接口必须同域：登录是 HttpOnly Cookie，且 `*.pages.dev` 子域无法配 `/api/*` 路由 |
 | **不要"顺手恢复" `vueDevTools()`** | `vite.config.ts` 里它是注释状态（原注释：排查 LINE 浏览器卡死），属未结兼容问题 |
 | **不许让任何脚本写 `release/`，也不许给 build 加自动触发** | `release/` 是手动维护的发布快照；`dev` / `pre*` / CI / git hook / `build` 都不能写它或清空它，否则入库产物会变成不可控的随机快照 |
-| **不许把 R2 直传凭据（`R2_ACCOUNT_ID` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY`）写进任何入库文件** | 铁律六；这三个是接口侧 Secret，只配在 Cloudflare 面板，缺失时前端会自动退回 Worker 中转 |
+| **不许把接口侧密钥写进任何入库文件**（`APP_CONFIG` 里的 `backup.apiToken`，以及独立变量 `R2_ACCOUNT_ID` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY`） | 铁律六；真实值只放 Cloudflare 面板（R2 三项建议用「机密」）或本机 `.dev.vars`，仓库里留空占位；缺失直传凭据时前端会自动退回 Worker 中转 |
 | **不许改接口侧的 R2 绑定名 `R2_DATABASE_BACKUP` / `R2_FILES`** | 接口代码按这两个名字取桶；改了上传与备份会同时失效（改桶请改 `bucket_name`，不要改 `binding`） |
 
 ---
@@ -194,7 +195,7 @@ npm run preview
 | `/admin/files` `/multiple` | DELETE | 删除；请求体为数组时按批量。对象按 `apiURL` **引用计数**决定是否删 R2 对象 |
 
 > 这三个 presign 端点**保留平铺返回**，不要再套 `{ result }`：前端 `uploadFile` 直接读 `needUpload` / `uploadId`。
-> 返回里的 `apiURL` 是相对路径（`/{md5}.{ext}`），接口按接口侧的 `FILE_BASE_URL` 补域名；**该变量没配时前端拿到的仍是相对路径**，页面会提示「未配置公开域名」。
+> 返回里的 `apiURL` 是相对路径（`/{md5}.{ext}`），接口按接口侧 `APP_CONFIG.file.baseUrl` 补域名；**该字段没配时前端拿到的仍是相对路径**，页面会提示「未配置公开域名」。
 
 **数据库备份（`/admin/database`）**：
 
@@ -204,7 +205,7 @@ npm run preview
 | `/admin/database/download` | GET | 下载备份，参数 `id`；从私有桶取流转发，响应带 `Content-Disposition: <备份名>.sql` |
 | `/admin/database` `/multiple` | DELETE | 删除备份（同时删 R2 对象） |
 
-> 备份失败会明确报「未配置数据库导出配置…」，需要接口侧的 `CF_API_TOKEN` / `CF_ACCOUNT_ID` / `CF_D1_DATABASE_ID`。
+> 备份失败会明确报「未配置数据库导出配置…」，需要接口侧 `APP_CONFIG` 的 `backup` 段（apiToken / accountId / databaseId）。
 > **导出期间该 D1 会阻塞其他查询**（Cloudflare 官方限制），备份时前台可能短暂不可用。
 > 前端行按钮用 `code:'download'` + `options.api`，由 `c-table-action` 取 blob 并触发保存（详见 §6.3）。
 
@@ -259,7 +260,7 @@ src/views/admin/page/<模块>/
 
 前台 `/app` 的文章正文也走全局 `c-markdown`（`type="view"` + `catalog-top="60px"` + `:catalog-max-depth="3"`，用于保持改造前的目录观感）；旧的 `src/views/componentsPlus/` 已整体删除，不要再往那里加文件。
 
-后台编辑器（`c-markdown` 的 `type` 非 `view`）已接 `onUploadImg`：插图直接上传到文件模块并回填地址，用的是 `hooks/useUploadFile` 的 `uploadFile`。只接受完整地址，未配 `FILE_BASE_URL` 时会提示而不插入坏链接。
+后台编辑器（`c-markdown` 的 `type` 非 `view`）已接 `onUploadImg`：插图直接上传到文件模块并回填地址，用的是 `hooks/useUploadFile` 的 `uploadFile`。只接受完整地址，未配 `APP_CONFIG.file.baseUrl` 时会提示而不插入坏链接。
 
 ---
 
@@ -297,7 +298,7 @@ src/views/admin/page/<模块>/
 | 构建 | `npm run build` → `release/index.js`（esbuild 单文件） |
 | 发布 | **手动**：Cloudflare 网页 → Worker → 编辑代码 → 粘贴/上传 `release/index.js` → 部署（仓库不提供 deploy 脚本） |
 | 本地 | `npm run dev`（wrangler，`127.0.0.1:8787`）；本地 D1 状态在 `.wrangler/state/` |
-| 质量门 | `npm run lint`、`npm test`（106 项）、`npm run check:schema` |
+| 质量门 | `npm run lint`、`npm test`（119 项）、`npm run check:schema` |
 
 ---
 
@@ -320,9 +321,10 @@ src/views/admin/page/<模块>/
 | 接口契约 | 本地 `wrangler dev` + `PROXY_TARGET` 下，目标列表 / 详情 / 删除返回 200 |
 | 构建配置 / 依赖 | `npm run build` 通过，且 chunk 分组未变（对比 `dist/assets` 文件名前缀） |
 | 主题 | 明暗切换后侧栏 / 卡片 / 表格 / 弹窗都跟随，刷新不闪白 |
-| 文件上传 / 文件管理 | 本地 `wrangler dev` 下 `/admin/files/upload` 返回 200、列表能看到记录；删除后 `tb_files` 记录消失且（无其他引用时）R2 对象同步删除；未配 `FILE_BASE_URL` 时页面提示「未配置公开域名」而不报错 |
-| 编辑器插图 | 后台文章编辑里插图 → 文件出现在「文件管理」列表、正文里插入的是完整地址（需 `FILE_BASE_URL`） |
-| 备份 / 下载 | 本地 `wrangler dev` 下备份列表能出；`GET /admin/database/download?id=` 返回 200 且响应头带 `Content-Disposition: <备份名>.sql`（接口侧需配 `CF_*` 三项才会真正生成备份） |
+| 文件上传 / 文件管理 | 本地 `wrangler dev` 下 `/admin/files/upload` 返回 200、列表能看到记录；删除后 `tb_files` 记录消失且（无其他引用时）R2 对象同步删除；未配 `APP_CONFIG.file.baseUrl` 时页面提示「未配置公开域名」而不报错 |
+| 编辑器插图 | 后台文章编辑里插图 → 文件出现在「文件管理」列表、正文里插入的是完整地址（需 `APP_CONFIG.file.baseUrl`） |
+| 备份 / 下载 | 本地 `wrangler dev` 下备份列表能出；`GET /admin/database/download?id=` 返回 200 且响应头带 `Content-Disposition: <备份名>.sql`（接口侧需配 `APP_CONFIG.backup` 三项才会真正生成备份） |
+| 接口配置 | 改完 `APP_CONFIG` 后：登录接口仍 200 且返回 `file_upload_max_size`；JSON 写错时应看到 500「APP_CONFIG 不是合法 JSON」（属预期，说明报错没被吞） |
 | 表格对齐 | 任意列表页刷新后表头与单元格均左对齐（多选/序号/操作列同）；若某列仍居中，检查该列是否显式写了 `align` |
 
 > 验不过就停手报告，不要"再改改看"（铁律八）。
@@ -345,6 +347,6 @@ src/views/admin/page/<模块>/
 | 前台 Markdown | 已于 `b745304` 迁到 `c-markdown`，`src/views/componentsPlus/` 已删除（不再是待办） |
 | i18n / 按钮权限 / 动态路由 / 路由时间戳守卫 | 本轮按决定**未移植**（接口侧无角色与菜单数据）；后续是否补待定 |
 | 备份下载 / 数据库恢复 | **下载已实现**（接口 `GET /api/admin/database/download` + 数据管理页行按钮）；**恢复仍未移植**，需用 Cloudflare 面板手动导入 SQL |
-| 文件模块的 `FILE_BASE_URL` | 接口侧变量**尚未配置**（R2 桶的公开域名未定）。当前列表里只有相对路径，点「打开/复制」会提示；桶建好、配 `FILE_BASE_URL` 后无需改代码即生效 |
+| 文件模块的 `APP_CONFIG.file.baseUrl` | 接口侧尚未配置（R2 桶的公开域名未定）。当前列表里只有相对路径，点「打开/复制」会提示；桶建好、配该字段后无需改代码即生效 |
 | 真实 R2 分片直传 | 2026-11-29 已用**线上同款签名代码 + 真实凭据**跑通 `init → part PUT → complete → GET 校验 → DELETE`（均 200/204，读回内容一致）；**但桶的 CORS 尚未配置**，浏览器直传仍会在预检阶段被拦（需在桶上配 CORS，并把 `ETag` 放进 `ExposeHeaders`） |
 | 前台 `/app` 的样式体系（`views/app/assets/css`）与后台主题变量的关系 | 两套独立；后台改主题不会影响前台，反之亦然 |
