@@ -55,7 +55,7 @@ const formOptions = {
             label: () => '分类',
             prop: 'classId',
             type: 'select',
-            span: 24,
+            span: 12,
             options: {
                 placeholder: '请选择分类',
                 allowClear: true,
@@ -66,7 +66,7 @@ const formOptions = {
             label: () => '标题',
             prop: 'title',
             type: 'input',
-            span: 24,
+            span: 12,
             options: {
                 required: true,
                 placeholder: '请输入文章标题'
@@ -76,9 +76,22 @@ const formOptions = {
             label: () => '标签',
             prop: 'tags',
             type: 'input',
-            span: 24,
+            span: 12,
             options: {
                 placeholder: '多个标签用逗号分隔'
+            }
+        },
+        {
+            label: () => '置顶',
+            prop: 'readTop',
+            type: 'radio',
+            span: 12,
+            options: {
+                required: true,
+                items: [
+                    { value: 'true', label: '置顶' },
+                    { value: 'false', label: '不置顶' }
+                ]
             }
         },
         {
@@ -92,23 +105,10 @@ const formOptions = {
             }
         },
         {
-            label: () => '是否置顶',
-            prop: 'readTop',
-            type: 'radio',
-            span: 24,
-            options: {
-                required: true,
-                items: [
-                    { value: 'true', label: '置顶' },
-                    { value: 'false', label: '不置顶' }
-                ]
-            }
-        },
-        {
             label: () => '付费阅读',
             prop: 'payMode',
             type: 'radio',
-            span: 24,
+            span: 8,
             options: {
                 required: true,
                 items: [
@@ -121,18 +121,18 @@ const formOptions = {
             label: () => '价格（元）',
             prop: 'priceYuan',
             type: 'input',
-            span: 12,
+            span: 8,
             options: {
-                placeholder: '例如 3 或 9.90，仅对付费文章生效'
+                placeholder: '例如 3 或 9.90'
             }
         },
         {
             label: () => '试读字数',
             prop: 'previewChars',
             type: 'input',
-            span: 12,
+            span: 8,
             options: {
-                placeholder: '0 表示默认前 100 字，仅对付费文章生效'
+                placeholder: '0 表示默认前 100 字'
             }
         }
     ]
