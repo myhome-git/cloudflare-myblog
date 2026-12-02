@@ -140,8 +140,8 @@ npm run preview
 | **不许把接口改成跨域调用** | 页面与接口必须同域：登录是 HttpOnly Cookie，且 `*.pages.dev` 子域无法配 `/api/*` 路由 |
 | **不要"顺手恢复" `vueDevTools()`** | `vite.config.ts` 里它是注释状态（原注释：排查 LINE 浏览器卡死），属未结兼容问题 |
 | **不许让任何脚本写 `release/`，也不许给 build 加自动触发** | `release/` 是手动维护的发布快照；`dev` / `pre*` / CI / git hook / `build` 都不能写它或清空它，否则入库产物会变成不可控的随机快照 |
-| **不许把接口侧的 `APP_CONFIG`（含 `r2` 段与 `backup.apiToken`）写进任何入库文件** | 铁律六；它是接口侧普通变量（明文可读），真实值只放面板 / 本机 `.dev.vars`；缺失直传凭据时前端会自动退回 Worker 中转 |
-| **不许改接口侧的 R2 绑定名 `MY_BUCKET` / `FILE_BUCKET`** | 接口代码按这两个名字取桶；改了上传与备份会同时失效（改桶请改 `bucket_name`，不要改 `binding`） |
+| **不许把接口侧密钥写进任何入库文件**（`APP_CONFIG` 里的 `backup.apiToken`，以及独立变量 `R2_ACCOUNT_ID` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY`） | 铁律六；真实值只放 Cloudflare 面板（R2 三项建议用「机密」）或本机 `.dev.vars`，仓库里留空占位；缺失直传凭据时前端会自动退回 Worker 中转 |
+| **不许改接口侧的 R2 绑定名 `R2_DATABASE_BACKUP` / `R2_FILES`** | 接口代码按这两个名字取桶；改了上传与备份会同时失效（改桶请改 `bucket_name`，不要改 `binding`） |
 
 ---
 
