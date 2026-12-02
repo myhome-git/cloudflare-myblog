@@ -140,7 +140,7 @@ npm run preview
 | **不要"顺手恢复" `vueDevTools()`** | `vite.config.ts` 里它是注释状态（原注释：排查 LINE 浏览器卡死），属未结兼容问题 |
 | **不许让任何脚本写 `release/`，也不许给 build 加自动触发** | `release/` 是手动维护的发布快照；`dev` / `pre*` / CI / git hook / `build` 都不能写它或清空它，否则入库产物会变成不可控的随机快照 |
 | **不许把 R2 直传凭据（`R2_ACCOUNT_ID` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY`）写进任何入库文件** | 铁律六；这三个是接口侧 Secret，只配在 Cloudflare 面板，缺失时前端会自动退回 Worker 中转 |
-| **不许改接口侧的 R2 绑定名 `MY_BUCKET` / `FILE_BUCKET`** | 接口代码按这两个名字取桶；改了上传与备份会同时失效（改桶请改 `bucket_name`，不要改 `binding`） |
+| **不许改接口侧的 R2 绑定名 `R2_DATABASE_BACKUP` / `R2_FILES`** | 接口代码按这两个名字取桶；改了上传与备份会同时失效（改桶请改 `bucket_name`，不要改 `binding`） |
 
 ---
 
