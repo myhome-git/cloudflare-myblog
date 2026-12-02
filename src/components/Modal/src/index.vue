@@ -31,12 +31,13 @@
                     <span>{{ props.title || '' }}</span>
                     <div class="title-button">
                         <a-button
-                            v-if="props.fullscreen"
+                            v-if="props.fullscreen || props.allowFullscreen"
                             type="text"
                             danger
                             @click="handleClickFullscreen"
                         >
-                            <FullscreenOutlined />
+                            <FullscreenExitOutlined v-if="fullscreen" />
+                            <FullscreenOutlined v-else />
                         </a-button>
                         <a-button type="text" danger @click="onClickCancel">
                             <CloseOutlined />
@@ -58,7 +59,7 @@
 <script lang="ts" setup>
 // 模态对话框
 import { ref, computed } from 'vue'
-import { PlusOutlined, EditOutlined, EyeOutlined, CloseOutlined, FullscreenOutlined } from '@ant-design/icons-vue'
+import { PlusOutlined, EditOutlined, EyeOutlined, CloseOutlined, FullscreenOutlined, FullscreenExitOutlined } from '@ant-design/icons-vue'
 import { toObject } from '@/utils/utils';
 import useModalDrag from './useModalDrag'
 
@@ -89,6 +90,14 @@ const props = defineProps({
         type: Boolean
     },
     fullscreen: {
+        type: Boolean,
+        default: false
+    },
+    /**
+     * 只显示全屏切换按钮，但默认不进入全屏
+     * （fullscreen 为 true 时等同于「默认全屏 + 显示按钮」）
+     */
+    allowFullscreen: {
         type: Boolean,
         default: false
     },
