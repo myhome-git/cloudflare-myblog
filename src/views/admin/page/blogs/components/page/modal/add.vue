@@ -50,7 +50,7 @@ const formOptions = {
             label: () => '分类',
             prop: 'classId',
             type: 'select',
-            span: 24,
+            span: 12,
             options: {
                 placeholder: '请选择分类',
                 allowClear: true,
@@ -61,7 +61,7 @@ const formOptions = {
             label: () => '标题',
             prop: 'title',
             type: 'input',
-            span: 24,
+            span: 12,
             options: {
                 required: true,
                 placeholder: '请输入文章标题'
@@ -71,32 +71,33 @@ const formOptions = {
             label: () => '标签',
             prop: 'tags',
             type: 'input',
-            span: 24,
+            span: 12,
             options: {
                 placeholder: '多个标签用逗号分隔'
             }
         },
         {
-            label: () => '内容',
-            prop: 'content',
-            type: 'content',
-            height: 'calc(100vh - 380px)',
-            span: 24,
-            options: {
-                required: true
-            }
-        },
-        {
-            label: () => '是否置顶',
+            label: () => '置顶',
             prop: 'readTop',
             type: 'radio',
-            span: 24,
+            span: 12,
             options: {
                 required: true,
                 items: [
                     { value: 'true', label: '置顶' },
                     { value: 'false', label: '不置顶' }
                 ]
+            }
+        },
+        {
+            label: () => '内容',
+            prop: 'content',
+            type: 'content',
+            // 弹窗高度自适应（不再写死 768），编辑器按视口留出头部/底部/其他行的空间
+            height: 'max(260px, calc(100vh - 430px))',
+            span: 24,
+            options: {
+                required: true
             }
         }
     ]

@@ -42,26 +42,50 @@ async function handleExport(url){
     }
 }
 
+/**
+ * 从 Content-Disposition 解析下载文件名
+ *
+ * 后端同时下发两种形式：
+ *   attachment; filename="xxx.sql"; filename*=UTF-8''%E4%B8%AD%E6%96%87.sql
+ * 优先取 RFC 5987 的 filename*（支持中文），没有再退回 filename="..."。
+ *
+ * @param {string} disposition 响应头
+ * @returns {string} 文件名
+ */
+export function parseFilename(disposition) {
+    if (!disposition) {
+        return 'download'
+    }
+
+    const extended = disposition.match(/filename\*\s*=\s*([^;]+)/i)
+    if (extended) {
+        const raw = extended[1].trim().replace(/^["']|["']$/g, '')
+        // 形如 UTF-8''%E4%B8%AD.sql，去掉 charset'' 前缀
+        const index = raw.indexOf('\'\'')
+        const encoded = index >= 0 ? raw.slice(index + 2) : raw
+        try {
+            return decodeURIComponent(encoded)
+        } catch {
+            return encoded
+        }
+    }
+
+    const normal = disposition.match(/filename\s*=\s*(?:"([^"]*)"|([^;]+))/i)
+    if (normal) {
+        return String(normal[1] ?? normal[2] ?? 'download').trim()
+    }
+
+    return 'download'
+}
+
 export async function handleDownloadBlob(response){
     try{
-    // 创建一个 Blob 对象
-        const mimeType = response.headers['mime-type']
+        // 优先用服务端给的 MIME，取不到再退回二进制流
+        const mimeType = response.headers['content-type']
         const blob = new Blob([response.data], { type: mimeType || 'application/octet-stream' })
-        // 创建一个下载链接
         const link = document.createElement('a')
         link.href = URL.createObjectURL(blob)
-        // 设置文件名
-        const disposition = response.headers['content-disposition']
-        let filename = 'download'
-        if (disposition && disposition.indexOf('attachment') !== -1) {
-            filename = disposition.replace(/attachment\;\s+filename=/g, '')
-            // const filenameRegex = /filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/
-            // const matches = filenameRegex.exec(disposition)
-            // if (matches !== null && matches[1]) {
-            //   filename = matches[1].replace(/['"]/g, '')
-            // }
-        }
-        link.download = decodeURIComponent(filename)
+        link.download = parseFilename(response.headers['content-disposition'])
         link.style.display = 'none'
         document.body.appendChild(link)
         link.click()
