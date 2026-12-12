@@ -3,6 +3,7 @@
         <a-tabs
             v-model:active-key="activeKey"
             class="config-tabs"
+            size="small"
             @change="onTabChange"
         >
             <a-tab-pane v-for="tab in TABS" :key="tab.key">
@@ -128,15 +129,41 @@ watch(
     flex: 0 0 auto;
 }
 
+/* 页内标签比外层页签低一档：字 13px、图标 13px、上下 6px 内边距，
+   视觉上明确是「页面里的小分类」，不跟顶部的浏览器式页签抢层级。
+   选择器带上 .ant-tabs-nav 提高权重，否则压不过 antd 的 .ant-tabs-small 规则 */
+.config-tabs :deep(.ant-tabs-nav .ant-tabs-tab) {
+    padding: 6px 0;
+    font-size: 13px;
+    line-height: 20px;
+}
+
+.config-tabs :deep(.ant-tabs-nav .ant-tabs-tab + .ant-tabs-tab) {
+    margin-left: 20px;
+}
+
 /* 标签栏与内容贴合，省掉 antd 默认的 16px 下间距 */
 .config-tabs :deep(.ant-tabs-nav) {
-    margin-bottom: 12px;
+    margin-bottom: 8px;
+}
+
+/* 分割线用主题变量，深色下不会留一条浅色亮线 */
+.config-tabs :deep(.ant-tabs-nav::before) {
+    border-bottom-color: var(--app-border, #e5e7eb);
+}
+
+.config-tabs :deep(.ant-tabs-ink-bar) {
+    height: 2px;
 }
 
 .tab-label {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
+}
+
+.tab-label :deep(.anticon) {
+    font-size: 13px;
 }
 
 /* 内容区：grid 类页面（c-grid）按 100% 高度铺满，多出来的部分在这里滚动 */
