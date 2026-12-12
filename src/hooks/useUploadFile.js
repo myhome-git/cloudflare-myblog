@@ -19,7 +19,9 @@ const api = createApi({
     upload: '/admin/files/upload',
     presignInit: '/admin/files/presign/init',
     presignPart: '/admin/files/presign/part',
-    presignComplete: '/admin/files/presign/complete'
+    presignComplete: '/admin/files/presign/complete',
+    // 容量使用情况（只查 D1，毫秒级），用于选完文件就判断空间够不够
+    usage: { url: '/admin/files/usage', method: 'get' }
 })
 
 /** 直传不可用时的兜底判定依据：后端未配置 R2 三个 Secret */
@@ -155,6 +157,88 @@ async function uploadByWorker(file, onProgress) {
 }
 
 /**
+ * 字节数转容量文本（十进制）
+ *
+ * 与后端 usage.js 的 formatCapacity 保持一致：1 GB = 10^9 字节。
+ * 存储上限（diskSaveMax）是按 Cloudflare 的十进制口径配置的，
+ * 若用 1024 进制显示，10GB 会被写成 9.31GB，看起来像配置错了。
+ *
+ * @param {number} bytes
+ * @returns {string}
+ */
+export function formatCapacity(bytes) {
+    const value = Number(bytes) || 0
+    if (value <= 0) {
+        return '0 GB'
+    }
+    if (value >= 1e9) {
+        return `${(value / 1e9).toFixed(2)} GB`
+    }
+    if (value >= 1e6) {
+        return `${(value / 1e6).toFixed(2)} MB`
+    }
+    if (value >= 1e3) {
+        return `${(value / 1e3).toFixed(2)} KB`
+    }
+    return `${value} B`
+}
+
+/** 容量缓存有效期：连传多个文件时不必每个都查一次 */
+const USAGE_TTL = 15000
+
+let usageCache = { at: 0, value: null }
+
+/**
+ * 取容量使用情况（带 15 秒缓存）
+ * @returns {Promise<object>} { used, max, remaining, percent, limited }
+ */
+async function currentUsage() {
+    const now = Date.now()
+    if (usageCache.value && now - usageCache.at < USAGE_TTL) {
+        return usageCache.value
+    }
+
+    const res = await api.usage(null, { _isShowMessage: false })
+    const value = res?.result || res || {}
+    usageCache = { at: now, value }
+    return value
+}
+
+/**
+ * 上传前的容量校验
+ *
+ * 服务端在 init / complete 两处都会拦，这里只是把提示提前到「选完文件」这一刻：
+ * 大文件算 md5 要几十秒，等算完再报「空间不足」体验太差。
+ *
+ * 接口不可用时静默放行，交给服务端兜底 —— 预检失败不该阻断上传。
+ *
+ * @param {File} file
+ */
+async function assertCapacity(file) {
+    let usage
+    try {
+        usage = await currentUsage()
+    } catch {
+        return
+    }
+
+    const max = Number(usage.max) || 0
+    if (max <= 0) {
+        return
+    }
+
+    const used = Number(usage.used) || 0
+    if (used + file.size <= max) {
+        return
+    }
+
+    throw new Error(
+        `存储空间不足：「${file.name}」需要 ${formatCapacity(file.size)}，`
+        + `上限 ${formatCapacity(max)}，已用 ${formatCapacity(used)}`
+    )
+}
+
+/**
  * 上传一个文件（自动选择通道）
  * @param {File} file
  * @param {object} [options]
@@ -163,18 +247,25 @@ async function uploadByWorker(file, onProgress) {
  */
 export async function uploadFile(file, { onProgress } = {}) {
     assertUploadable(file)
+    await assertCapacity(file)
+
     try {
-        return await uploadByPresign(file, onProgress)
+        const saved = await uploadByPresign(file, onProgress)
+        usageCache = { at: 0, value: null }
+        return saved
     } catch (error) {
         if (!isPresignUnavailable(error)) {
             throw error
         }
-        return uploadByWorker(file, onProgress)
+        const saved = await uploadByWorker(file, onProgress)
+        usageCache = { at: 0, value: null }
+        return saved
     }
 }
 
 export default {
     uploadFile,
     formatFileSize,
+    formatCapacity,
     extname
 }

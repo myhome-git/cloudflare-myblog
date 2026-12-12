@@ -68,6 +68,12 @@
                         "name": "数据管理",
                         "source": "/admin/page/database/index.vue",
                         "icon": "DatabaseOutlined"
+                    },
+                    {
+                        "path": "/info",
+                        "name": "系统信息",
+                        "source": "/admin/page/systemInfo/index.vue",
+                        "icon": "InfoCircleOutlined"
                     }
                 ]
             },
