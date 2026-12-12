@@ -8,6 +8,7 @@
 > **2026-11-29 追加：后台菜单归并为二级**（文件 / 账户 / 数据 收进「系统配置」，路径改为 `/admin/systemconfig/*`，旧地址保留重定向；原「额度概览」页已删除）
 > **2026-11-29 追加：备份与上传体验调整**（备份改调 Cloudflare 导出接口并支持下载；上传按钮直接弹文件选择框；表格默认左对齐；接口侧删除跨域开关）
 > **2026-11-29 追加：接口侧配置合并为单条 `APP_CONFIG`**（JSON，含 `r2` 与 `backup` 段；本地写 `wrangler.jsonc`，线上写面板变量）
+> **2026-12-12 追加：系统配置改页内 TAB**（左侧不再有子菜单，`/admin/systemconfig` 一个入口，页内 `a-tabs` 承载基础配置 / 文件管理 / 账户管理 / 数据管理 / 系统信息；tab 同步到 `?tab=`，旧地址全部重定向）
 
 ---
 
@@ -154,16 +155,23 @@ npm run preview
 - **构建器**：`baseRouterBuild.ts` —— `import.meta.glob('../views/**/*.vue')` 懒加载；子路由 `path` 归一为绝对路径 `__fullPath`；给 `name` 追加 UUID 保证唯一；原中文名存进 `meta.title` 供标签页用；组件缺失兜底到 `views/NotFoundPage.vue`
 - **菜单与面包屑读的是同一份 `router.options.routes`**：侧栏按 `/admin` 的 children 渲染（`display:false` 过滤），面包屑按 `__fullPath` 逐级匹配
 
-**二级菜单（`/admin/systemconfig` 分组就是这样做的）**
+**二级菜单 / 页内 TAB**
 
-现状：`/admin` 下 5 个平铺页（首页 / 文章 / 记事 / 分类 / 友链）+ 1 个二级分组「系统配置」（文件管理 / 账户管理 / 数据管理，路径 `/admin/systemconfig/*`）。
+现状：`/admin` 下 6 个平铺页（首页 / 文章 / 记事 / 分类 / 友链 / 系统配置），**没有二级菜单**。
+「系统配置」是普通叶子页（`page/systemConfig/index.vue`），页内用 `a-tabs` 承载基础配置 / 文件管理 / 账户管理 / 数据管理 / 系统信息——五个子页仍是原来的独立文件，由容器直接 `import` 后用 `<component :is>` 渲染，**不走子路由**。
 
-改这块前必须知道四条（都是踩过的）：
+页内 TAB 的三条约定：
 
-1. **父节点不要写 `source`**。`vue-router` 的 `RouterView` 会跳过没有 `components` 的记录（源码：`while (matchedRoute && !matchedRoute.components) initialDepth++`），所以纯分组父级下，子页仍渲染在 `/admin` 骨架里。若给父级挂了组件，子页会渲染进**它的** `router-view`，而它通常没有 → 白屏。
-2. **子路由 URL 必然被拼到父路径下**：`__fullPath = 父.__fullPath + '/' + 子.path`。改父级路径 = 改所有子页 URL（本次就把 `/admin/files` 变成了 `/admin/systemconfig/files`），记得同步 `release/` 里的多页目录。
-3. **`redirect` 不能写在子级节点上**：构建器会调用 `toAbsolutePath(redirect, 父路径+自身路径)`，绝对地址会被再拼一遍，变成 `/admin/files/admin/systemconfig/files`。旧地址别名要放 **`index_admin.json` 顶层**（`parentPath` 为空时才原样保留），本次的 `/admin/files`、`/admin/user`、`/admin/database` 三条就是这么做的。
-4. **父级要带 `redirect` 指向某个可见子项**，否则直达父路径（如 `/admin/systemconfig`）没有组件也没有匹配的子路由 → 白屏。
+1. **当前 tab 写在 query**（`/admin/systemconfig?tab=files`），不存组件内部状态：刷新、前进后退、分享链接都能回到同一页；外层标签页按 `route.path` 记录，query 变化不会多开标签。
+2. **切走的子页用 `<KeepAlive>` 缓存**：列表页码、查询条件不丢，首屏请求只发一次。
+3. **旧地址一律指向 query 形式**（`/admin/systemconfig/files` → `?tab=files`），写在 `index_admin.json` **顶层**；`tabs/Index.vue` 的 `isRouteRegistered` 会把「纯重定向路由」的历史标签清掉，避免点进去又跳走。
+
+> 二级菜单的做法已废弃，但坑仍在——将来若要重新加分组，先看这四条：
+>
+> 1. **父节点不要写 `source`**。`vue-router` 的 `RouterView` 会跳过没有 `components` 的记录（源码：`while (matchedRoute && !matchedRoute.components) initialDepth++`），所以纯分组父级下，子页仍渲染在 `/admin` 骨架里。若给父级挂了组件，子页会渲染进**它的** `router-view`，而它通常没有 → 白屏。
+> 2. **子路由 URL 必然被拼到父路径下**：`__fullPath = 父.__fullPath + '/' + 子.path`。改父级路径 = 改所有子页 URL，记得同步 `release/` 里的多页目录。
+> 3. **`redirect` 不能写在子级节点上**：构建器会调用 `toAbsolutePath(redirect, 父路径+自身路径)`，绝对地址会被再拼一遍，变成 `/admin/files/admin/systemconfig/files`。旧地址别名要放 **`index_admin.json` 顶层**（`parentPath` 为空时才原样保留）。
+> 4. **父级要带 `redirect` 指向某个可见子项**，否则直达父路径没有组件也没有匹配的子路由 → 白屏。
 
 > 首页的模块入口（`page/welcome/hooks/useModuleEntries.js`）与侧栏同源，也会读这份路由树；它的 `DESCRIPTION_MAP` 按**路径分段从后往前**回退匹配，所以模块改名/迁移时要同步这张表，否则卡片会命中父级文案（或掉到通用文案「点击进入该模块」）。
 

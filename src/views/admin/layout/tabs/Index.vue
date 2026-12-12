@@ -89,7 +89,13 @@ const dragOverPath = ref<string | null>(null)
 function isRouteRegistered(path: string): boolean {
     const resolved = router.resolve(path)
     // 未匹配到任何路由，或者只匹配到 catch-all 路由（NotFound），视为无效
-    return resolved.matched.length > 0 && resolved.matched.every(r => r.name !== 'NotFound')
+    if (resolved.matched.length === 0 || resolved.matched.every(r => r.name === 'NotFound')) {
+        return false
+    }
+    // 纯重定向路由（如 /admin/systemconfig/files → ?tab=files）不是可停留的页面：
+    // 标签点进去会立刻跳到别处，留着只会多出一个永远激活不了的重复标签
+    const last = resolved.matched[resolved.matched.length - 1]
+    return !last.redirect
 }
 
 /** 拖拽开始 */

@@ -19,6 +19,11 @@
                 <span class="metric-label">使用率</span>
                 <span class="metric-value" :class="percentClass">{{ percent }}%</span>
             </div>
+
+            <!-- 统计时间与「重新统计」由父级传入，放在指标行右侧 -->
+            <div class="metric-extra">
+                <slot name="extra" />
+            </div>
         </div>
 
         <a-progress
@@ -136,6 +141,13 @@ const percentClass = computed(() => {
     color: var(--app-text-dim, rgba(0, 0, 0, 0.45));
     font-size: 12px;
     cursor: help;
+}
+
+.metric-extra {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
 }
 
 .usage-progress {

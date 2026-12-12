@@ -1,0 +1,148 @@
+<template>
+    <div class="system-config">
+        <a-tabs
+            v-model:active-key="activeKey"
+            class="config-tabs"
+            @change="onTabChange"
+        >
+            <a-tab-pane v-for="tab in TABS" :key="tab.key">
+                <template #tab>
+                    <span class="tab-label">
+                        <component :is="tab.icon" />
+                        {{ tab.label }}
+                    </span>
+                </template>
+            </a-tab-pane>
+        </a-tabs>
+
+        <div class="tab-panel">
+            <!-- 五个子页各自是一次完整加载，用 KeepAlive 记住切走前的状态（列表页码、查询条件） -->
+            <KeepAlive>
+                <component :is="currentTab.component" />
+            </KeepAlive>
+        </div>
+    </div>
+</template>
+
+<script setup>
+import { ref, computed, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import {
+    ControlOutlined,
+    CloudUploadOutlined,
+    UserOutlined,
+    DatabaseOutlined,
+    InfoCircleOutlined
+} from '@ant-design/icons-vue'
+import BasicPage from '../system/index.vue'
+import FilesPage from '../files/index.vue'
+import UserPage from '../user/index.vue'
+import DatabasePage from '../database/index.vue'
+import SystemInfoPage from '../systemInfo/index.vue'
+
+/**
+ * 子页清单
+ *
+ * 顺序与原来左侧子菜单一致。这些页面本身仍是独立文件、独立请求，
+ * 这里只负责把它们挂进同一个标签栏，不做任何逻辑改写。
+ */
+const TABS = [
+    { key: 'basic', label: '基础配置', icon: ControlOutlined, component: BasicPage },
+    { key: 'files', label: '文件管理', icon: CloudUploadOutlined, component: FilesPage },
+    { key: 'user', label: '账户管理', icon: UserOutlined, component: UserPage },
+    { key: 'database', label: '数据管理', icon: DatabaseOutlined, component: DatabasePage },
+    { key: 'info', label: '系统信息', icon: InfoCircleOutlined, component: SystemInfoPage }
+]
+
+const route = useRoute()
+const router = useRouter()
+
+/**
+ * 当前 tab 存在 query 里（?tab=files）
+ *
+ * 用 query 而不是内部状态：刷新、浏览器前进后退、分享链接都能回到同一页；
+ * 而外层标签页是按 path 记录的，query 变化不会多开一个标签。
+ */
+const LAST_TAB_KEY = 'admin-system-config-tab'
+
+function isTabKey(key) {
+    return TABS.some(tab => tab.key === key)
+}
+
+/** 记住上次停留的子页：从菜单或外层标签回来时不会退回第一个 tab */
+function readLastKey() {
+    try {
+        return sessionStorage.getItem(LAST_TAB_KEY) || ''
+    } catch {
+        return ''
+    }
+}
+
+function normalizeKey(value) {
+    const key = Array.isArray(value) ? value[0] : value
+    if (isTabKey(key)) {
+        return key
+    }
+    const saved = readLastKey()
+    return isTabKey(saved) ? saved : TABS[0].key
+}
+
+const activeKey = ref(normalizeKey(route.query.tab))
+
+const currentTab = computed(() => TABS.find(tab => tab.key === activeKey.value) || TABS[0])
+
+function onTabChange(key) {
+    try {
+        sessionStorage.setItem(LAST_TAB_KEY, key)
+    } catch {
+        // 隐私模式下写入会抛错，忽略即可，不影响切换
+    }
+    if (route.query.tab === key) {
+        return
+    }
+    router.replace({ path: route.path, query: { ...route.query, tab: key } })
+}
+
+// 外部跳转（旧地址重定向、浏览器后退）也要同步高亮
+watch(
+    () => route.query.tab,
+    (value) => {
+        const key = normalizeKey(value)
+        if (key !== activeKey.value) {
+            activeKey.value = key
+        }
+    }
+)
+</script>
+
+<style scoped>
+.system-config {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: 0 16px 12px;
+    box-sizing: border-box;
+}
+
+.config-tabs {
+    flex: 0 0 auto;
+}
+
+/* 标签栏与内容贴合，省掉 antd 默认的 16px 下间距 */
+.config-tabs :deep(.ant-tabs-nav) {
+    margin-bottom: 12px;
+}
+
+.tab-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+/* 内容区：grid 类页面（c-grid）按 100% 高度铺满，多出来的部分在这里滚动 */
+.tab-panel {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+}
+</style>

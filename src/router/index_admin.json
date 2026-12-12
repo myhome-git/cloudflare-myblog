@@ -42,40 +42,8 @@
             {
                 "path": "/systemconfig",
                 "name": "系统配置",
-                "icon": "SettingOutlined",
-                "redirect": "/admin/systemconfig/files",
-                "children": [
-                    {
-                        "path": "/basic",
-                        "name": "基础配置",
-                        "source": "/admin/page/system/index.vue",
-                        "icon": "ControlOutlined"
-                    },
-                    {
-                        "path": "/files",
-                        "name": "文件管理",
-                        "source": "/admin/page/files/index.vue",
-                        "icon": "CloudUploadOutlined"
-                    },
-                    {
-                        "path": "/user",
-                        "name": "账户管理",
-                        "source": "/admin/page/user/index.vue",
-                        "icon": "UserOutlined"
-                    },
-                    {
-                        "path": "/database",
-                        "name": "数据管理",
-                        "source": "/admin/page/database/index.vue",
-                        "icon": "DatabaseOutlined"
-                    },
-                    {
-                        "path": "/info",
-                        "name": "系统信息",
-                        "source": "/admin/page/systemInfo/index.vue",
-                        "icon": "InfoCircleOutlined"
-                    }
-                ]
+                "source": "/admin/page/systemConfig/index.vue",
+                "icon": "SettingOutlined"
             },
             {
                 "path": "/:pathMatch(.*)*",
@@ -88,16 +56,41 @@
     {
         "path": "/admin/files",
         "name": "文件管理（旧地址）",
-        "redirect": "/admin/systemconfig/files"
+        "redirect": "/admin/systemconfig?tab=files"
     },
     {
         "path": "/admin/user",
         "name": "账户管理（旧地址）",
-        "redirect": "/admin/systemconfig/user"
+        "redirect": "/admin/systemconfig?tab=user"
     },
     {
         "path": "/admin/database",
         "name": "数据管理（旧地址）",
-        "redirect": "/admin/systemconfig/database"
+        "redirect": "/admin/systemconfig?tab=database"
+    },
+    {
+        "path": "/admin/systemconfig/basic",
+        "name": "基础配置（旧地址）",
+        "redirect": "/admin/systemconfig?tab=basic"
+    },
+    {
+        "path": "/admin/systemconfig/files",
+        "name": "文件管理（旧地址）",
+        "redirect": "/admin/systemconfig?tab=files"
+    },
+    {
+        "path": "/admin/systemconfig/user",
+        "name": "账户管理（旧地址）",
+        "redirect": "/admin/systemconfig?tab=user"
+    },
+    {
+        "path": "/admin/systemconfig/database",
+        "name": "数据管理（旧地址）",
+        "redirect": "/admin/systemconfig?tab=database"
+    },
+    {
+        "path": "/admin/systemconfig/info",
+        "name": "系统信息（旧地址）",
+        "redirect": "/admin/systemconfig?tab=info"
     }
 ]

@@ -1,12 +1,8 @@
 <template>
     <div class="system-info">
-        <a-card :bordered="true" size="small" class="info-card">
-            <template #title>
-                <span class="card-title">系统信息</span>
-            </template>
-
-            <template #extra>
-                <a-space :size="8">
+        <a-spin :spinning="loading && !loaded">
+            <UsageOverview :disk="info.disk">
+                <template #extra>
                     <span v-if="checkedText" class="checked-at">{{ checkedText }} 统计</span>
                     <a-button size="small" :loading="loading" @click="load">
                         <template #icon>
@@ -14,17 +10,13 @@
                         </template>
                         重新统计
                     </a-button>
-                </a-space>
-            </template>
+                </template>
+            </UsageOverview>
 
-            <a-spin :spinning="loading && !loaded">
-                <UsageOverview :disk="info.disk" />
+            <a-divider class="divider" />
 
-                <a-divider class="divider" />
-
-                <UsageCompare :info="info" />
-            </a-spin>
-        </a-card>
+            <UsageCompare :info="info" />
+        </a-spin>
     </div>
 </template>
 
@@ -46,7 +38,7 @@ const info = reactive({
     checkedAt: 0
 })
 
-/** 统计时间放在卡片右上角，省掉一整行 */
+/** 统计时间与指标同行显示，省掉单独一行 */
 const checkedText = computed(() => {
     if (!info.checkedAt) {
         return ''
@@ -89,11 +81,7 @@ onMounted(load)
 
 <style scoped>
 .system-info {
-    padding: 0;
-}
-
-.card-title {
-    font-weight: 600;
+    padding-bottom: 4px;
 }
 
 .checked-at {
