@@ -60,8 +60,8 @@
     },
     {
         "path": "/admin/user",
-        "name": "账户管理（旧地址）",
-        "redirect": "/admin/systemconfig?tab=user"
+        "name": "修改密码（旧地址）",
+        "redirect": "/admin/systemconfig?tab=password"
     },
     {
         "path": "/admin/database",
@@ -75,8 +75,8 @@
     },
     {
         "path": "/admin/systemconfig/user",
-        "name": "账户管理（旧地址）",
-        "redirect": "/admin/systemconfig?tab=user"
+        "name": "修改密码（旧地址）",
+        "redirect": "/admin/systemconfig?tab=password"
     },
     {
         "path": "/admin/systemconfig/database",
