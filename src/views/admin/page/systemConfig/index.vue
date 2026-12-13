@@ -5,16 +5,15 @@
             右边大片空白看着像「线没画完」；分段控件靠自身的轨道把这一区框住，
             与顶部那排浏览器式页签形态完全不同，层级一眼可分。
 
-            block：轨道铺满整行，四个选项各占等分（antd 的 .ant-segmented-block
-            会把它改成 flex 并给每项 flex:1）。不加就只在内容宽度内成条，
-            右侧会留下一截空白。
+            不用 block：block 会把每一项 flex:1，四个标签被拉到等分（每格 250px），
+            文字之间空出一大片灰底，看着像四块互不相干的区域。
+            这里让轨道自己铺满整行（width:100%），选项按文字宽度紧贴排列。
         -->
         <a-segmented
             v-model:value="activeKey"
             :options="segments"
             class="config-tabs"
             size="small"
-            block
             @change="onTabChange"
         >
             <template #label="{ value }">
@@ -145,17 +144,25 @@ watch(
 }
 
 /*
-   轨道：铺满整行（配合模板上的 block）
+   轨道：铺满整行，但选项按自身宽度紧贴排列
+   width:100% 让灰底横贯整行；选项不拉伸（antd 默认 item 就是内容宽度、
+   彼此不留间距），四个标签于是挨在一起，而不是被均分撑开。
    选择器都带 .system-config 前缀，权重高过 antd 自带的 .ant-segmented 规则，
    否则被运行时注入的样式按加载顺序压过去（这类覆盖不能靠顺序）
 */
 .system-config .config-tabs {
     flex: 0 0 auto;
     align-self: stretch;
+    width: 100%;
     margin-bottom: 12px;
     padding: 3px;
     border-radius: 8px;
     background: var(--app-hover, #f3f4f6);
+}
+
+/* 轨道里只剩一行选项，左对齐；避免 antd 的 group 被撑成等分 */
+.system-config .config-tabs :deep(.ant-segmented-group) {
+    justify-content: flex-start;
 }
 
 /* 选中项与滑块（切换时滑动的那个）必须同款，否则动画一开始底色就跳一下 */
