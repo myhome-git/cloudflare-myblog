@@ -109,12 +109,15 @@ export default function useTableActions({ size, xGrid, getGridOption, getReload 
      * 工具栏内的搜索框（可选）
      *
      * 由表格配置里的 `search` 开启：
-     *   search: { model, prop = 'searchText', placeholder, onSearch, onReset }
+     *   search: { model, prop = 'searchText', placeholder, onSearch }
      * 这样搜索不再单独占表格上方一整行，而是并进「刷新 / 上传文件」这一条工具栏。
      *
      * 输入框是受控的：读的是 model[prop]（通常是页面的 pageData），
      * 而 toolbar 的插槽函数是在 vxe-grid 的 render effect 里执行的，
-     * 因此改 model 会触发工具栏重渲染，点「重置」清空输入框也走这条链路。
+     * 因此改 model 会触发工具栏重渲染，清空输入框（allowClear）也走这条链路。
+     *
+     * 输入框尺寸跟随表格 size（这里固定 small），保证与旁边的按钮等高；
+     * 只有「查询」一个按钮，不必再留「重置」——清空用输入框自带的叉号。
      *
      * @returns {object|null} 未配置 search 时返回 null
      */
@@ -124,19 +127,12 @@ export default function useTableActions({ size, xGrid, getGridOption, getReload 
             return null
         }
 
-        const { model, prop = 'searchText', placeholder = '搜索', onSearch, onReset } = search
+        const { model, prop = 'searchText', placeholder = '搜索', onSearch } = search
 
         // c-button 的 onClick 必须返回 Promise，且要带上 _isShowMessage:false，
         // 否则每次点「查询」都会弹一个「操作成功」
         const searchAction = () => {
             return Promise.resolve(onSearch ? onSearch() : undefined).then(() => ({ _isShowMessage: false }))
-        }
-
-        const resetAction = () => {
-            if (model) {
-                model[prop] = null
-            }
-            return Promise.resolve(onReset ? onReset() : undefined).then(() => ({ _isShowMessage: false }))
         }
 
         return h(
@@ -147,6 +143,7 @@ export default function useTableActions({ size, xGrid, getGridOption, getReload 
                     h(resolveComponent('a-input'), {
                         value: model ? (model[prop] ?? '') : '',
                         placeholder,
+                        size,
                         allowClear: true,
                         style: 'width: 220px;',
                         'onUpdate:value': (value) => {
@@ -161,12 +158,6 @@ export default function useTableActions({ size, xGrid, getGridOption, getReload 
                         code: 'search',
                         title: '查询',
                         onClick: searchAction
-                    }, () => []),
-                    h(resolveComponent('c-button'), {
-                        size,
-                        code: 'reset',
-                        title: '重置',
-                        onClick: resetAction
                     }, () => [])
                 ]
             }

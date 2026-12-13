@@ -249,17 +249,13 @@ export default function({ permission, pageData, gridRef }) {
          * 工具栏里的搜索框（原来在表格上方单独一行）
          *
          * c-table 在 buttons 区渲染它：输入框绑 pageData.searchText，
-         * 回车 / 查询 / 重置都会回到第一页再取数，否则停在第 3 页搜索会直接落到空列表。
+         * 回车 / 查询都会回到第一页再取数，否则停在第 3 页搜索会直接落到空列表。
          */
         search: {
             model: pageData,
             prop: 'searchText',
             placeholder: '按展示名或原始文件名查询',
             onSearch() {
-                resetPage()
-                return reload()
-            },
-            onReset() {
                 resetPage()
                 return reload()
             }
