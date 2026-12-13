@@ -1,5 +1,4 @@
 import useTable from './table'
-import useForm from './form'
 import { reactive } from 'vue'
 
 export default function({ gridRef }) {
@@ -11,12 +10,18 @@ export default function({ gridRef }) {
     }
 
     const pageData = reactive({})
-    const formConfig = useForm()
     const defaultTable = useTable({ permission, pageData, gridRef })
 
+    /**
+     * 不渲染查询区
+     *
+     * 备份文件名是「时间戳-随机数」，备份条目通常也就几条，
+     * 按名模糊搜没有实际用处，还固定占掉一行高度；query 关掉后
+     * c-grid 连「查询 / 重置」一起不渲染。
+     * 后端 POST /page 的 searchText 仍可用，将来要加回来改这一行即可。
+     */
     const pageOption = {
-        query: true,
-        formConfig,
+        query: false,
         createLoad: true,
         actions: [],
         tableConfig: [defaultTable]
