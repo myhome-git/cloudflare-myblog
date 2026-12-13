@@ -44,7 +44,7 @@ MIT License - 免责声明
   - Category management (分类管理)
   - Notepad/Notes management (日常记事管理)
   - Friendly links management (友情链接管理)
-  - User account management (用户账户管理)
+  - Password change (修改登录密码)
   
 - **Frontend**: 前台展示
   - Blog listing with search functionality (博客列表及搜索)
@@ -149,7 +149,7 @@ src/views/admin/page/<模块>/
   - Statistics dashboard with cards and charts (卡片化首页 + 统计图表)
   - Blog post CRUD operations (博客文章增删改查)
   - Category / Notepad / Friendly links management (分类 / 日记 / 友链管理)
-  - Account management (账户管理)
+  - Password change (修改密码)
   - Database backup management (数据库备份管理)
   - Multi-tab navigation and light/dark theme (多标签页 + 明暗主题)
 
