@@ -1,19 +1,23 @@
 <template>
     <div class="system-config">
-        <a-tabs
-            v-model:active-key="activeKey"
+        <!--
+            分段控件而不是下划线标签：下划线标签会带一条贯穿整屏的分割线，
+            右边大片空白看着像「线没画完」；分段控件只在自身宽度内成条，
+            与顶部那排浏览器式页签形态完全不同，层级一眼可分。
+        -->
+        <a-segmented
+            v-model:value="activeKey"
+            :options="segments"
             class="config-tabs"
             size="small"
             @change="onTabChange"
         >
-            <a-tab-pane v-for="tab in TABS" :key="tab.key">
-                <template #tab>
-                    <!-- 图标与文字写在同一行：模板换行会被压成一个空格，那个空格本身也占宽度 -->
-                    <!-- eslint-disable-next-line vue/singleline-html-element-content-newline -->
-                    <span class="tab-label"><component :is="tab.icon" /><span class="tab-text">{{ tab.label }}</span></span>
-                </template>
-            </a-tab-pane>
-        </a-tabs>
+            <template #label="{ value }">
+                <!-- 图标与文字写在同一行：模板换行会被压成一个空格，那个空格本身也占宽度 -->
+                <!-- eslint-disable-next-line vue/singleline-html-element-content-newline -->
+                <span class="tab-label"><component :is="TAB_MAP[value].icon" /><span class="tab-text">{{ TAB_MAP[value].label }}</span></span>
+            </template>
+        </a-segmented>
 
         <div class="tab-panel">
             <!-- 五个子页各自是一次完整加载，用 KeepAlive 记住切走前的状态（列表页码、查询条件） -->
@@ -55,6 +59,19 @@ const TABS = [
     { key: 'database', label: '数据管理', icon: DatabaseOutlined, component: DatabasePage }
 ]
 
+const TAB_MAP = TABS.reduce((map, tab) => {
+    map[tab.key] = tab
+    return map
+}, {})
+
+/**
+ * 分段控件的选项只给 value
+ *
+ * 选项里一旦带了 label，组件就会用它替代 #label 插槽，图标也就没了；
+ * title 只是鼠标悬停时的原生提示，不影响插槽。
+ */
+const segments = TABS.map(tab => ({ value: tab.key, title: tab.label }))
+
 const route = useRoute()
 const router = useRouter()
 
@@ -90,7 +107,7 @@ function normalizeKey(value) {
 
 const activeKey = ref(normalizeKey(route.query.tab))
 
-const currentTab = computed(() => TABS.find(tab => tab.key === activeKey.value) || TABS[0])
+const currentTab = computed(() => TAB_MAP[activeKey.value] || TABS[0])
 
 function onTabChange(key) {
     try {
@@ -125,35 +142,36 @@ watch(
     box-sizing: border-box;
 }
 
-.config-tabs {
+/*
+   轨道：只在自身内容宽度内成条，不铺满整行
+   选择器都带 .system-config 前缀，权重高过 antd 自带的 .ant-segmented 规则，
+   否则被运行时注入的样式按加载顺序压过去（这类覆盖不能靠顺序）
+*/
+.system-config .config-tabs {
     flex: 0 0 auto;
+    align-self: flex-start;
+    margin-bottom: 12px;
+    padding: 3px;
+    border-radius: 8px;
+    background: var(--app-hover, #f3f4f6);
 }
 
-/* 页内标签比外层页签低一档：字 13px、图标 13px、上下 6px 内边距，
-   视觉上明确是「页面里的小分类」，不跟顶部的浏览器式页签抢层级。
-   选择器带上 .ant-tabs-nav 提高权重，否则压不过 antd 的 .ant-tabs-small 规则 */
-.config-tabs :deep(.ant-tabs-nav .ant-tabs-tab) {
-    padding: 6px 0;
+/* 选中项与滑块（切换时滑动的那个）必须同款，否则动画一开始底色就跳一下 */
+.system-config .config-tabs :deep(.ant-segmented-item-selected),
+.system-config .config-tabs :deep(.ant-segmented-thumb) {
+    border-radius: 6px;
+    background: var(--app-surface, #fff);
+    box-shadow: inset 0 0 0 1px var(--app-border, #e5e7eb), 0 1px 2px var(--app-shadow, rgba(0, 0, 0, 0.08));
+}
+
+.system-config .config-tabs :deep(.ant-segmented-item-label) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 24px;
+    padding: 0 10px;
+    line-height: 24px;
     font-size: 13px;
-    line-height: 20px;
-}
-
-.config-tabs :deep(.ant-tabs-nav .ant-tabs-tab + .ant-tabs-tab) {
-    margin-left: 20px;
-}
-
-/* 标签栏与内容贴合，省掉 antd 默认的 16px 下间距 */
-.config-tabs :deep(.ant-tabs-nav) {
-    margin-bottom: 8px;
-}
-
-/* 分割线用主题变量，深色下不会留一条浅色亮线 */
-.config-tabs :deep(.ant-tabs-nav::before) {
-    border-bottom-color: var(--app-border, #e5e7eb);
-}
-
-.config-tabs :deep(.ant-tabs-ink-bar) {
-    height: 2px;
 }
 
 /* 图标与文字贴紧：文字单独包一层，避免模板换行留下一个空格（那会让间距凭空多 4px） */
@@ -166,6 +184,12 @@ watch(
 .tab-label :deep(.anticon) {
     margin: 0;
     font-size: 13px;
+    color: var(--app-text-dim, rgba(0, 0, 0, 0.45));
+}
+
+/* 选中项：图标点一下主色，文字保持常规色，不整块变蓝 */
+.system-config .config-tabs :deep(.ant-segmented-item-selected .anticon) {
+    color: var(--app-primary, #0d9488);
 }
 
 .tab-text {

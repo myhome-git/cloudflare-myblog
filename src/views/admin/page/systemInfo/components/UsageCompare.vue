@@ -25,12 +25,12 @@
                 </template>
 
                 <template v-else-if="column.dataIndex === 'record'">
-                    {{ formatCapacity(record.record) }}
+                    <span class="num">{{ formatCapacity(record.record) }}</span>
                 </template>
 
                 <template v-else-if="column.dataIndex === 'real'">
                     <template v-if="record.available">
-                        {{ formatCapacity(record.real) }}
+                        <span class="num">{{ formatCapacity(record.real) }}</span>
                         <a-tooltip v-if="record.complete === false" title="对象超过 10 万个，只累加了前 10 万个">
                             <span class="partial">部分</span>
                         </a-tooltip>
@@ -40,14 +40,15 @@
 
                 <template v-else-if="column.dataIndex === 'objects'">
                     <span class="num">{{ record.recordObjects }}</span>
-                    <span class="dim"> / {{ record.available ? record.realObjects : '—' }}</span>
+                    <span class="num dim"> / {{ record.available ? record.realObjects : '—' }}</span>
                 </template>
 
+                <!-- 差值为 0 一律留一个淡破折号：三行都写「一致」与顶部那个标签重复，
+                     反而多了三个视觉噪点 -->
                 <template v-else-if="column.dataIndex === 'diff'">
-                    <span v-if="!record.available" class="dim">—</span>
-                    <span v-else-if="record.diff === 0" class="ok">一致</span>
+                    <span v-if="!record.available || record.diff === 0" class="dim">—</span>
                     <a-tooltip v-else :title="diffTip(record.diff)">
-                        <span :class="record.diff > 0 ? 'over' : 'under'">
+                        <span class="num" :class="record.diff > 0 ? 'over' : 'under'">
                             {{ record.diff > 0 ? '+' : '-' }}{{ formatCapacity(Math.abs(record.diff)) }}
                         </span>
                     </a-tooltip>
@@ -75,12 +76,13 @@ const props = defineProps({
     }
 })
 
+/* 数字列右对齐：三行数字位数不同，左对齐时小数点参差，右对齐才能一眼比大小 */
 const columns = [
     { title: '项目', dataIndex: 'label', key: 'label' },
-    { title: '记录值（D1）', dataIndex: 'record', key: 'record', width: 130 },
-    { title: '真实值（ListObjects）', dataIndex: 'real', key: 'real', width: 160 },
-    { title: '对象数（记录 / 真实）', dataIndex: 'objects', key: 'objects', width: 160 },
-    { title: '差值', dataIndex: 'diff', key: 'diff', width: 110 }
+    { title: '记录值（D1）', dataIndex: 'record', key: 'record', width: 130, align: 'right' },
+    { title: '真实值（ListObjects）', dataIndex: 'real', key: 'real', width: 160, align: 'right' },
+    { title: '对象数（记录 / 真实）', dataIndex: 'objects', key: 'objects', width: 160, align: 'right' },
+    { title: '差值', dataIndex: 'diff', key: 'diff', width: 110, align: 'right' }
 ]
 
 const rows = computed(() => {
@@ -172,10 +174,6 @@ function diffTip(value) {
 
 .dim {
     color: var(--app-text-dim, rgba(0, 0, 0, 0.45));
-}
-
-.ok {
-    color: #52c41a;
 }
 
 .over {
