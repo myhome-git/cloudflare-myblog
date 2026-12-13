@@ -8,10 +8,9 @@
         >
             <a-tab-pane v-for="tab in TABS" :key="tab.key">
                 <template #tab>
-                    <span class="tab-label">
-                        <component :is="tab.icon" />
-                        {{ tab.label }}
-                    </span>
+                    <!-- 图标与文字写在同一行：模板换行会被压成一个空格，那个空格本身也占宽度 -->
+                    <!-- eslint-disable-next-line vue/singleline-html-element-content-newline -->
+                    <span class="tab-label"><component :is="tab.icon" /><span class="tab-text">{{ tab.label }}</span></span>
                 </template>
             </a-tab-pane>
         </a-tabs>
@@ -156,14 +155,21 @@ watch(
     height: 2px;
 }
 
+/* 图标与文字贴紧：文字单独包一层，避免模板换行留下一个空格（那会让间距凭空多 4px） */
 .tab-label {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
+    gap: 4px;
 }
 
 .tab-label :deep(.anticon) {
+    margin: 0;
     font-size: 13px;
+}
+
+.tab-text {
+    line-height: 1;
+    white-space: nowrap;
 }
 
 /* 内容区：grid 类页面（c-grid）按 100% 高度铺满，多出来的部分在这里滚动 */
