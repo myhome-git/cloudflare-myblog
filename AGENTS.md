@@ -7,7 +7,7 @@
 > **2026-11-29 追加：文件上传与管理模块**（R2 双通道：分片直传 + Worker 中转；菜单 `/files`）
 > **2026-11-29 追加：后台菜单归并为二级**（文件 / 账户 / 数据 收进「系统配置」，路径改为 `/admin/systemconfig/*`，旧地址保留重定向；原「额度概览」页已删除）
 > **2026-11-29 追加：备份与上传体验调整**（备份改调 Cloudflare 导出接口并支持下载；上传按钮直接弹文件选择框；表格默认左对齐；接口侧删除跨域开关）
-> **2026-11-29 追加：接口侧配置合并为单条 `APP_CONFIG`**（JSON，含 `r2` 与 `backup` 段；本地写 `wrangler.jsonc`，线上写面板变量）
+> **2026-11-29 追加：接口侧配置合并为单条 `APP_CONFIG`**（JSON，含 `file` 与 `backup` 段；R2 直传凭据走三条独立变量 `R2_ACCOUNT_ID` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY`；本地写 `wrangler.jsonc`，线上写面板变量）
 > **2026-12-12 追加：系统配置改页内 TAB**（左侧不再有子菜单，`/admin/systemconfig` 一个入口，页内 `a-segmented` 分段控件承载系统信息 / 修改密码 / 文件管理 / 数据管理；tab 同步到 `?tab=`，旧地址全部重定向）
 >
 > **2026-12-13 追加：页内标签由下划线式改成分段控件**。下划线标签自带一条贯穿整屏的分割线，右边大片空白看着像「线没画完」，且与顶部页签形态太近。分段控件只在内容宽度内成条；选中项是白底药丸（`--app-surface` + 1px `--app-border` 描边 + 微阴影），轨道用 `--app-hover`，深色下才不会与页面同色。覆盖 antd 样式时选择器一律带 `.system-config` 前缀，权重高过运行时注入的 `.ant-segmented`。
@@ -58,9 +58,9 @@
 Vue 3 博客前端，一套代码两套壳：
 
 - **前台 `/app`**：博客展示（列表、详情、分类、友链、搜索），走旧接口（`GET /api/...`）
-- **后台 `/admin`**：配置驱动的 CRUD 后台（文章 / 分类 / 日记 / 友链 / 文件 / 账户 / 备份 / 首页概览），走新接口（`POST /api/.../page`）
+- **后台 `/admin`**：配置驱动的 CRUD 后台（文章 / 分类 / 日记 / 友链 / 首页概览 + 「系统配置」页内的 系统信息 / 修改密码 / 文件 / 备份），走新接口（`POST /api/.../page`）
 
-产物是纯静态文件（`release/`），由 Cloudflare Pages 托管；登录态是 HttpOnly Cookie（`user_token`），因此页面与接口**必须同域**。
+产物是纯静态文件（构建后落在 `dist/`，不入库），由 Cloudflare Pages 托管；登录态是 HttpOnly Cookie（`user_token`），因此页面与接口**必须同域**。
 
 ---
 
@@ -92,7 +92,9 @@ npm run preview
 >
 > **本机构建可能踩的坑**：若 `npm run build` 报 `esbuild ... Access is denied`（安全软件占住系统 `%TEMP%` 下的临时文件），把 `TMP` / `TEMP` 指到工作区内某个目录再跑即可通过；与代码无关，别去改 `vite.config.ts`。
 >
-> **`release/` 没有生成脚本**：它是**手动维护**的发布目录（产物贴入后提交），`build` 只写 `dist/`，不会清空或重建它。
+> **`release/` 现在只是占位**：产物落在 `dist/`（`/dist` 已被 gitignore），仓库里的 `release/` 只剩 `.gitkeep`。
+> 历史上曾把构建产物贴进 `release/` 入库，**现在不再这么做** —— 对外分发用的是把 `dist/` 打包好的
+> `dist.rar`（放在 `D:\projects\cloudflare-blog部署包\前端`）。
 
 ### 包管理器与实测版本
 
@@ -127,7 +129,7 @@ npm run preview
 | `src/utils/` | 工具：`utils.ts`（加解密/类型）、`md5.js`（**增量 MD5**，供上传去重）、`request.js`（前台与登录共用）、`object.ts`、`postMessage.js` | 改前必读 |
 | `public/` | 静态资源、`web.loader*.js`（站点资源加载器） | 可直接加，**不改既有** |
 | `docs/` | `部署手册.md` | **需授权** |
-| `release/` | **手动维护的发布目录**（**入库**：Pages 直接上传整个目录）。只有你手动贴入的产物，`npm run build` 只写 `dist/`，任何脚本都不清空、不重建它（`release/.gitkeep` 为占位） | 手动维护；贴入新产物后提交 |
+| `release/` | **占位目录**：只剩 `.gitkeep`。产物落在 `dist/`（gitignore），分发用打包好的 `dist.rar`（部署包内），不要把产物贴回 `release/` | 不需要动 |
 
 ---
 
@@ -142,8 +144,8 @@ npm run preview
 | **不许顺手升级 `ant-design-vue` / `vxe-table`** | 两个都是锁死版本（无 `^`），升级属跨代重构 |
 | **不许把接口改成跨域调用** | 页面与接口必须同域：登录是 HttpOnly Cookie，且 `*.pages.dev` 子域无法配 `/api/*` 路由 |
 | **不要"顺手恢复" `vueDevTools()`** | `vite.config.ts` 里它是注释状态（原注释：排查 LINE 浏览器卡死），属未结兼容问题 |
-| **不许让任何脚本写 `release/`，也不许给 build 加自动触发** | `release/` 是手动维护的发布快照；`dev` / `pre*` / CI / git hook / `build` 都不能写它或清空它，否则入库产物会变成不可控的随机快照 |
-| **不许把接口侧密钥写进任何入库文件**（`APP_CONFIG` 里的 `backup.apiToken`，以及独立变量 `R2_ACCOUNT_ID` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY`） | 铁律六；真实值只放 Cloudflare 面板（R2 三项建议用「机密」）或本机 `.dev.vars`，仓库里留空占位；缺失直传凭据时前端会自动退回 Worker 中转 |
+| **不许往 `release/` 贴产物、也不许给 build 加自动发布** | `release/` 现在只是占位；产物统一由 `dist/` 打包分发，混进仓库会让入库内容变成不可控的随机快照 |
+| **不许把接口侧密钥写进任何入库文件**（`APP_CONFIG` 里的 `backup.apiToken`，以及独立变量 `R2_ACCOUNT_ID` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY`） | 铁律六；真实值只放 Cloudflare 面板（R2 三项「变量」或「机密」均可，机密不回显更稳）或本机 `.dev.vars`，仓库里留空占位；缺失直传凭据时前端会自动退回 Worker 中转 |
 | **不许改接口侧的 R2 绑定名 `R2_DATABASE_BACKUP` / `R2_FILES`** | 接口代码按这两个名字取桶；改了上传与备份会同时失效（改桶请改 `bucket_name`，不要改 `binding`） |
 
 ---
@@ -171,7 +173,7 @@ npm run preview
 > 二级菜单的做法已废弃，但坑仍在——将来若要重新加分组，先看这四条：
 >
 > 1. **父节点不要写 `source`**。`vue-router` 的 `RouterView` 会跳过没有 `components` 的记录（源码：`while (matchedRoute && !matchedRoute.components) initialDepth++`），所以纯分组父级下，子页仍渲染在 `/admin` 骨架里。若给父级挂了组件，子页会渲染进**它的** `router-view`，而它通常没有 → 白屏。
-> 2. **子路由 URL 必然被拼到父路径下**：`__fullPath = 父.__fullPath + '/' + 子.path`。改父级路径 = 改所有子页 URL，记得同步 `release/` 里的多页目录。
+> 2. **子路由 URL 必然被拼到父路径下**：`__fullPath = 父.__fullPath + '/' + 子.path`。改父级路径 = 改所有子页 URL，记得同步 `index_admin.json` 顶层的旧地址重定向与文档里的页面清单。
 > 3. **`redirect` 不能写在子级节点上**：构建器会调用 `toAbsolutePath(redirect, 父路径+自身路径)`，绝对地址会被再拼一遍，变成 `/admin/files/admin/systemconfig/files`。旧地址别名要放 **`index_admin.json` 顶层**（`parentPath` 为空时才原样保留）。
 > 4. **父级要带 `redirect` 指向某个可见子项**，否则直达父路径没有组件也没有匹配的子路由 → 白屏。
 
@@ -277,7 +279,7 @@ src/views/admin/page/<模块>/
 ## 7. 构建要点
 
 - **产物目录**：`build` 走 Vite 默认 `dist/`（`emptyOutDir: true` 只清空 `dist/`，`.gitignore` 已忽略）；多页插件按解析后的 `build.outDir` 把 `index.html` 复制到各路由目录
-- **发布目录**：`release/` 是**手动维护**的入库目录，不再有任何脚本生成它（见 §5 红线）
+- **发布目录**：`release/` 现在只是占位（`.gitkeep`），产物统一在 `dist/`（gitignore），分发用打包好的 `dist.rar`（见 §5 红线）
 - **env 替换**：`vite.plugins/envReplace.ts` 只在应用代码里替换 `process.env.*`，跳过 `node_modules`
 - **多页产物**：`vite.plugins/multipage.ts` 在 `build` 后按 `index.config.ts` 为每个静态路由复制一份 `index.html`（跳过含 `:` 的动态路由）
 - **分包**：`chunk-vue` / `chunk-antd` / `chunk-vxe` / `chunk-md` / `chunk-echarts` / `chunk-vendor`
@@ -295,7 +297,7 @@ src/views/admin/page/<模块>/
 | 基线分支 | `main` |
 | 远程 | `origin` → `https://github.com/myhome-git/cloudflare-myblog.git` |
 | 集成分支 / MR 目标 | `main`（2026-11-29 已用 `--no-ff` 合入并推送，`origin/main` = 合并提交） |
-| `release/` | **入库、手动维护**：部署者下载整个目录上传 Pages；内容由维护者手动贴入（`npm run build` 只写 `dist/`，不碰 `release/`） |
+| `release/` | **占位**：只剩 `.gitkeep`；产物在 `dist/`（gitignore），对外分发用 `dist.rar` |
 
 > 通用流程见 `D:\ai-worker-docs\git工作流.md`。**没有明确集成分支前，不要自行假设 MR 目标。**
 
@@ -316,7 +318,7 @@ src/views/admin/page/<模块>/
 
 **改前三件事**
 
-1. `git status --porcelain` —— 确认工作区状态（`dist/` 被忽略；`release/` 是手动维护的入库目录，改源码后它不会自动更新，需要自己贴入新产物）
+1. `git status --porcelain` —— 确认工作区状态（`dist/` 被忽略；改完源码要重新 `npm run build` 并把 `dist/` 重新打包成分发的 `dist.rar`）
 2. `git log --oneline -5` —— 看最近在改什么
 3. `npm run lint` —— 拿基线
 
