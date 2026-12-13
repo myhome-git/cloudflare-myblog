@@ -2,14 +2,19 @@
     <div class="system-config">
         <!--
             分段控件而不是下划线标签：下划线标签会带一条贯穿整屏的分割线，
-            右边大片空白看着像「线没画完」；分段控件只在自身宽度内成条，
+            右边大片空白看着像「线没画完」；分段控件靠自身的轨道把这一区框住，
             与顶部那排浏览器式页签形态完全不同，层级一眼可分。
+
+            block：轨道铺满整行，四个选项各占等分（antd 的 .ant-segmented-block
+            会把它改成 flex 并给每项 flex:1）。不加就只在内容宽度内成条，
+            右侧会留下一截空白。
         -->
         <a-segmented
             v-model:value="activeKey"
             :options="segments"
             class="config-tabs"
             size="small"
+            block
             @change="onTabChange"
         >
             <template #label="{ value }">
@@ -140,13 +145,13 @@ watch(
 }
 
 /*
-   轨道：只在自身内容宽度内成条，不铺满整行
+   轨道：铺满整行（配合模板上的 block）
    选择器都带 .system-config 前缀，权重高过 antd 自带的 .ant-segmented 规则，
    否则被运行时注入的样式按加载顺序压过去（这类覆盖不能靠顺序）
 */
 .system-config .config-tabs {
     flex: 0 0 auto;
-    align-self: flex-start;
+    align-self: stretch;
     margin-bottom: 12px;
     padding: 3px;
     border-radius: 8px;
