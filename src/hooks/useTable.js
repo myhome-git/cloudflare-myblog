@@ -48,6 +48,12 @@ export default function useTable(option) {
         return table?.reload?.() ?? Promise.resolve([])
     }
 
+    // 回到第一页（搜索条件变化后配合 reload 使用）
+    const resetPage = function() {
+        const table = getTable()
+        return table?.resetPage?.()
+    }
+
     // 设置复选框选中数据
     const setCheckboxData = function(data, key) {
         const table = getTable()
@@ -66,6 +72,7 @@ export default function useTable(option) {
     return {
         getTable,
         reload,
+        resetPage,
         checkboxData,
         checkRadioData,
         tableData,

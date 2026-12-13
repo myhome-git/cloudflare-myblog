@@ -139,6 +139,10 @@ onUnmounted(() => {
 
 defineExpose({
     reload: handleReload,
+    /** 回到第一页：搜索条件变化后必须从页码 1 重新取，否则会停在一个空页上 */
+    resetPage: () => {
+        pager.pageIndex = 1
+    },
     ref: xGrid,
     processData,
     data

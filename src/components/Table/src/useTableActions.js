@@ -105,6 +105,74 @@ export default function useTableActions({ size, xGrid, getGridOption, getReload 
         })
     }
 
+    /**
+     * 工具栏内的搜索框（可选）
+     *
+     * 由表格配置里的 `search` 开启：
+     *   search: { model, prop = 'searchText', placeholder, onSearch, onReset }
+     * 这样搜索不再单独占表格上方一整行，而是并进「刷新 / 上传文件」这一条工具栏。
+     *
+     * 输入框是受控的：读的是 model[prop]（通常是页面的 pageData），
+     * 而 toolbar 的插槽函数是在 vxe-grid 的 render effect 里执行的，
+     * 因此改 model 会触发工具栏重渲染，点「重置」清空输入框也走这条链路。
+     *
+     * @returns {object|null} 未配置 search 时返回 null
+     */
+    function createSearchBar() {
+        const search = getGridOption().search
+        if (!search) {
+            return null
+        }
+
+        const { model, prop = 'searchText', placeholder = '搜索', onSearch, onReset } = search
+
+        // c-button 的 onClick 必须返回 Promise，且要带上 _isShowMessage:false，
+        // 否则每次点「查询」都会弹一个「操作成功」
+        const searchAction = () => {
+            return Promise.resolve(onSearch ? onSearch() : undefined).then(() => ({ _isShowMessage: false }))
+        }
+
+        const resetAction = () => {
+            if (model) {
+                model[prop] = null
+            }
+            return Promise.resolve(onReset ? onReset() : undefined).then(() => ({ _isShowMessage: false }))
+        }
+
+        return h(
+            resolveComponent('a-space'),
+            { size, style: 'padding-right: 8px;' },
+            {
+                default: () => [
+                    h(resolveComponent('a-input'), {
+                        value: model ? (model[prop] ?? '') : '',
+                        placeholder,
+                        allowClear: true,
+                        style: 'width: 220px;',
+                        'onUpdate:value': (value) => {
+                            if (model) {
+                                model[prop] = value
+                            }
+                        },
+                        onPressEnter: searchAction
+                    }),
+                    h(resolveComponent('c-button'), {
+                        size,
+                        code: 'search',
+                        title: '查询',
+                        onClick: searchAction
+                    }, () => []),
+                    h(resolveComponent('c-button'), {
+                        size,
+                        code: 'reset',
+                        title: '重置',
+                        onClick: resetAction
+                    }, () => [])
+                ]
+            }
+        )
+    }
+
     // toolbarConfig 包含渲染函数，不能放在 reactive 中
     const toolbarConfig = {
         custom: true,
@@ -126,13 +194,26 @@ export default function useTableActions({ size, xGrid, getGridOption, getReload 
 
                 const leftBtns = createActionButtons(item => item.position === 'left')
 
-                return h(
+                const leftGroup = h(
                     resolveComponent('a-space'),
                     { size, style: 'padding:0px 8px;' },
                     {
                         default: () => [refreshBtn, ...leftBtns]
                     }
                 )
+
+                const searchBar = createSearchBar()
+                if (!searchBar) {
+                    return leftGroup
+                }
+
+                // 按钮区（.vxe-buttons--wrapper）本身就是 flex-grow:1，
+                // 这里用弹性占位把搜索框推到这一区的右端，紧邻右侧的动作按钮
+                return h('div', { style: 'display: flex; align-items: center; width: 100%;' }, [
+                    leftGroup,
+                    h('div', { style: 'flex: 1;' }),
+                    searchBar
+                ])
             },
             tools() {
                 const rightBtns = createActionButtons(item => item.position === 'right' || !item.position)

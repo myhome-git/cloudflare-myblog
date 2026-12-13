@@ -1,5 +1,4 @@
 import useTable from './table'
-import useForm from './form'
 import { reactive } from 'vue'
 
 export default function({ gridRef }) {
@@ -14,12 +13,16 @@ export default function({ gridRef }) {
     }
 
     const pageData = reactive({})
-    const formConfig = useForm()
     const defaultTable = useTable({ permission, pageData, gridRef })
 
+    /**
+     * 查询区不再单独占一行
+     *
+     * 搜索框并进了表格工具栏（见 table.js 的 search 配置），
+     * 这里把 c-grid 自带的「搜索文件 + 查询 / 重置」整行关掉。
+     */
     const pageOption = {
-        query: true,
-        formConfig,
+        query: false,
         createLoad: true,
         actions: [],
         tableConfig: [defaultTable]
