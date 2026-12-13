@@ -43,15 +43,16 @@ import SystemInfoPage from '../systemInfo/index.vue'
 /**
  * 子页清单
  *
- * 顺序与原来左侧子菜单一致。这些页面本身仍是独立文件、独立请求，
- * 这里只负责把它们挂进同一个标签栏，不做任何逻辑改写。
+ * 系统信息放在第一位：空间够不够是进来第一眼要看的，其余四项是维护时才动。
+ * 这些页面本身仍是独立文件、独立请求，这里只负责把它们挂进同一个标签栏，
+ * 不做任何逻辑改写。
  */
 const TABS = [
+    { key: 'info', label: '系统信息', icon: InfoCircleOutlined, component: SystemInfoPage },
     { key: 'basic', label: '基础配置', icon: ControlOutlined, component: BasicPage },
     { key: 'files', label: '文件管理', icon: CloudUploadOutlined, component: FilesPage },
     { key: 'user', label: '账户管理', icon: UserOutlined, component: UserPage },
-    { key: 'database', label: '数据管理', icon: DatabaseOutlined, component: DatabasePage },
-    { key: 'info', label: '系统信息', icon: InfoCircleOutlined, component: SystemInfoPage }
+    { key: 'database', label: '数据管理', icon: DatabaseOutlined, component: DatabasePage }
 ]
 
 const route = useRoute()
