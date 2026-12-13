@@ -254,7 +254,6 @@ export default function({ permission, pageData, gridRef }) {
         search: {
             model: pageData,
             prop: 'searchText',
-            placeholder: '按展示名或原始文件名查询',
             onSearch() {
                 resetPage()
                 return reload()
