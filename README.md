@@ -10,8 +10,9 @@ https://blog.myhome1985.dpdns.org
 
 ### 重要说明
 - **必须先部署 api**，链接地址：https://github.com/myhome-git/cloudflare-myblog-api
-- 如果想快速部署的话，直接下载release内的压缩包，上传到cloudflare的pages就行（推荐），具体：首页->计算(workers)->workers和pages->创建->pages->使用直接上传->开始使用->创建项目（名称为pages-myblog）->部署站点
-- 上传release后绑定自己的域名，用自己的域名访问，例如：blog.xxx.com，具体：首页->计算(workers)->workers和pages->pages-myblog->自定义域->设置自定义域
+- 如果想快速部署的话，直接用构建好的产物（部署包里的 `前端/dist.rar`，解压即 `dist/`），上传到cloudflare的pages就行（推荐），具体：首页->计算(workers)->workers和pages->创建->pages->使用直接上传->开始使用->创建项目（名称为pages-myblog）->部署站点
+- 也可以自己构建：`npm install` → `npm run build`，产物在 `dist/`（**产物不进仓库**：`/dist` 已被忽略，`release/` 只留 `.gitkeep` 占位）
+- 上传产物后绑定自己的域名，用自己的域名访问，例如：blog.xxx.com，具体：首页->计算(workers)->workers和pages->pages-myblog->自定义域->设置自定义域
 - 进入自己的域名菜单，找到workers路由，添加一条规则，例如：blog.xxx.com/api/*，选择自己的worker-myblog，这里应该首先部署api，链接地址：https://github.com/myhome-git/cloudflare-myblog-api
 - **注意**：页面与接口必须在同一个自定义域名下，`/api/*` 路由是登录和数据的必要条件；`*.pages.dev` 平台子域无法配置路由
 
@@ -44,6 +45,9 @@ MIT License - 免责声明
   - Category management (分类管理)
   - Notepad/Notes management (日常记事管理)
   - Friendly links management (友情链接管理)
+  - File management (文件管理：小文件中转、大文件分片直传)
+  - Database backup management (数据库备份管理)
+  - System info / space reconciliation (系统信息：记录值与 R2 真实占用对账)
   - Password change (修改登录密码)
   
 - **Frontend**: 前台展示
