@@ -1,26 +1,28 @@
 <template>
     <div class="blog-list">
         <!-- 分类筛选 -->
-        <div class="filter-bar">
-            <button
-                class="filter-chip"
-                :class="{ 'is-active': !currentClassId }"
-                type="button"
-                @click="selectClass('')"
-            >
-                全部
-            </button>
-            <button
-                v-for="item in classes"
-                :key="item.id"
-                class="filter-chip"
-                :class="{ 'is-active': String(item.id) === currentClassId }"
-                type="button"
-                @click="selectClass(String(item.id))"
-            >
-                {{ item.name }}
-            </button>
-        </div>
+        <c-card-shell class="filter-shell" padding="none">
+            <div class="filter-bar">
+                <button
+                    class="filter-chip"
+                    :class="{ 'is-active': !currentClassId }"
+                    type="button"
+                    @click="selectClass('')"
+                >
+                    全部
+                </button>
+                <button
+                    v-for="item in classes"
+                    :key="item.id"
+                    class="filter-chip"
+                    :class="{ 'is-active': String(item.id) === currentClassId }"
+                    type="button"
+                    @click="selectClass(String(item.id))"
+                >
+                    {{ item.name }}
+                </button>
+            </div>
+        </c-card-shell>
 
         <!-- 搜索结果提示 -->
         <el-alert
@@ -222,10 +224,15 @@ onMounted(() => {
     gap: 12px;
 }
 
+.filter-shell {
+    flex: none;
+}
+
 .filter-bar {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
+    padding: 10px 14px;
 }
 
 .filter-chip {
