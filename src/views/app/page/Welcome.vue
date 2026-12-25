@@ -36,15 +36,17 @@
 
         <!-- 最新文章 -->
         <section class="section">
-            <div class="section-head">
-                <h2 class="section-title">
-                    <el-icon><Document /></el-icon>
-                    最新文章
-                </h2>
-                <RouterLink to="/app/blogs" class="section-more">
-                    查看更多 →
-                </RouterLink>
-            </div>
+            <c-card-shell class="section-head-shell" padding="none">
+                <div class="section-head">
+                    <h2 class="section-title">
+                        <el-icon><Document /></el-icon>
+                        最新文章
+                    </h2>
+                    <RouterLink to="/app/blogs" class="section-more">
+                        查看更多 →
+                    </RouterLink>
+                </div>
+            </c-card-shell>
 
             <div v-loading="loading" class="article-grid">
                 <article v-for="item in articles" :key="item.id" class="article-card">
@@ -224,11 +226,16 @@ onMounted(() => {
     color: var(--app-text-dim);
 }
 
+.section-head-shell {
+    flex: none;
+    margin-bottom: 12px;
+}
+
 .section-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 12px;
+    padding: 12px 16px;
 }
 
 .section-title {
