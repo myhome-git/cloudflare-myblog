@@ -1,0 +1,106 @@
+/* ==================================================================
+   Element Plus 主题桥接
+   ==================================================================
+   目的：把 Element Plus 的 CSS 变量对齐到本项目既有的 --app-* 语义变量，
+        避免「组件库默认色 + 业务配色」两套配色并存。
+
+   分层：
+     layout-theme.css  —— 定义 --app-*（Layout 挂载时注入 <style>，全局生效）
+     element-theme.css —— 本文件，定义 --el-*（main.ts 全局引入）
+
+   --el-color-primary* 沿用 Element Plus 自带色板（#409eff），
+   品牌青绿仍由 --app-* 表达，供 sider / 标签页 / 底栏这些自定义样式使用。
+
+   为什么其余 --el-* 挂在 body.light / body.dark 上：
+     Element 自带暗色变量挂在 html.dark（特异性 0,1,0），
+     body.dark 是 (0,1,0)+元素 = (0,1,1)，可稳定覆盖，不依赖样式加载顺序。
+   ================================================================== */
+
+body.light,
+body.dark {
+  --el-font-family: "Microsoft YaHei", "Helvetica Neue", "Hiragino Sans GB", "黑体", Arial, sans-serif;
+  --el-border-radius-base: 4px;
+  --el-border-radius-small: 3px;
+
+  /* 文字 */
+  --el-text-color-primary: var(--app-text, #0f172a);
+  --el-text-color-regular: var(--app-text, #0f172a);
+  --el-text-color-secondary: var(--app-text-dim, #6b7280);
+  --el-text-color-placeholder: var(--app-text-placeholder, #9ca3af);
+  --el-text-color-disabled: var(--app-text-dim, #9ca3af);
+
+  /* 边框 */
+  --el-border-color: var(--app-border, #e5e7eb);
+  --el-border-color-light: var(--app-border, #e5e7eb);
+  --el-border-color-lighter: var(--app-border, #e5e7eb);
+  --el-border-color-extra-light: var(--app-border, #e5e7eb);
+  --el-border-color-dark: var(--app-table-border, #334155);
+  --el-border-color-darker: var(--app-table-border, #334155);
+
+  /* 容器与填充 */
+  --el-bg-color: var(--app-surface, #ffffff);
+  --el-bg-color-page: var(--app-bg, #ffffff);
+  --el-bg-color-overlay: var(--app-surface, #ffffff);
+  --el-fill-color-blank: var(--app-surface, #ffffff);
+  --el-fill-color: var(--app-hover, #f3f4f6);
+  --el-fill-color-light: var(--app-hover, #f3f4f6);
+  --el-fill-color-lighter: var(--app-hover, #f3f4f6);
+
+  /* 遮罩与危险色 */
+  --el-overlay-color-lighter: rgba(0, 0, 0, 0.45);
+  --el-mask-color: rgba(0, 0, 0, 0.45);
+  --el-color-danger: var(--app-danger, #e5484d);
+  --el-color-error: var(--app-danger, #e5484d);
+
+  /* 菜单（侧边栏） */
+  --el-menu-bg-color: transparent;
+  --el-menu-text-color: var(--app-text-dim, #6b7280);
+  --el-menu-active-color: var(--app-selected-text, rgb(24, 144, 255));
+  --el-menu-hover-bg-color: var(--app-hover-tint, #ccfbf1);
+  --el-menu-item-height: 44px;
+  --el-menu-sub-item-height: 40px;
+  --el-menu-horizontal-height: 60px;
+
+  /* 弹窗 */
+  --el-dialog-bg-color: var(--app-surface, #ffffff);
+  --el-dialog-border-radius: 8px;
+  --el-dialog-padding-primary: 20px;
+  --el-box-shadow-light: 0 4px 20px var(--app-shadow, rgba(0, 0, 0, 0.08));
+}
+
+/* 深色：只调整遮罩，主色仍走 Element 自带值 */
+body.dark {
+  --el-overlay-color-lighter: rgba(2, 6, 23, 0.65);
+  --el-mask-color: rgba(2, 6, 23, 0.65);
+}
+
+/* ==================================================================
+   卡片圆角：Element 默认把 --el-card-border-radius: 4px 定义在 .el-card
+   自身，挂在 body 上的变量无法覆盖，需同级选择器覆盖；统一走 --app-radius。
+   ================================================================== */
+.el-card {
+  --el-card-border-radius: var(--app-radius);
+}
+
+/* ==================================================================
+   朴素按钮（plain）：去掉 Element 自带的淡色底
+   ==================================================================
+   本项目按钮默认就是 plain（components/Button 的 ghost 默认 true），
+   这里统一压成透明：只保留主色描边 + 主色文字，悬停才填充主色。
+   ================================================================== */
+.el-button.is-plain {
+  --el-button-bg-color: transparent;
+}
+
+.el-button.is-plain.is-disabled,
+.el-button.is-plain.is-disabled:hover,
+.el-button.is-plain.is-disabled:focus,
+.el-button.is-plain.is-disabled:active {
+  background-color: transparent;
+}
+
+/* 按钮组：朴素按钮背景透明，Element 默认的分隔线颜色是半透明白（#ffffff80），
+   在透明底上会看不见；改为跟随按钮自身描边色，使按钮之间显示竖线分隔。 */
+.el-button-group .el-button.is-plain {
+  --el-button-divide-border-color: var(--el-button-border-color);
+}

@@ -1,30 +1,35 @@
 <template>
-    <a-result status="404" title="404" sub-title="Sorry, the page you visited does not exist.">
-        <template #extra>
-            <a-button type="primary" @click="goBack">
-                关闭当前
-            </a-button>
-        </template>
-    </a-result>
+    <div class="not-found-page">
+        <el-result
+            icon="warning"
+            title="404"
+            sub-title="抱歉，您访问的页面不存在"
+        >
+            <template #extra>
+                <el-button type="primary" @click="goHome">
+                    返回首页
+                </el-button>
+            </template>
+        </el-result>
+    </div>
 </template>
 
-<script setup lang="ts">
-import { useRouter, useRoute } from 'vue-router'
-import { useTagsViewStore } from '@/stores/tagsView'
+<script lang="ts" setup>
+import { useRouter } from 'vue-router'
 
 const router = useRouter()
-const route = useRoute()
-const tagsViewStore = useTagsViewStore()
 
-function goBack() {
-    // 通过 closeTags 关闭当前 404 标签页，由 closeTags 返回回退目标
-    const target = tagsViewStore.closeTags([
-        { path: route.path, meta: route.meta as Record<string, any> }
-    ])
-    if (target) {
-        router.push(target)
-    }
+function goHome() {
+    router.replace('/admin/welcome')
 }
 </script>
 
-<style scoped></style>
+<style scoped>
+.not-found-page {
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--app-bg, #f5f5f5);
+}
+</style>

@@ -1,65 +1,93 @@
 <template>
-    <div class="markdown-container" :style="{ height: props.height ? props.height.toString() : '100%' }" @keydown="onKeydown">
-        <MdEditor
-            v-if="props.type !== 'view'"
-            v-model="markdownValue"
-            :editor-id="uuid"
-            :theme="theme"
-            :preview-theme="previewTheme"
-            :language="language"
-            :style="{ height: '100%' }"
-            :on-change="onChange"
-            :on-upload-img="onUploadImg"
+    <div
+        ref="containerRef"
+        class="markdown-container"
+        :class="{ 'is-focus': focusMode, 'is-catalog-open': catalogOpen, 'is-view': isView }"
+        :style="{ height: props.height ? props.height.toString() : '100%' }"
+        @keydown="onKeydown"
+        @click.capture="onContainerClickCapture"
+    >
+        <MarkdownToolbar
+            v-model:view-mode="viewMode"
+            :show-mode-switch="!isView"
+            :catalog-open="catalogOpen"
+            :focus-mode="focusMode"
+            @toggle-catalog="toggleCatalog"
+            @toggle-focus="toggleFocus"
+            @copy="copyContent"
+            @export="onExport"
         />
-        <template v-else>
-            <div class="markdown-preview-layout">
-                <div class="markdown-preview-content">
+
+        <div class="markdown-body">
+            <MarkdownCatalog
+                v-if="catalogOpen"
+                :class="{ 'is-plain-numbering': isView }"
+                :editor-id="uuid"
+                :theme="editorTheme"
+                :sync-with="catalogSyncWith"
+                :scroll-element="catalogScrollProps.scrollElement"
+                :scroll-element-offset-top="catalogScrollProps.scrollElementOffsetTop"
+                :storage-key="isView ? 'markdown-catalog-width-view' : 'markdown-catalog-width'"
+                :default-width="isView ? 200 : 220"
+                @click="onCatalogClick"
+            />
+
+            <CardShell
+                class="markdown-main"
+                :enabled="isView"
+                padding="none"
+                :scrollable="!isView"
+            >
+                <div :id="`${uuid}-main`" class="markdown-main-scroll">
+                    <MdEditor
+                        v-if="!isView"
+                        ref="editorRef"
+                        v-model="markdownValue"
+                        :editor-id="uuid"
+                        :theme="editorTheme"
+                        :preview-theme="previewTheme"
+                        :code-theme="codeTheme"
+                        :language="language"
+                        :style="{ height: '100%' }"
+                        :update-setting="onEditorSettingChange"
+                        :on-change="onChange"
+                        :on-upload-img="onUploadImg"
+                    />
                     <MdPreview
+                        v-else
                         :model-value="markdownValue"
                         :editor-id="uuid"
-                        :theme="theme"
+                        :theme="editorTheme"
                         :preview-theme="previewTheme"
+                        :code-theme="codeTheme"
                         :language="language"
                         :on-change="onChange"
                     />
                 </div>
-                <template v-if="props.catalog">
-                    <div class="markdown-preview-catalog" :style="{ top: props.catalogTop }">
-                        <MdCatalog
-                            :editor-id="uuid"
-                            :theme="theme"
-                            :catalog-max-depth="props.catalogMaxDepth"
-                            :scroll-element="props.scrollElement"
-                            :scroll-element-offset-top="props.scrollElementOffsetTop"
-                        />
-                    </div>
-                </template>
-            </div>
-        </template>
-        <!--
-            图片上传遮罩：粘贴/选择图片后覆盖整个编辑器
-            ① 阻止上传期间继续点击、拖拽、输入（避免重复粘贴或改乱正文位置）
-            ② 把「正在上传」这一状态显式展示出来（原来只有上传结束才可能冒一条提示）
-        -->
-        <div v-if="uploading" class="image-upload-mask">
-            <div class="image-upload-mask__panel">
-                <span class="image-upload-mask__spinner"></span>
-                <div class="image-upload-mask__title">图片上传中…</div>
-                <div class="image-upload-mask__progress">
-                    {{ uploadTotal > 1 ? `第 ${uploadCurrent}/${uploadTotal} 张 · ` : '' }}{{ uploadProgress }}%
-                </div>
-            </div>
+            </CardShell>
+        </div>
+
+        <div class="markdown-status-bar">
+            <span>{{ stats.chars }} 字符</span>
+            <span>{{ stats.words }} 词</span>
+            <span>{{ stats.lines }} 行</span>
+            <span>约 {{ stats.minutes }} 分钟读完</span>
         </div>
     </div>
 </template>
 
 <script lang="ts" setup>
-import { ref, watch } from 'vue'
-import { message } from 'ant-design-vue'
-import { MdEditor, MdPreview, MdCatalog } from 'md-editor-v3'
+import { ref, computed, watch, onMounted, nextTick } from 'vue'
+import { MdEditor, MdPreview } from 'md-editor-v3'
+import type { ExposeParam } from 'md-editor-v3'
 // @ts-ignore
 import 'md-editor-v3/lib/style.css'
-import { createUUID } from "@/utils/utils";
+import { ElMessage } from 'element-plus'
+import MarkdownToolbar from './Toolbar.vue'
+import MarkdownCatalog from './Catalog.vue'
+import CardShell from '@/components/CardShell/src/index.vue'
+import { createUUID } from '@/utils/utils'
+import useTheme from '@/hooks/useTheme'
 import { uploadFile } from '@/hooks/useUploadFile'
 
 const emit = defineEmits<{
@@ -90,233 +118,409 @@ const props = defineProps({
     scrollElementOffsetTop: {
         type: Number,
         default: 0
-    },
-    // 目录最大层级：参考工程默认 5；前台文章页为保持旧观感传 3
-    catalogMaxDepth: {
-        type: Number,
-        default: 5
-    },
-    // 目录吸顶位置：默认贴顶；前台文章页传 60px 让出站点头部
-    catalogTop: {
-        type: String,
-        default: '0px'
     }
 })
-const markdownValue = ref(props.value);
+
+const isView = computed(() => props.type === 'view')
+
+const markdownValue = ref(props.value)
 watch(() => props.value, (newValue) => {
-    markdownValue.value = newValue;
+    markdownValue.value = newValue
 })
 
-// 图片上传状态：遮罩开关与进度（uploadProgress 为 0~100 的整体百分比）
-const uploading = ref(false)
-const uploadProgress = ref(0)
-const uploadTotal = ref(0)
-const uploadCurrent = ref(0)
+const uuid = `markdown-${createUUID()}`
+const containerRef = ref<HTMLElement | null>(null)
+const editorRef = ref<ExposeParam | null>(null)
 
-const uuid = `markdown-${createUUID()}`;
-const theme = ref('light' as const);
-const previewTheme = ref('github' as const);
-const language = ref('zh-CN');
+// 跟随站点明暗主题：原来写死 light，深色主题下编辑器整片发白
+const { isDark } = useTheme()
+const editorTheme = computed(() => (isDark.value ? 'dark' : 'light'))
+const previewTheme = ref('github' as const)
+const codeTheme = ref('atom' as const)
+const language = ref('zh-CN')
+
+/** 专注模式：编辑器铺满视口，只留当前内容 */
+const focusMode = ref(false)
+const toggleFocus = () => {
+    focusMode.value = !focusMode.value
+}
+
+/** 文档规模统计：中文按字、英文按词，阅读速度取折中值 350 */
+const stats = computed(() => {
+    const text = markdownValue.value || ''
+    const chars = text.length
+    const cjk = (text.match(/[\u4e00-\u9fa5\u3040-\u30ff]/g) || []).length
+    const latin = (text.match(/[A-Za-z0-9]+(?:['-][A-Za-z0-9]+)*/g) || []).length
+    const words = cjk + latin
+    const lines = text ? text.split(/\r\n|\r|\n/).length : 0
+    const minutes = words === 0 ? 0 : Math.max(1, Math.ceil(words / 350))
+    return { chars, words, lines, minutes }
+})
+
+/* ---------------- 目录列 ---------------- */
+// 目录列默认收起（编辑态与查看态一致），需要时点工具栏「目录」按钮展开
+const catalogOpen = ref(false)
+
+/** 目录同步来源：编辑态跟随源码滚动，其余跟随预览滚动 */
+const catalogSyncWith = computed(() => (!isView.value && viewMode.value === 'edit' ? 'editor' : 'preview'))
+
+/**
+ * 目录点击：编辑态没有预览，直接滚动左侧源码到对应行；
+ * 分栏/仅预览/查看态保持 md-editor 默认的预览滚动
+ */
+function onCatalogClick(event: MouseEvent, tocItem: { line?: number }) {
+    if (isView.value || viewMode.value !== 'edit') {
+        return
+    }
+    const view = editorRef.value?.getEditorView()
+    if (!view || tocItem.line === undefined) {
+        return
+    }
+    event.preventDefault()
+    const lineInfo = view.state.doc.line(tocItem.line + 1)
+    const top = view.lineBlockAt(lineInfo.from)?.top ?? 0
+    view.scrollDOM.scrollTo({ top, behavior: 'smooth' })
+}
+
+/** 编辑态的滚动容器（CodeMirror 的 .cm-scroller），目录列的滚动跟随也监听它 */
+const editScroller = ref<HTMLElement | null>(null)
+
+function syncEditScroller() {
+    editScroller.value = containerRef.value?.querySelector<HTMLElement>('.cm-scroller') || null
+}
+
+const catalogScrollProps = computed(() => {
+    if (isView.value) {
+        // 阅读模式滚动条在 markdown 内部，目录跟随内部容器
+        return {
+            scrollElement: `#${uuid}-main`,
+            scrollElementOffsetTop: 20
+        }
+    }
+    // 编辑态交给 CodeMirror 的滚动容器，与阅读模式同一套跟随逻辑
+    return editScroller.value ? { scrollElement: editScroller.value } : {}
+})
+
+const toggleCatalog = () => {
+    catalogOpen.value = !catalogOpen.value
+}
+
+/** 视图模式：编辑 / 分栏 / 仅预览（查看态不适用） */
+const viewMode = ref<'edit' | 'split' | 'preview'>('edit')
+
+const applyViewMode = (mode: 'edit' | 'split' | 'preview') => {
+    const editor = editorRef.value
+    if (!editor) {
+        return
+    }
+    if (mode === 'edit') {
+        editor.togglePreviewOnly(false)
+        editor.togglePreview(false)
+    } else if (mode === 'split') {
+        editor.togglePreviewOnly(false)
+        editor.togglePreview(true)
+    } else {
+        editor.togglePreviewOnly(true)
+    }
+}
+
+watch(viewMode, (mode) => {
+    if (!isView.value) {
+        applyViewMode(mode)
+    }
+})
+
+// 视图模式切换后 CodeMirror 的滚动节点可能变化，重新绑定目录跟随
+watch([viewMode, isView], () => {
+    nextTick(syncEditScroller)
+})
+
+/** 编辑器自身设置变化（含恢复上次状态）时同步视图模式按钮 */
+function onEditorSettingChange(setting: { preview?: boolean; previewOnly?: boolean }) {
+    if (isView.value || !setting) {
+        return
+    }
+    if (setting.previewOnly) {
+        viewMode.value = 'preview'
+    } else if (setting.preview) {
+        viewMode.value = 'split'
+    } else {
+        viewMode.value = 'edit'
+    }
+}
+
+/** 复制 Markdown 原文到剪贴板 */
+const copyContent = async () => {
+    try {
+        await navigator.clipboard.writeText(markdownValue.value || '')
+        ElMessage.success('已复制 Markdown 内容')
+    } catch {
+        ElMessage.error('复制失败，请手动选择内容复制')
+    }
+}
+
+const downloadFile = (filename: string, content: string, type: string) => {
+    const blob = new Blob([content], { type })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = filename
+    link.click()
+    URL.revokeObjectURL(url)
+}
+
+/** 导出：Markdown 原文 / 预览 HTML */
+const onExport = (command: string) => {
+    const name = `markdown-${Date.now()}`
+    if (command === 'md') {
+        downloadFile(`${name}.md`, markdownValue.value || '', 'text/markdown;charset=utf-8')
+        return
+    }
+    const previewEl = document.getElementById(`${uuid}-preview-wrapper`)
+    if (!previewEl) {
+        ElMessage.warning('请先切换到分栏或仅预览模式，再导出 HTML')
+        return
+    }
+    const html = `<!DOCTYPE html>\n<html lang="zh-CN">\n<head>\n<meta charset="utf-8">\n<title>${name}</title>\n</head>\n<body>\n${previewEl.innerHTML}\n</body>\n</html>`
+    downloadFile(`${name}.html`, html, 'text/html;charset=utf-8')
+}
+
+/** 编辑器自带工具栏中与视图模式相关的按钮标题（中文由 md-editor-v3 固定输出） */
+const MODE_TITLES = new Set(['预览', '仅预览'])
+
+/** 根据编辑器工具栏按钮的激活状态回填视图模式，保持上方工具栏选中态一致 */
+function syncViewModeFromToolbar() {
+    const host = containerRef.value
+    if (!host) {
+        return
+    }
+    const isActive = (title: string) => !!host
+        .querySelector(`.md-editor-toolbar-item[title="${title}"]`)
+        ?.classList.contains('md-editor-toolbar-active')
+    if (isActive('仅预览')) {
+        viewMode.value = 'preview'
+    } else if (isActive('预览')) {
+        viewMode.value = 'split'
+    } else {
+        viewMode.value = 'edit'
+    }
+}
+
+/** 拦截编辑器工具栏上的「目录」按钮，改为开合我们自己的独立目录列 */
+function onContainerClickCapture(event: MouseEvent) {
+    const target = event.target as HTMLElement | null
+    const button = target?.closest<HTMLElement>('.md-editor-toolbar-item')
+    if (!button) {
+        return
+    }
+    const title = button.getAttribute('title') || button.getAttribute('aria-label') || ''
+    if (title === '目录') {
+        event.preventDefault()
+        event.stopPropagation()
+        toggleCatalog()
+        return
+    }
+    if (MODE_TITLES.has(title)) {
+        window.setTimeout(syncViewModeFromToolbar, 0)
+    }
+}
 
 const onChange = (value: string) => {
-    markdownValue.value = value;
+    markdownValue.value = value
     emit('update:value', value)
 }
 
 /**
- * 编辑器内插图：把图片上传到「文件管理」模块，回填公开地址
+ * 编辑器插图上传
  *
- * 交互约定：
- *   - 上传期间盖一层遮罩，挡住点击/输入，并展示整体进度
- *   - 结束只给「成功 / 失败」轻提示，不弹二次确认
- *   - 剪贴板里不是图片（files 为空）时静默放弃，由编辑器按普通文字处理
- *
- * 未配置 FILE_BASE_URL 时接口只返回相对路径，插进正文也打不开，
- * 因此这里只接受完整地址，并把「拿不到可访问地址」当作失败提示出来。
- *
- * @param {File[]} files 用户粘贴或选择的图片
- * @param {Function} callback md-editor-v3 回调，传入插入用的地址数组
+ * 走 useUploadFile（优先分片直传 R2，未配置直传凭据时自动退回 Worker 中转），
+ * 上传完成后把公开地址回填到 Markdown 里。
  */
 async function onUploadImg(files: File[], callback: (urls: string[]) => void) {
-    const list = Array.isArray(files) ? files : []
-
-    // 非图片文件被 md-editor-v3 过滤成空数组：静默丢弃，不打扰用户
-    if (list.length < 1) {
-        callback([])
-        return
-    }
-
-    // 遮罩挡得住鼠标，但键盘仍可能触发粘贴：挡掉并发批次，避免遮罩状态错乱
-    if (uploading.value) {
-        message.warning('上一批图片还在上传，请稍候再粘贴')
-        callback([])
-        return
-    }
-
-    uploading.value = true
-    uploadTotal.value = list.length
-    uploadCurrent.value = 0
-    uploadProgress.value = 0
-
     const urls: string[] = []
-    const errors: string[] = []
-
-    try {
-        for (let index = 0; index < list.length; index++) {
-            const file = list[index]
-            uploadCurrent.value = index + 1
-            try {
-                const saved = await uploadFile(file, {
-                    onProgress: (progress: { percent: number }) => {
-                        const percent = Number(progress?.percent) || 0
-                        uploadProgress.value = Math.round(((index + percent / 100) / list.length) * 100)
-                    }
-                })
-                const url = saved?.apiURL || ''
-                if (/^https?:\/\//i.test(url)) {
-                    urls.push(url)
-                } else {
-                    errors.push(`「${file.name || '图片'}」未配置 FILE_BASE_URL，拿不到可访问地址`)
-                }
-            } catch (error: any) {
-                errors.push(`「${file.name || '图片'}」${error?.data?.message || error?.message || '上传失败'}`)
+    for (const file of files) {
+        try {
+            const saved = await uploadFile(file)
+            const raw = saved?.apiURL || saved?.url || ''
+            if (!raw) {
+                throw new Error('接口未返回文件地址')
             }
+            urls.push(/^https?:\/\//i.test(raw) ? raw : `${location.origin}${raw}`)
+        } catch (error: any) {
+            ElMessage.error(`「${file.name}」上传失败：${error?.data?.message || error?.message || '未知错误'}`)
         }
-    } finally {
-        uploadProgress.value = 100
-        uploading.value = false
-    }
-
-    if (urls.length > 0) {
-        message.success(`图片已上传并插入${urls.length > 1 ? `（${urls.length} 张）` : ''}`)
-    }
-    if (errors.length > 0) {
-        const first = errors[0]
-        message.error(errors.length > 1 ? `${first}（共 ${errors.length} 张上传失败）` : first)
     }
     callback(urls)
 }
 
-// 阻止 Esc 键冒泡，防止触发全局关闭事件
+// 阻止 Esc 键冒泡，防止触发全局关闭事件；专注模式下 Esc 先退出专注
 const onKeydown = (e: KeyboardEvent) => {
     if (e.key === 'Escape') {
-        e.stopPropagation();
+        if (focusMode.value) {
+            focusMode.value = false
+        }
+        e.stopPropagation()
     }
 }
 
 // 设置内容
 const setValue = (value: string) => {
-    markdownValue.value = value;
+    markdownValue.value = value
 }
 const getValue = (): string => {
-    return markdownValue.value || '';
+    return markdownValue.value || ''
 }
 const clearValue = () => {
-    markdownValue.value = '';
+    markdownValue.value = ''
 }
 const getHtml = () => {
-    return '';
+    return ''
 }
 const getPreviewer = () => {
-    return null;
+    return null
 }
 const exportToFile = () => {
     // md-editor-v3 无内置导出功能
 }
 
+onMounted(() => {
+    requestAnimationFrame(syncEditScroller)
+    if (isView.value) {
+        return
+    }
+    // 编辑器会从本地恢复上次的预览设置，挂载后按实际状态回填，避免按钮选中态与实际不符
+    nextTick(() => {
+        window.setTimeout(syncViewModeFromToolbar, 0)
+    })
+})
+
 // 暴露给父组件的方法
-defineExpose({ setValue, getValue, clearValue, getHtml, getPreviewer, exportToFile });
+defineExpose({ setValue, getValue, clearValue, getHtml, getPreviewer, exportToFile })
 </script>
+
 <style scoped>
-.md-editor{
-    background-color: transparent;
-}
-/* 代码块头部（语言标签 / 复制按钮）压在内容之上：
-   旧的前台 Markdown 组件里有这条修复，收进组件库后前后台一致生效 */
-:deep(.md-editor-preview) .md-editor-code .md-editor-code-head{
-    z-index: 1;
-}
 .markdown-container {
     position: relative;
-    height: 100%;
-}
-
-.markdown-preview-layout {
     display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-width: 0;
     height: 100%;
-    gap: 20px;
+    min-height: 0;
 }
 
-.markdown-preview-content {
+.markdown-body {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    gap: 12px;
+}
+
+.markdown-main {
     flex: 1;
     min-width: 0;
     min-height: 0;
-    position: relative;
 }
 
-.markdown-preview-catalog {
-    width: 200px;
-    flex-shrink: 0;
-    overflow-y: auto;
-    position: sticky;
-    top: 0px;
-    align-self: flex-start;
-    max-height: 100%;
-    /* 跟随主题：目录与正文的分隔线，原硬编码 #eee */
-    border-left: 1px solid var(--app-border, #eee);
-    padding-left: 16px;
-}
-
-/* ===== 图片上传遮罩 =====
-   覆盖整个编辑器（工具栏 / 输入区 / 预览区），上传期间屏蔽点击与拖拽；
-   中性半透明底 + 轻微模糊，明暗主题下都不突兀。
-   注意必须压在编辑器之上：z-index 与编辑器内部工具栏的层级分开 */
-.image-upload-mask {
-    position: absolute;
-    inset: 0;
-    z-index: 999;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: rgba(128, 128, 128, 0.18);
-    backdrop-filter: blur(1px);
-    cursor: wait;
-}
-
-.image-upload-mask__panel {
+.markdown-main-scroll {
+    flex: 1;
+    min-height: 0;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    padding: 18px 26px;
-    border-radius: 8px;
-    background: var(--app-surface, #fff);
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
-    color: var(--app-text, #666);
 }
 
-.image-upload-mask__spinner {
-    width: 24px;
-    height: 24px;
-    border: 3px solid rgba(128, 128, 128, 0.25);
-    border-top-color: var(--app-primary, #1677ff);
-    border-radius: 50%;
-    animation: image-upload-spin 0.8s linear infinite;
+.md-editor {
+    background-color: transparent;
 }
 
-.image-upload-mask__title {
-    font-size: 14px;
+/* 专注模式：铺满视口，盖住弹窗/页面其他内容 */
+.markdown-container.is-focus {
+    position: fixed;
+    inset: 0;
+    z-index: 3000;
+    height: 100vh !important;
+    padding: 12px;
+    box-sizing: border-box;
+    background-color: var(--app-surface, #fff);
+}
+
+.markdown-container.is-view .markdown-main-scroll {
+    padding: 0 16px;
+    /* 阅读模式：滚动条在正文卡片内部；定位供目录计算偏移 */
+    position: relative;
+    overflow-y: auto;
+    min-height: 0;
+}
+
+/* 隐藏编辑器内置目录面板，统一由独立目录列渲染 */
+.markdown-container :deep(.md-editor-catalog-editor),
+.markdown-container :deep(.md-editor-catalog-flat) {
+    display: none !important;
+}
+
+/* ---------------- 预览排版 ---------------- */
+.markdown-container :deep(.md-editor-preview) {
+    font-size: 15px;
+    line-height: 1.8;
+    color: var(--app-text, #333);
+}
+
+.markdown-container :deep(.md-editor-preview h1) {
+    font-size: 26px;
+}
+
+.markdown-container :deep(.md-editor-preview h2) {
+    font-size: 22px;
+}
+
+.markdown-container :deep(.md-editor-preview h3) {
+    font-size: 18px;
+}
+
+.markdown-container :deep(.md-editor-preview table) {
+    border-collapse: collapse;
+    width: 100%;
+}
+
+.markdown-container :deep(.md-editor-preview table th),
+.markdown-container :deep(.md-editor-preview table td) {
+    padding: 8px 12px;
+    border: 1px solid var(--app-border, #e5e7eb);
+}
+
+.markdown-container :deep(.md-editor-preview table th) {
+    background-color: var(--app-table-header-bg, #f6f7f9);
+    color: var(--app-table-header-text, #909399);
     font-weight: 600;
 }
 
-.image-upload-mask__progress {
-    font-size: 12px;
-    color: var(--app-text-secondary, #999);
+/* 代码块长行自动换行，避免横向滚动 */
+.markdown-container :deep(.md-editor-preview .md-editor-code pre),
+.markdown-container :deep(.md-editor-preview .md-editor-code pre code) {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    word-break: break-word;
 }
 
-@keyframes image-upload-spin {
-    to {
-        transform: rotate(360deg);
-    }
+/* 关闭输入 ``` 等触发的补全弹层，保持纯文本输入 */
+.markdown-container :deep(.cm-tooltip-autocomplete) {
+    display: none !important;
 }
+
+/* ---------------- 状态栏 ---------------- */
+.markdown-status-bar {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    box-sizing: border-box;
+    height: 30px;
+    padding: 0 12px;
+    font-size: 12px;
+    color: var(--app-text-dim, #6b7280);
+    font-variant-numeric: tabular-nums;
+}
+
+
 </style>

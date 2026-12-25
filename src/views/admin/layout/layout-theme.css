@@ -25,60 +25,97 @@
    "颜色 + 不透明度"的堆叠 —— 后者在切换明暗时要重算叠加结果，
    容易算错；语义变量直接给最终色值，改起来一目了然。
 
-   色板对齐 system-admin-child（Tailwind 体系）：
-     · 主色 teal 青绿  #14b8a6（浅色下用 #0d9488 保证对比度）
-     · 深色底 slate    #0f172a / #1e293b / #334155
-     · 中性灰 gray     #f3f4f6 / #e5e7eb / #6b7280 / #9ca3af
+   色板：浅色对齐 VS Code Light Modern，深色参考 GitHub Dark
+     · 浅色：浅灰内容区 + 白色面板
+        面板 #ffffff / 内容区 rgba(242, 243, 245, 0.85) / 边框 #e5e7eb
+        悬停 #f3f4f6 / 选中 #e4e6f1
+        文字 #3b3b3b / 次要 #717171
+        强调色 rgb(24, 144, 255)，危险色 #cd3131
+     · 深色：GitHub Dark
+        窗口底 #0d1117 / 面板 #161b22 / 表头 #21262d
+        悬停 #21262d / 选中 #30363d
+        文字 #c9d1d9 / 次要 #8b949e / 边框 #30363d
+        强调色 #58a6ff，危险色 #f85149
    ================================================================== */
 
-/* ---------- 浅色：纯白侧栏 + 浅灰内容区 ---------- */
-body.light {
-  --app-bg: #ffffff;            /* 页面底（浅色下与面板同色，纯白） */
-  --app-surface: #ffffff;       /* 卡片 / 面板 */
-  --app-sidebar: #ffffff;       /* 侧边栏（纯白） */
-  --app-header: #ffffff;        /* 顶栏 */
-  --app-hover: #f3f4f6;         /* 悬停底（gray-100，用于按钮/表格等中性场景） */
-  --app-hover-tint: #ccfbf1;    /* 菜单项悬停：淡青（teal-100） */
-  --app-active: #f0fdfa;        /* 选中底：极淡青（teal-50），更轻 */
-  --app-text: #0f172a;          /* 主文字（slate-900） */
-  --app-text-dim: #6b7280;      /* 次要文字（gray-500） */
-  --app-text-inverse: #ffffff;  /* 反色文字（用于主色底上） */
-  --app-border: #e5e7eb;        /* 分隔线（gray-200） */
-  /* 表格专用边框：比 --app-border 略深一档。
-     表格内线条密集，若与表头底色同色会看不见（深色下尤其明显）。 */
-  --app-table-border: #d8dce3;
-  /* 浅色底上用 teal-600：teal-500 在白色上对比度偏低 */
-  --app-primary: #0d9488;
-  /* 主色的弱化版：用于不需要抢眼的主色描边（如标签栏底边） */
-  --app-primary-weak: rgba(13, 148, 136, 0.35);
-  /* 危险色：删除、关闭等破坏性操作（悬停时提示"这是有代价的动作"） */
-  --app-danger: #e5484d;
-  --app-shadow: rgba(0, 0, 0, 0.08);
+/* ---------- 圆角（与明暗无关，统一由语义变量控制） ---------- */
+:root {
+  --app-radius-none: 0;   /* 直角 */
+  --app-radius-sm: 4px;   /* 小圆角：按钮、标签等 */
+  --app-radius-md: 8px;   /* 中圆角：卡片、弹窗等 */
+  /* 按钮圆角：默认跟随 --app-radius-sm */
+  --app-radius-button: var(--app-radius-sm);
+  /* 分页圆角：默认跟随 --app-radius */
+  --app-radius-pager: var(--app-radius);
+  /* 全局圆角：默认跟随 --app-radius-md，
+     需要整体切换直角/小圆角时只改这一行即可 */
+  --app-radius: var(--app-radius-md);
+  /* 选中态文字颜色：菜单选中项、标签页选中项、树选中节点统一使用 */
+  --app-selected-text: rgb(24, 144, 255);
 }
 
-/* ---------- 深色：slate 石板灰蓝 ---------- */
+/* ---------- 浅色：VS Code Light Modern（浅灰窗口框架 + 纯白面板 + 蓝色强调） ---------- */
+body.light {
+  --app-bg: #ffffff;            /* 页面底 */
+  --app-surface: #ffffff;       /* 卡片 / 面板 */
+  --app-content-bg: rgba(242, 243, 245, 0.85); /* 内容区默认背景（浅灰） */
+  --app-dialog-body-bg: rgba(242, 243, 245, 0.85); /* 弹窗 body 默认背景（浅灰） */
+  --app-sidebar: #ffffff;
+  --app-header: #ffffff;
+  --app-hover: #f3f4f6;         /* 悬停底（浅灰） */
+  --app-hover-tint: #eaeaea;    /* 菜单项悬停：浅灰 */
+  --app-active: #e4e6f1;        /* 选中底（灰蓝） */
+  --app-text: #3b3b3b;          /* 主文字（VS Code 默认前景） */
+  --app-text-dim: #717171;      /* 次要文字（VS Code 描述前景） */
+  --app-text-placeholder: #a0a0a0; /* 输入框占位文字（比次要文字更浅） */
+  --app-table-header-bg: #f6f7f9; /* 表格表头背景（浅灰） */
+  --app-table-header-text: #717171; /* 表格表头文字 */
+  --app-table-text: #3b3b3b;    /* 表格正文文字 */
+  --app-text-inverse: #ffffff;  /* 反色文字（用于主色底上） */
+  --app-border: #e5e7eb;        /* 分隔线 */
+  /* 表格专用边框：比 --app-border 略浅一档，弱化密集网格线 */
+  --app-table-border: #eef0f4;
+  /* 强调色：品牌蓝（与选中态文字色保持一致） */
+  --app-primary: rgb(24, 144, 255);
+  /* 主色的弱化版：用于不需要抢眼的主色描边（如标签栏底边） */
+  --app-primary-weak: rgba(24, 144, 255, 0.35);
+  /* 危险色：删除、关闭等破坏性操作 */
+  --app-danger: #cd3131;
+  --app-shadow: rgba(0, 0, 0, 0.08);
+  /* 表格加载遮罩底色（浅色：白色半透明蒙层） */
+  --app-loading-bg: rgba(255, 255, 255, 0.5);
+}
+
+/* ---------- 深色：GitHub Dark（深蓝黑 + 亮蓝强调） ---------- */
 body.dark {
-  --app-bg: #1e293b;            /* 页面底（与面板同色，整体统一为 slate-800） */
-  --app-surface: #1e293b;       /* 卡片 / 面板（slate-800） */
-  --app-sidebar: #1e293b;
-  --app-header: #1e293b;
-  --app-hover: #334155;         /* 悬停底（slate-700） */
-  --app-hover-tint: #134e4a;    /* 菜单项悬停：暗青（teal-900） */
-  --app-active: #0f2e2b;        /* 选中底：更暗一档（teal-950） */
-  --app-text: #f1f5f9;          /* 主文字（slate-100） */
-  --app-text-dim: #94a3b8;      /* 次要文字（slate-400） */
-  --app-text-inverse: #0f172a;
-  --app-border: #334155;        /* 分隔线（slate-700） */
-  /* 表格专用边框：比 --app-border 略浅一档。
-     深色下表头底色也是 #334155，若边框同色则线条完全看不见。 */
-  --app-table-border: #475569;
-  /* 深色底上用 teal-500：更亮，与暗底形成足够对比 */
-  --app-primary: #14b8a6;
+  --app-bg: #0d1117;            /* 页面底 / 窗口框架（GitHub canvas.default） */
+  --app-surface: #161b22;       /* 卡片 / 面板（GitHub canvas.subtle） */
+  --app-content-bg: #0d1117;    /* 内容区底色（卡片浮在窗口底上） */
+  --app-dialog-body-bg: #0d1117; /* 弹窗 body 底色 */
+  --app-sidebar: #161b22;
+  --app-header: #161b22;
+  --app-hover: #21262d;         /* 悬停底（GitHub neutral.muted） */
+  --app-hover-tint: #21262d;    /* 菜单项悬停 */
+  --app-active: #30363d;        /* 选中底（GitHub border.default） */
+  --app-text: #c9d1d9;          /* 主文字（GitHub fg.default） */
+  --app-text-dim: #8b949e;      /* 次要文字（GitHub fg.muted） */
+  --app-text-placeholder: #6e7681; /* 输入框占位文字（GitHub fg.subtle） */
+  --app-table-header-bg: #21262d; /* 表格表头背景（比面板略亮一档） */
+  --app-table-header-text: #8b949e; /* 表格表头文字 */
+  --app-table-text: #c9d1d9;    /* 表格正文文字 */
+  --app-text-inverse: #ffffff;
+  --app-border: #30363d;        /* 分隔线（GitHub border.default） */
+  /* 表格专用边框：比 --app-border 略暗一档，弱化密集网格线 */
+  --app-table-border: #30363d;
+  /* 强调色：GitHub accent.fg */
+  --app-primary: #58a6ff;
   /* 主色的弱化版（深色下透明度略高，暗底上太淡会看不见） */
-  --app-primary-weak: rgba(20, 184, 166, 0.4);
-  /* 危险色：深色下用更亮一档，保证在暗底上足够醒目 */
-  --app-danger: #ff6369;
-  --app-shadow: rgba(0, 0, 0, 0.5);
+  --app-primary-weak: rgba(88, 166, 255, 0.4);
+  /* 危险色：GitHub danger.fg */
+  --app-danger: #f85149;
+  --app-shadow: rgba(1, 4, 9, 0.5);
+  /* 表格加载遮罩底色（深色：与窗口底同色系的半透明蒙层，避免叠白变灰） */
+  --app-loading-bg: rgba(13, 17, 23, 0.65);
 }
 
 /* ---------- 应用变量 ---------- */
@@ -86,6 +123,11 @@ body.light .app-win,
 body.dark .app-win {
   background-color: var(--app-bg);
   color: var(--app-text);
+}
+
+/* 深色下树组件透出 CardShell 面板色，避免出现另一种深灰 */
+body.dark .c-card-shell .el-tree {
+  background-color: transparent;
 }
 
 /* 平滑过渡：切换主题时颜色渐变而不是硬切（避免闪一下） */
@@ -128,15 +170,15 @@ body.light {
   --app-surface-rgb: 255, 255, 255;
   --app-hover-rgb: 243, 244, 246;
   --app-border-rgb: 229, 231, 235;
-  --app-text-rgb: 15, 23, 42;
-  --app-primary-rgb: 13, 148, 136;
+  --app-text-rgb: 59, 59, 59;
+  --app-primary-rgb: 24, 144, 255;
 }
 body.dark {
-  --app-surface-rgb: 30, 41, 59;
-  --app-hover-rgb: 51, 65, 85;
-  --app-border-rgb: 51, 65, 85;
-  --app-text-rgb: 241, 245, 249;
-  --app-primary-rgb: 20, 184, 166;
+  --app-surface-rgb: 22, 27, 34;
+  --app-hover-rgb: 33, 38, 45;
+  --app-border-rgb: 48, 54, 61;
+  --app-text-rgb: 201, 209, 217;
+  --app-primary-rgb: 88, 166, 255;
 }
 
 /* ==================================================================
@@ -165,20 +207,38 @@ body.dark {
    ================================================================== */
 body[data-vxe-ui-theme] {
   --vxe-ui-layout-background-color: var(--app-surface);
-  --vxe-ui-font-color: var(--app-text);
+  --vxe-ui-font-color: var(--app-table-text, var(--app-text));
   --vxe-ui-font-lighten-color: var(--app-text-dim);
   --vxe-ui-font-darken-color: var(--app-text-dim);
   --vxe-ui-table-border-color: var(--app-table-border);
+  --vxe-ui-table-border-radius: var(--app-radius);
   /* 表头背景用 --app-hover（比表体略深/略浅），而不是 --app-bg：
      否则浅色下表头与表体同为 #fff 会糊在一起，深色下方向也反了。 */
-  --vxe-ui-table-header-background-color: var(--app-hover);
+  --vxe-ui-table-header-background-color: var(--app-table-header-bg, var(--app-hover));
   --vxe-ui-table-row-hover-background-color: var(--app-active);
   --vxe-ui-table-row-striped-background-color: var(--app-hover);
   --vxe-ui-table-row-hover-striped-background-color: var(--app-active);
-  --vxe-ui-table-header-font-color: var(--app-text);
+  --vxe-ui-table-header-font-color: var(--app-table-header-text, var(--app-table-text));
+  /* 表头字号：比表体略小，信息更紧凑 */
+  --app-table-header-font-size: 13px;
+  /* 表体（数据行）字号，与表头保持同一档 */
+  --app-table-body-font-size: 13px;
   --vxe-ui-input-border-color: var(--app-border);
   --vxe-ui-input-placeholder-color: var(--app-text-dim);
   --vxe-ui-base-popup-border-color: var(--app-border);
-  /* 主色：选中/聚焦等强调态 */
-  --vxe-ui-font-primary-color: var(--app-primary);
+  /* 表格加载遮罩：VXE 暗色默认是 10% 白叠层，在深底上会发灰，改为跟随主题的深色蒙层 */
+  --vxe-ui-loading-background-color: var(--app-loading-bg);
+  /* 主色：选中/聚焦等强调态；对齐 Element Plus 主色（checkbox 勾选态显示为蓝色） */
+  --vxe-ui-font-primary-color: var(--el-color-primary, #409eff);
+}
+
+/* VXE 表头没有字号变量，单独覆盖；跟随 --app-table-header-font-size */
+body[data-vxe-ui-theme] .vxe-table .vxe-header--column {
+  font-size: var(--app-table-header-font-size, 13px);
+  font-weight: normal;
+}
+
+/* 表体数据行同理：跟随 --app-table-body-font-size */
+body[data-vxe-ui-theme] .vxe-table .vxe-body--column {
+  font-size: var(--app-table-body-font-size, 13px);
 }

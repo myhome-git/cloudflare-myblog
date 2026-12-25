@@ -15,8 +15,10 @@ export default function useTableOption({ size, props, model, containerHeight, to
         loading: false,
         emptyText: '暂无数据',
         border: true,
+        /* 圆角边框：半径由 --vxe-ui-table-border-radius 控制 */
+        round: true,
         size,
-        align: 'center', // 表头居中
+        align: 'left',
         showOverflow: true,
         scrollX: { enabled: true },
         scrollY: { enabled: true },

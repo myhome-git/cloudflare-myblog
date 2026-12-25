@@ -2,14 +2,14 @@
  * 自定义模态框拖拽
  * - 基于 transform: translate() 移动，不改变 position（保持 fixed 布局）
  * - 全屏不可拖动，非全屏可拖动
- * - 弹出层 .ant-modal-wrap 尺寸变化（窗口变化）时自动恢复居中
+ * - 弹出层 .el-overlay-dialog 尺寸变化（窗口变化）时自动恢复居中
  * - 全屏↔非全屏切换时自动恢复居中
  * - 通过 watch(modalTitleRef) 动态绑定/解绑，适配 destroy-on-close 生命周期
  */
 import { watch, onUnmounted } from 'vue'
 
 export default function useModalDrag(modalTitleRef, { isFullscreen }) {
-    // 当前弹窗的弹出层容器（.ant-modal-wrap）
+    // 当前弹窗的弹出层容器（.el-overlay-dialog）
     let wrap = null
     // 拖拽过程中的起始坐标与起始偏移
     let startX = 0
@@ -42,7 +42,7 @@ export default function useModalDrag(modalTitleRef, { isFullscreen }) {
         if (!wrap) {
             return { minX: 0, maxX: 0, minY: 0, maxY: 0 }
         }
-        const modal = wrap.querySelector('.ant-modal')
+        const modal = wrap.querySelector('.el-dialog')
         if (!modal) {
             return { minX: 0, maxX: 0, minY: 0, maxY: 0 }
         }
@@ -105,7 +105,7 @@ export default function useModalDrag(modalTitleRef, { isFullscreen }) {
         // 忽略标题栏按钮区域（全屏/关闭按钮）
         if (e.target.closest('button') || e.target.closest('.title-button')) { return }
         // 定位当前弹窗的弹出层（避免多弹窗选错）
-        wrap = e.currentTarget.closest('.ant-modal-wrap')
+        wrap = e.currentTarget.closest('.el-overlay-dialog')
         if (!wrap) { return }
 
         e.preventDefault()
@@ -151,7 +151,7 @@ export default function useModalDrag(modalTitleRef, { isFullscreen }) {
         if (newEl) {
             newEl.addEventListener('mousedown', handleMouseDown)
             // 观察弹出层尺寸变化（窗口变化时 wrap 尺寸必然变化）→ 恢复居中
-            wrap = newEl.closest('.ant-modal-wrap')
+            wrap = newEl.closest('.el-overlay-dialog')
             if (wrap) {
                 resizeObserver = new ResizeObserver(() => resetPosition())
                 resizeObserver.observe(wrap)

@@ -44,10 +44,7 @@ export default [
             'arrow-spacing': 'error', // 箭头函数箭头前后有空格
 
             // 复杂度规则
-            'max-depth': ['warn', 4], // 嵌套最大深度
-            // 'max-lines-per-function': ['warn', 100], // 函数最大行数
-            // max-params 关闭：utils 的加解密批量函数是固定签名（obj/key/fields...），
-            // 为 1~2 处告警改造成 options 对象会让 5+ 个调用点跟着变，收益不抵成本
+            'max-depth': ['warn', 6], // 嵌套最大深度
             'max-params': 'off',
             'max-statements': ['error', 30, { 'ignoreTopLevelFunctions': true }], // 函数最大语句数
 
@@ -55,7 +52,7 @@ export default [
             'no-var': 'error', // 禁止使用 var
             'prefer-const': 'error', // 优先使用 const
             'prefer-arrow-callback': 'error', // 优先使用箭头函数回调
-            'camelcase': 'error', // 使用驼峰命名
+            'camelcase': 'off', // 关闭驼峰检查：接口字段按 snake_case 原样读写
             'no-underscore-dangle': 'error', // 禁止使用下划线开头或结尾的标识符
 
             // 最佳实践
@@ -63,7 +60,6 @@ export default [
             'curly': 'error', // 要求所有控制语句使用大括号
             'default-case': 'error', // switch 语句需要 default
             'no-else-return': 'error', // 禁止在 else 前有 return
-            // 'no-empty-function': 'error', // 禁止空函数
             'no-eval': 'error', // 禁止使用 eval
             'no-implied-eval': 'error', // 禁止隐式 eval
             'no-extend-native': 'error', // 禁止扩展原生对象
@@ -112,16 +108,11 @@ export default [
             'vue/no-empty-component-block': 'off',
             'vue/valid-template-root': 'off',
             'vue/no-unused-components': 'error',
-            // 排版类规则关闭：与既有短标签写法冲突，修完还会再生（纯风格，不影响质量）
             'vue/singleline-html-element-content-newline': 'off',
-            // props 默认值在 Vue 3 中非必需（可选 prop 缺省即 undefined），不当作问题
             'vue/require-default-prop': 'off',
 
             // TypeScript 规则
-
             '@typescript-eslint/no-unused-vars': ['error', { 'args': 'all', 'argsIgnorePattern': '^_', 'caughtErrors': 'all' }],
-            // .vue 里多为 <script setup> 的临时对象与组件实例引用，收紧到具体类型要写大量断言，
-            // 收益只是数字变小；类型治理集中在 .ts（见下方 TypeScript 文件规则）
             '@typescript-eslint/no-explicit-any': 'off',
             '@typescript-eslint/explicit-function-return-type': 'off',
             '@typescript-eslint/no-empty-function': 'off',
@@ -143,7 +134,6 @@ export default [
             '@typescript-eslint': typescriptEslint,
         },
         rules: {
-            // TypeScript 规则
             '@typescript-eslint/no-unused-vars': ['error', {
                 'args': 'all',
                 'argsIgnorePattern': '^_',
@@ -153,7 +143,6 @@ export default [
                 'varsIgnorePattern': '^_',
                 'ignoreRestSiblings': true
             }],
-            // .ts 是本工程刻意写类型的地方：any 仍按 warn 约束（当前 0 处）
             '@typescript-eslint/no-explicit-any': 'warn',
             '@typescript-eslint/explicit-function-return-type': 'off',
             '@typescript-eslint/no-empty-function': 'off',

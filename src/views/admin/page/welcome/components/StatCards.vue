@@ -1,27 +1,25 @@
 <template>
-    <a-row :gutter="16" class="stats-grid">
-        <a-col
+    <el-row class="stats-grid">
+        <el-col
             v-for="item in items"
             :key="item.key"
-            :xs="24"
-            :sm="12"
-            :md="6"
+            class="stats-item"
         >
-            <a-card class="stat-card" hoverable @click="handleClick(item)">
-                <a-statistic :title="item.label" :value="item.value">
+            <el-card class="stat-card" shadow="hover" @click="handleClick(item)">
+                <el-statistic :title="item.label" :value="item.value">
                     <template #prefix>
                         <component :is="item.icon" class="stat-icon" :style="{ color: item.colorVar }" />
                     </template>
-                </a-statistic>
-            </a-card>
-        </a-col>
-    </a-row>
+                </el-statistic>
+            </el-card>
+        </el-col>
+    </el-row>
 </template>
 
 <script setup>
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { FileTextOutlined, AppstoreOutlined, EditOutlined, LinkOutlined } from '@ant-design/icons-vue'
+import { Document, Grid, Edit, Link } from '@element-plus/icons-vue'
 
 const props = defineProps({
     // 统计数据：{ articleCount, classCount, notepadCount, linkCount }
@@ -38,14 +36,13 @@ const router = useRouter()
  *
  * 对应博客后台的四个核心模块（文章 / 分类 / 日记 / 友链），
  * 与侧边栏菜单一一对应，点卡片直达列表页。
- * 配色：主卡用主色（青绿），其余三张用琥珀 / 紫 / 蓝，与主色形成区分。
  */
 const items = computed(() => [
     {
         key: 'article',
         label: '文章总数',
         value: props.stats.articleCount || 0,
-        icon: FileTextOutlined,
+        icon: Document,
         colorVar: 'var(--app-primary)',
         path: '/admin/blogs'
     },
@@ -53,7 +50,7 @@ const items = computed(() => [
         key: 'class',
         label: '分类总数',
         value: props.stats.classCount || 0,
-        icon: AppstoreOutlined,
+        icon: Grid,
         colorVar: '#faad14',
         path: '/admin/blogClass'
     },
@@ -61,7 +58,7 @@ const items = computed(() => [
         key: 'notepad',
         label: '日记总数',
         value: props.stats.notepadCount || 0,
-        icon: EditOutlined,
+        icon: Edit,
         colorVar: '#722ed1',
         path: '/admin/notepad'
     },
@@ -69,7 +66,7 @@ const items = computed(() => [
         key: 'link',
         label: '友链总数',
         value: props.stats.linkCount || 0,
-        icon: LinkOutlined,
+        icon: Link,
         colorVar: '#1677ff',
         path: '/admin/link'
     }
@@ -84,14 +81,33 @@ function handleClick(item) {
 
 <style scoped>
 .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
     margin-bottom: 16px;
+}
+
+.stats-item {
+    min-width: 0;
+}
+
+@media (max-width: 991.98px) {
+    .stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 767.98px) {
+    .stats-grid {
+        grid-template-columns: 1fr;
+    }
 }
 
 .stat-card {
     cursor: pointer;
 }
 
-.stat-card :deep(.ant-card-body) {
+.stat-card :deep(.el-card__body) {
     padding: 20px 24px;
 }
 

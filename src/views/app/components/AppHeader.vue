@@ -1,0 +1,208 @@
+<template>
+    <header class="front-header">
+        <div class="header-inner">
+            <RouterLink to="/app/welcome" class="brand">
+                <span class="brand-mark">
+                    <el-icon><Notebook /></el-icon>
+                </span>
+                <span class="brand-name">{{ systemName }}</span>
+            </RouterLink>
+
+            <nav class="nav">
+                <RouterLink
+                    v-for="item in navs"
+                    :key="item.path"
+                    :to="item.path"
+                    class="nav-item"
+                    :class="{ 'is-active': isActive(item.path) }"
+                >
+                    <el-icon><component :is="item.icon" /></el-icon>
+                    {{ item.label }}
+                </RouterLink>
+            </nav>
+
+            <div class="header-actions">
+                <el-input
+                    v-model="keyword"
+                    class="search-input"
+                    placeholder="搜索文章标题"
+                    clearable
+                    :prefix-icon="Search"
+                    @keyup.enter="onSearch"
+                    @clear="onSearch"
+                />
+                <el-tooltip :content="isDark ? '切换浅色' : '切换深色'" placement="bottom">
+                    <el-button
+                        text
+                        circle
+                        :icon="isDark ? Sunny : Moon"
+                        @click="toggle"
+                    />
+                </el-tooltip>
+                <el-tooltip content="进入后台" placement="bottom">
+                    <el-button
+                        text
+                        circle
+                        :icon="Monitor"
+                        @click="goAdmin"
+                    />
+                </el-tooltip>
+            </div>
+        </div>
+    </header>
+</template>
+
+<script lang="ts" setup>
+import { ref, watch } from 'vue'
+import { useRoute, useRouter, RouterLink } from 'vue-router'
+import { Notebook, Search, Moon, Sunny, Monitor, House, Document, Link as LinkIcon } from '@element-plus/icons-vue'
+import useTheme from '@/hooks/useTheme'
+
+const systemName = typeof process !== 'undefined'
+    ? String(process.env.SYSTEM_NAME || 'MyBlog')
+    : 'MyBlog'
+
+const navs = [
+    { path: '/app/welcome', label: '首页', icon: House },
+    { path: '/app/blogs', label: '文章', icon: Document },
+    { path: '/app/link', label: '友链', icon: LinkIcon }
+]
+
+const route = useRoute()
+const router = useRouter()
+const { isDark, toggle } = useTheme()
+
+const keyword = ref('')
+
+// 路由上的搜索词变化时回填输入框（浏览器前进后退、从别处跳转）
+watch(() => route.query.searchText, (value) => {
+    keyword.value = typeof value === 'string' ? value : ''
+}, { immediate: true })
+
+function isActive(path: string) {
+    if (path === '/app/blogs') {
+        return route.path === '/app/blogs' || route.path === '/app/blog'
+    }
+    return route.path === path
+}
+
+function onSearch() {
+    const text = keyword.value.trim()
+    const query: Record<string, string> = { index: '1' }
+    if (text) {
+        query.searchText = text
+    }
+    router.push({ path: '/app/blogs', query })
+}
+
+function goAdmin() {
+    location.href = '/admin'
+}
+</script>
+
+<style scoped>
+.front-header {
+    flex: none;
+    background: var(--app-header);
+    border-bottom: 1px solid var(--app-border);
+}
+
+.header-inner {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    max-width: 1200px;
+    height: 56px;
+    margin: 0 auto;
+    padding: 0 16px;
+}
+
+.brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--app-text);
+    text-decoration: none;
+    flex-shrink: 0;
+}
+
+.brand-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: var(--app-radius);
+    background: var(--app-primary);
+    color: #fff;
+    font-size: 17px;
+}
+
+.brand-name {
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+}
+
+.nav {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: 8px;
+}
+
+.nav-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 12px;
+    border-radius: var(--app-radius);
+    color: var(--app-text-dim);
+    text-decoration: none;
+    font-size: 14px;
+    transition: all 0.2s;
+}
+
+.nav-item:hover {
+    color: var(--app-text);
+    background: var(--app-hover);
+}
+
+.nav-item.is-active {
+    color: var(--app-primary);
+    background: var(--app-active);
+    font-weight: 600;
+}
+
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+}
+
+.search-input {
+    width: 200px;
+}
+
+@media (max-width: 767px) {
+    .header-inner {
+        height: auto;
+        min-height: 56px;
+        flex-wrap: wrap;
+        padding: 8px 12px;
+        gap: 8px;
+    }
+
+    .nav {
+        order: 3;
+        width: 100%;
+        margin-left: 0;
+        overflow-x: auto;
+    }
+
+    .search-input {
+        width: 130px;
+    }
+}
+</style>

@@ -1,11 +1,10 @@
 /**
  * 工具栏「上传文件」：点了直接弹系统文件选择框，选完即传
  *
- * 与旧实现（先弹一个上传弹窗、再在里面选文件）相比少一步。
- * 进度用顶部的 message 实时更新，失败逐个提示，不阻塞页面。
+ * 进度用顶部的 ElMessage 实时更新，失败逐个提示，不阻塞页面。
  */
 
-import { message } from 'ant-design-vue'
+import { ElMessage } from 'element-plus'
 import { uploadFile } from '@/hooks/useUploadFile'
 
 /** 隐藏 input 的固定 id：复用一个节点，避免每次都往 body 里塞新的 */
@@ -63,25 +62,27 @@ export async function pickAndUpload() {
         try {
             await uploadFile(file, {
                 onProgress({ percent }) {
-                    message.loading({
-                        content: `${prefix} 正在上传「${file.name}」${percent}%`,
+                    ElMessage({
+                        message: `${prefix} 正在上传「${file.name}」${percent}%`,
+                        type: 'info',
+                        duration: 0,
                         key: MESSAGE_KEY,
-                        duration: 0
+                        grouping: true
                     })
                 }
             })
             successCount++
         } catch (error) {
-            message.error({
-                content: `「${file.name}」上传失败：${error?.data?.message || error?.message || '未知错误'}`,
-                duration: 5
+            ElMessage.error({
+                message: `「${file.name}」上传失败：${error?.data?.message || error?.message || '未知错误'}`,
+                duration: 5000
             })
         }
     }
 
-    message.destroy(MESSAGE_KEY)
+    ElMessage.closeAll(MESSAGE_KEY)
     if (successCount > 0) {
-        message.success(`已上传 ${successCount} 个文件`)
+        ElMessage.success(`已上传 ${successCount} 个文件`)
     }
 
     return successCount

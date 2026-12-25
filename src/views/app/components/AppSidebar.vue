@@ -1,0 +1,261 @@
+<template>
+    <div class="side-stack">
+        <!-- 分类 -->
+        <el-card class="side-card">
+            <template #header>
+                <span class="side-title">
+                    <el-icon><Grid /></el-icon>
+                    分类
+                </span>
+            </template>
+            <div v-if="classes.length" class="chip-list">
+                <RouterLink
+                    v-for="item in classes"
+                    :key="item.id"
+                    :to="{ path: '/app/blogs', query: { classId: String(item.id), index: '1' } }"
+                    class="chip"
+                >
+                    {{ item.name }}
+                </RouterLink>
+            </div>
+            <div v-else class="side-empty">
+                暂无分类
+            </div>
+        </el-card>
+
+        <!-- 热门文章 -->
+        <el-card class="side-card">
+            <template #header>
+                <span class="side-title">
+                    <el-icon><TrendCharts /></el-icon>
+                    热门文章
+                </span>
+            </template>
+            <ol v-if="hotList.length" class="hot-list">
+                <li v-for="(item, index) in hotList" :key="item.id" class="hot-item">
+                    <span class="hot-rank" :class="{ 'is-top': index < 3 }">{{ index + 1 }}</span>
+                    <RouterLink :to="{ path: '/app/blog', query: { id: String(item.id) } }" class="hot-title">
+                        {{ item.title }}
+                    </RouterLink>
+                </li>
+            </ol>
+            <div v-else class="side-empty">
+                暂无热门文章
+            </div>
+        </el-card>
+
+        <!-- 友情链接 -->
+        <el-card class="side-card">
+            <template #header>
+                <span class="side-title">
+                    <el-icon><Link /></el-icon>
+                    友情链接
+                </span>
+            </template>
+            <div v-if="linkList.length" class="link-list">
+                <a
+                    v-for="item in linkList"
+                    :key="item.id"
+                    class="link-item"
+                    :href="item.link_url"
+                    :target="item.target || '_blank'"
+                    rel="noopener noreferrer"
+                >
+                    {{ item.name }}
+                </a>
+            </div>
+            <div v-else class="side-empty">
+                暂无友链
+            </div>
+            <RouterLink to="/app/link" class="side-more">
+                查看全部友链 →
+            </RouterLink>
+        </el-card>
+    </div>
+</template>
+
+<script lang="ts" setup>
+import { ref, onMounted } from 'vue'
+import { RouterLink } from 'vue-router'
+import { Grid, TrendCharts, Link } from '@element-plus/icons-vue'
+import api from '../api'
+import { handleDecodemultiple } from '@/utils/utils'
+
+const classes = ref<any[]>([])
+const hotList = ref<any[]>([])
+const linkList = ref<any[]>([])
+
+function decodeRows(rows: any[], fields: string[]) {
+    return (rows || []).map((item) => {
+        try {
+            return handleDecodemultiple({ ...item }, item.key, fields)
+        } catch {
+            return item
+        }
+    })
+}
+
+async function loadClasses() {
+    try {
+        const res: any = await api.classes({ pageSize: 100, pageIndex: 1 }, { _isShowMessage: false })
+        classes.value = res?.result || []
+    } catch {
+        classes.value = []
+    }
+}
+
+async function loadHot() {
+    try {
+        const res: any = await api.hot({ pageSize: 8, pageIndex: 1 }, { _isShowMessage: false })
+        hotList.value = decodeRows(res?.result, ['title'])
+    } catch {
+        hotList.value = []
+    }
+}
+
+async function loadLinks() {
+    try {
+        const res: any = await api.links({ pageSize: 10, pageIndex: 1 }, { _isShowMessage: false })
+        linkList.value = res?.result || []
+    } catch {
+        linkList.value = []
+    }
+}
+
+onMounted(() => {
+    loadClasses()
+    loadHot()
+    loadLinks()
+})
+</script>
+
+<style scoped>
+.side-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.side-card :deep(.el-card__header) {
+    padding: 12px 16px;
+}
+
+.side-card :deep(.el-card__body) {
+    padding: 12px 16px;
+}
+
+.side-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--app-text);
+}
+
+.side-title .el-icon {
+    color: var(--app-primary);
+}
+
+.side-empty {
+    font-size: 13px;
+    color: var(--app-text-dim);
+    padding: 6px 0;
+}
+
+.chip-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.chip {
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--app-hover);
+    color: var(--app-text-dim);
+    font-size: 12px;
+    text-decoration: none;
+    transition: all 0.2s;
+}
+
+.chip:hover {
+    background: var(--app-active);
+    color: var(--app-primary);
+}
+
+.hot-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.hot-item {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+}
+
+.hot-rank {
+    flex: none;
+    width: 18px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--app-text-dim);
+    font-variant-numeric: tabular-nums;
+}
+
+.hot-rank.is-top {
+    color: var(--app-primary);
+}
+
+.hot-title {
+    color: var(--app-text);
+    font-size: 13px;
+    line-height: 1.5;
+    text-decoration: none;
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    transition: color 0.2s;
+}
+
+.hot-title:hover {
+    color: var(--app-primary);
+}
+
+.link-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.link-item {
+    padding: 3px 10px;
+    border: 1px solid var(--app-border);
+    border-radius: var(--app-radius);
+    color: var(--app-text-dim);
+    font-size: 12px;
+    text-decoration: none;
+    transition: all 0.2s;
+}
+
+.link-item:hover {
+    border-color: var(--app-primary);
+    color: var(--app-primary);
+}
+
+.side-more {
+    display: inline-block;
+    margin-top: 10px;
+    font-size: 12px;
+    color: var(--app-primary);
+    text-decoration: none;
+}
+</style>

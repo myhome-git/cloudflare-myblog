@@ -29,3 +29,6 @@ dist-ssr
 *.sln
 *.sw?
 /.eslintrc-auto-*
+/package-lock.json
+/.eslintrc-auto-import.json
+auto-imports.d.ts

@@ -10,10 +10,10 @@ import useForm from '@/hooks/useForm'
 /**
  * 修改当前登录账号的密码
  *
- * blog-api 没有「自助改密」接口，复用管理员的 PUT /api/admin/admin：
+ * blog-api 没有「自助改密」接口，复用管理员的 PUT /api/admin：
  * 该接口接收主键 id + username + password（空密码则只改用户名），
  * 因此这里把当前账号的 id 一起带上（登录时写进 sessionStorage）。
- * id 缺失时回退到 GET /api/admin/admin 列表按用户名查找。
+ * id 缺失时回退到 GET /api/admin 列表按用户名查找。
  */
 const props = defineProps({
     status: {
@@ -91,7 +91,7 @@ initModal({
         return false
     },
     confirm() {
-        return validate().then(async () => {
+        return validate().then(async() => {
             const id = await resolveAdminId()
             return api.put({ id, username: formData.username, password: formData.password })
         }).then(() => formData)

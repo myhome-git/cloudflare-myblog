@@ -8,8 +8,8 @@ export default function(config = {}) {
     // 是否锁定宽度
     const isLockWidth = columnWidth > 0
 
-    // 默认偏移补偿值
-    const offsetWidth = 40
+    // 单元格左右内边距补偿
+    const offsetWidth = 20
     const column = reactive({
         title: '操作',
         field: '_action',
@@ -21,7 +21,7 @@ export default function(config = {}) {
         showOverflow: false,
         slots: {
             default({ row, rowIndex }) {
-                return h('div', { style: { padding: '0 10px', display: 'table-cell', height: '1px' } }, [
+                return h('div', { style: { display: 'table-cell', height: '1px' } }, [
                     h(resolveComponent('c-table-action'), {
                         row,
                         rowIndex,
@@ -35,10 +35,8 @@ export default function(config = {}) {
                             if (!width) {
                                 return
                             }
-                            const newWidth = width + offsetWidth
-                            if (newWidth > column.width) {
-                                column.width = newWidth
-                            }
+                            column.width = width + offsetWidth
+                            column.minWidth = column.width
                         },
                         onButtonCountChange(count) {
                             column.show = count > 0

@@ -1,38 +1,40 @@
 <template>
-    <div class="welcome-container">
-        <!-- 顶部欢迎区域 -->
-        <a-card class="welcome-header" :bordered="true">
-            <div class="welcome-header-inner">
-                <div class="welcome-info">
-                    <h1 class="welcome-title">
-                        欢迎回来
-                    </h1>
-                    <div class="welcome-subtitle">
-                        {{ systemName }} · 内容运营概览
+    <div class="welcome-page">
+        <section class="welcome-container">
+            <!-- 顶部欢迎区域 -->
+            <el-card class="welcome-header">
+                <div class="welcome-header-inner">
+                    <div class="welcome-info">
+                        <h1 class="welcome-title">
+                            欢迎回来
+                        </h1>
+                        <div class="welcome-subtitle">
+                            {{ systemName }} · 内容运营概览
+                        </div>
+                    </div>
+                    <div class="welcome-time">
+                        <div class="time-display">
+                            {{ currentTime }}
+                        </div>
+                        <div class="date-display">
+                            {{ currentDate }}
+                        </div>
                     </div>
                 </div>
-                <div class="welcome-time">
-                    <div class="time-display">
-                        {{ currentTime }}
-                    </div>
-                    <div class="date-display">
-                        {{ currentDate }}
-                    </div>
-                </div>
-            </div>
-        </a-card>
+            </el-card>
 
-        <!-- 统计卡片 -->
-        <StatCards :stats="stats" />
+            <!-- 统计卡片 -->
+            <StatCards :stats="stats" />
 
-        <!-- 功能模块入口（与侧边栏菜单同源） -->
-        <ModuleGrid :groups="moduleGroups" :loading="moduleLoading" class="section-gap" />
+            <!-- 功能模块入口（与侧边栏菜单同源） -->
+            <ModuleGrid :groups="moduleGroups" :loading="moduleLoading" class="section-gap" />
 
-        <!-- 图表：发文趋势 + 分类分布 -->
-        <ChartsPanel :trend="trend" :classes="classPie" class="section-gap" />
+            <!-- 图表：发文趋势 + 分类分布 -->
+            <ChartsPanel :trend="trend" :classes="classPie" class="section-gap" />
 
-        <!-- 最近文章 -->
-        <RecentBlogs :blogs="recentBlogs" :loading="blogLoading" class="section-gap" />
+            <!-- 最近文章 -->
+            <RecentBlogs :blogs="recentBlogs" :loading="blogLoading" class="section-gap" />
+        </section>
     </div>
 </template>
 
@@ -46,7 +48,9 @@ import RecentBlogs from './components/RecentBlogs.vue'
 import { useModuleEntries } from './hooks/useModuleEntries'
 import { handleDecodemultiple } from '@/utils/utils'
 
-const systemName = String(process.env.SYSTEM_NAME || 'MyBlog')
+const systemName = typeof process !== 'undefined'
+    ? String(process.env.SYSTEM_NAME || 'MyBlog')
+    : 'MyBlog'
 
 // ========== 模块入口（与左侧菜单同源，display===false 的已过滤） ==========
 const { grouped, loading: moduleLoading } = useModuleEntries()
@@ -149,22 +153,22 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-/* 内容列：内部滚动。
-   高度用 100% 而不是 100vh —— 本页被包在 layout 的 .tabs-content 里
-   （已扣掉顶部标签栏），用 vh 会多出标签栏那一段，导致外层出现多余滚动条。 */
-.welcome-container {
+.welcome-page {
+    width: 100%;
     height: 100%;
-    padding: 16px;
     overflow-y: auto;
-    background: var(--app-bg, #f5f5f5);
+    background: transparent;
 }
 
-/* ==================== 顶部欢迎区域 ==================== */
+.welcome-container {
+    padding: 16px;
+}
+
 .welcome-header {
     margin-bottom: 16px;
 }
 
-.welcome-header :deep(.ant-card-body) {
+.welcome-header :deep(.el-card__body) {
     padding: 20px 24px;
 }
 
@@ -213,15 +217,10 @@ onUnmounted(() => {
     margin-top: 4px;
 }
 
-/* ==================== 区块间距 ==================== */
-/* 只加外边距，不要写 display：
-   首页里 ChartsPanel 的根节点就是 a-row（display:flex），
-   这里若设 display:block 会盖掉 .ant-row 的 flex，让两个 a-col 竖向堆叠。 */
 .section-gap {
     margin-top: 16px;
 }
 
-/* ==================== 响应式 ==================== */
 @media (max-width: 768px) {
     .welcome-header-inner {
         flex-direction: column;

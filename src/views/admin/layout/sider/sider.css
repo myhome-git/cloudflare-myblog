@@ -1,0 +1,88 @@
+.c-sider {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    background-color: var(--app-sidebar);
+    border-right: 1px solid rgba(var(--appwin--border-color-rgb), var(--appwin--border-color-opacity));
+    transition: width 0.2s ease;
+    overflow: hidden;
+}
+
+/* logo 区：与侧栏同色（中性底），用一条细线分隔，而不是色块 */
+.logo {
+    position: relative;
+    flex: 0 0 auto;
+    height: 50px;
+    padding: 0 20px;
+    display: flex;
+    align-items: center;
+    font-size: 16px;
+    background-color: var(--app-sidebar);
+    color: var(--app-text);
+}
+
+.logo::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: 1px;
+    background-color: var(--app-border);
+    pointer-events: none;
+}
+
+.logo-icon {
+    font-size: 18px;
+    color: var(--app-primary);
+}
+
+.logo-text {
+    margin-left: 10px;
+    font-size: 16px;
+    font-weight: 600;
+    white-space: nowrap;
+    height: 22px;
+    line-height: 22px;
+    color: var(--app-primary);
+    transition: opacity 0.3s;
+}
+
+.c-sider-menu {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    border-right: none;
+    background: transparent;
+}
+
+.c-sider-menu:not(.el-menu--collapse) {
+    width: 100%;
+}
+
+.c-sider-menu :deep(.el-menu) {
+    background: transparent;
+}
+
+.c-sider-menu :deep(.el-menu-item),
+.c-sider-menu :deep(.el-sub-menu__title) {
+    color: var(--app-text-dim);
+    height: 44px;
+    line-height: 44px;
+}
+
+.c-sider-menu :deep(.el-menu-item:hover),
+.c-sider-menu :deep(.el-sub-menu__title:hover) {
+    background-color: var(--app-hover-tint);
+    color: var(--app-text);
+}
+
+.c-sider-menu :deep(.el-menu-item.is-active) {
+    background-color: var(--app-active);
+    color: var(--app-selected-text, rgb(24, 144, 255));
+}
+
+.c-sider-menu :deep(.el-menu-item.is-active .el-icon),
+.c-sider-menu :deep(.el-sub-menu.is-active > .el-sub-menu__title) {
+    color: var(--app-selected-text, rgb(24, 144, 255));
+}

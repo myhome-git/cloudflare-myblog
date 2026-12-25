@@ -1,0 +1,204 @@
+/* ==================================================================
+   左侧品牌墙
+   ==================================================================
+   浅色：深色块（VS Code 炭灰底 + 蓝色光斑 + 细网格），与右侧白表单强对比。
+   深色：品牌墙 #181818 / 表单 #1f1f1f（VS Code Dark Modern），用右侧 1px 描边 + 更弱的光斑分层，
+         不靠底色差异（同底色时靠明度差会把两块切得太碎）。
+
+   配色全部走 theme.less 的变量，本文件不出现具体色值。
+   窄屏（≤1100px）的降级样式在同目录的 brand-wall.narrow.less。
+   ================================================================== */
+
+.brand-wall {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 47%;
+  flex: none;
+  overflow: hidden;
+  padding: 48px 56px;
+  background: var(--login-wall-bg);
+  color: var(--login-wall-text);
+  border-right: 1px solid var(--login-wall-divider);
+}
+
+/* 两块光斑：只做空气感，不承担信息 */
+.brand-wall::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(680px 520px at 18% 12%, var(--login-wall-glow-1), transparent 62%),
+    radial-gradient(520px 420px at 88% 88%, var(--login-wall-glow-2), transparent 65%);
+}
+
+/* 细网格：极低对比，只给一点工程感；用 mask 从中心向外淡出 */
+.brand-wall::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(var(--login-wall-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--login-wall-grid) 1px, transparent 1px);
+  background-size: 56px 56px;
+  -webkit-mask-image: radial-gradient(80% 80% at 40% 40%, #000 30%, transparent 100%);
+  mask-image: radial-gradient(80% 80% at 40% 40%, #000 30%, transparent 100%);
+}
+
+.brand-wall > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* ---------------- 品牌 ---------------- */
+
+.brand-wall__brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.brand-wall__mark {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  font-size: 19px;
+  color: #ffffff;
+  background: linear-gradient(135deg, #40a9ff, rgb(24, 144, 255));
+  box-shadow: 0 0 0 1px rgba(24, 144, 255, 0.35), 0 8px 26px rgba(24, 144, 255, 0.45);
+}
+
+.brand-wall__name {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+}
+
+.brand-wall__name small {
+  display: block;
+  margin-top: 3px;
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 1.6px;
+  color: var(--login-wall-dim);
+}
+
+/* ---------------- 主张 ---------------- */
+
+/* margin-top: auto 把主体推到下半区，与表单的垂直居中对齐观感更稳。
+   padding-top 是【兜底间距】：窗口矮（如 1366×650）时 auto 会被压成 0，
+   不加这段 padding，eyebrow 就会贴到品牌行下面，看起来挤成一团。
+   padding 不参与 flex 分配，再挤也保得住这 28px。 */
+.brand-wall__body {
+  margin-top: auto;
+  padding-top: 28px;
+  max-width: 30em;
+}
+
+.brand-wall__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 24px;
+  padding: 5px 12px;
+  font-size: 12px;
+  letter-spacing: 1.4px;
+  color: var(--login-wall-accent);
+  border: 1px solid rgba(24, 144, 255, 0.28);
+  border-radius: 999px;
+  background: rgba(24, 144, 255, 0.14);
+}
+
+.brand-wall__eyebrow i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgb(24, 144, 255);
+  box-shadow: 0 0 10px rgb(24, 144, 255);
+}
+
+.brand-wall__title {
+  margin: 0;
+  font-size: 42px;
+  line-height: 1.32;
+  font-weight: 600;
+  letter-spacing: -0.5px;
+  color: var(--login-wall-text);
+}
+
+.brand-wall__title em {
+  font-style: normal;
+  color: var(--login-wall-accent);
+}
+
+.brand-wall__desc {
+  margin: 18px 0 0;
+  font-size: 14.5px;
+  line-height: 1.9;
+  color: var(--login-wall-dim);
+}
+
+/* ---------------- 能力点 ---------------- */
+
+.brand-wall__feats {
+  margin: 44px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 18px;
+}
+
+.brand-wall__feat {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.brand-wall__feat-icon {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  font-size: 16px;
+  color: var(--login-wall-accent);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.brand-wall__feat-body b {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--login-wall-text);
+}
+
+.brand-wall__feat-body span {
+  display: block;
+  margin-top: 4px;
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: var(--login-wall-dim);
+}
+
+/* ---------------- 页脚 ---------------- */
+
+.brand-wall__foot {
+  margin-top: auto;
+  padding-top: 40px;
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 12px;
+  color: var(--login-wall-dim);
+}
+
+@import './brand-wall.narrow.less';

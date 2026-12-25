@@ -1,0 +1,153 @@
+/* ==================== 弹窗（Element Plus） ====================
+   全局样式（非 scoped）：el-dialog 会 teleport 到 body，
+   scoped 属性无法覆盖它内部渲染出来的 DOM。
+   ============================================================ */
+
+.c-modal-win.el-dialog {
+    /* 必须保留 margin: auto，不能写 0（align-center 依赖该规则居中） */
+    margin: auto;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 40px);
+    overflow: hidden;
+    border-radius: var(--app-radius);
+}
+
+.c-modal-win .el-dialog__header {
+    padding: 0;
+    margin: 0;
+}
+
+.c-modal-win .el-dialog__body {
+    padding: 12px;
+    overflow: hidden;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    background-color: var(--app-dialog-body-bg, var(--el-dialog-bg-color, transparent));
+}
+
+.c-modal-win .el-dialog__footer {
+    padding: 16px 24px;
+}
+
+/* 标题栏：整条可拖拽，右侧按钮区不参与拖拽 */
+.c-modal-head {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 16px 24px 12px;
+    border-bottom: 1px solid var(--app-border, #eee);
+    cursor: move;
+    user-select: none;
+}
+
+.c-modal-head-icon {
+    font-size: 16px;
+    color: var(--app-text, #303133);
+}
+
+body.dark .c-modal-head-icon {
+    color: var(--app-text-dim, #8b949e);
+}
+
+.c-modal-head-text {
+    font-weight: 600;
+    color: var(--app-text, #303133);
+}
+
+body.dark .c-modal-head-text {
+    color: var(--app-text-dim, #8b949e);
+}
+
+.c-modal-head .title-button {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    cursor: default;
+}
+
+.c-modal-head .title-button .el-button {
+    padding: 5px;
+    height: auto;
+    margin-left: 0;
+    font-size: 16px;
+    color: var(--app-text-dim, #606266);
+    border-radius: var(--app-radius-button);
+    transition: color 0.2s, background-color 0.2s;
+}
+
+.c-modal-head .title-button .el-button + .el-button {
+    margin-left: 0;
+}
+
+.c-modal-head .title-button .el-button:hover {
+    color: var(--app-text, #303133);
+    background-color: var(--app-hover, #f3f4f6);
+}
+
+.c-modal-head .title-button .el-button .el-icon {
+    font-size: 16px;
+}
+
+/* 全屏状态：恢复按钮图标旋转 180° */
+.c-modal-head .title-button .el-button.is-restore .el-icon {
+    transform: rotate(180deg);
+}
+
+
+.c-modal-foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.c-modal-win .diy-form {
+    flex: 0 0 auto;
+    padding: 0;
+    box-sizing: border-box;
+    border-radius: inherit;
+}
+
+/* 未启用卡片薄壳的弹窗：恢复原始内容区样式，由弹窗内容自行控制内边距 */
+.c-modal-win.is-no-shell .el-dialog__body {
+    padding: 12px;
+    overflow: auto;
+    min-height: 30px;
+}
+
+/* 关闭 CardShell 的确认类弹窗：正文直接铺在弹窗白底上，四周留出舒适内边距 */
+.c-modal-win.is-confirm.is-no-shell .el-dialog__body {
+    padding: 16px 24px;
+    overflow: visible;
+    background-color: var(--app-surface, var(--el-dialog-bg-color, #ffffff));
+}
+
+.c-modal-win.is-confirm.is-no-shell .diy-form {
+    height: auto !important;
+}
+
+.c-modal-win.is-no-shell .diy-form {
+    padding: 0;
+}
+
+.c-modal-win .diy-form form {
+    width: 100% !important;
+}
+
+/* ---------- 全屏 ---------- */
+.c-modal-win.is-fullscreen {
+    width: calc(100vw - 40px) !important;
+    height: calc(100vh - 40px);
+    max-height: none;
+}
+
+.c-modal-win.is-fullscreen .diy-form {
+    flex: 1 1 auto;
+    min-height: 1px;
+    height: 100% !important;
+}

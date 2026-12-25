@@ -2,5 +2,7 @@
     <Layout />
 </template>
 <script lang="ts" setup>
-import Layout from './layout/Index.vue';
+import { defineAsyncComponent } from 'vue'
+
+const Layout = defineAsyncComponent(() => import('./layout/Index.vue'))
 </script>

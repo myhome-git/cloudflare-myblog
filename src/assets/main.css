@@ -1,9 +1,11 @@
+body{
+  margin: 0;
+  overflow: hidden !important;
+}
 #app {
   margin: 0 auto;
   font-weight: normal;
 }
-
-#app .body-row-selected{}
 #app .body-row-selected.bg-color-green{
   background-color: #538521;
   border: 1px solid #519121;
@@ -13,29 +15,15 @@
   background-color: inherit !important;
 }
 
-/* ---------- c-table（vxe-grid）全局外观 ---------- */
-.ant-btn >.anticon+span{
+.el-button > .el-icon + span{
   margin-inline-start: 2px;
 }
-.ant-alert{
-  border-radius: 0;
-  -webkit-border-radius: 0;
-  -moz-border-radius: 0;
-  -ms-border-radius: 0;
-  -o-border-radius: 0;
-}
-.vxe-grid::before{
-    display: block;
-    content: '';
-    position: absolute;
-    left: 0;
-    top: -1px;
-    width: calc(100% - 1px);
-    height: calc(100% + 1px);
-    /* 表格整体的外框线：跟随主题变量 */
-    border: 1px solid var(--app-table-border, #ddd);
-    border-top-style: none;
-    z-index: -1;
+.el-alert{
+  border-radius: var(--app-radius-none);
+  -webkit-border-radius: var(--app-radius-none);
+  -moz-border-radius: var(--app-radius-none);
+  -ms-border-radius: var(--app-radius-none);
+  -o-border-radius: var(--app-radius-none);
 }
 .vxe-grid .vxe-table .vxe-grid--pager-wrapper {
     margin-top: auto;
@@ -55,11 +43,37 @@
     top: 0;
     width: 100%;
     height: 100%;
-    /* 表格外框：跟随主题变量 */
+    /* 表格外框：改用主题变量，跟随明暗切换。
+       原先硬编码 #eee（浅灰），深色模式下会显示成一条刺眼的白边框。 */
     border: 1px solid var(--app-table-border, #eee);
+    /* 跟随 .vxe-table--border-line 的圆角，切换直角/圆角时保持外框一致 */
+    border-radius: inherit;
     z-index: -1;
 }
-.vxe-grid .empty-placeholder .ant-alert {
+.vxe-grid .empty-placeholder .el-alert {
     text-align: left;
     border-radius: 6px;
+}
+
+/* 全局滚动条：沿用 VS Code 滚动条滑块配色，细滚动条避免默认样式过重 */
+* {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(121, 121, 121, 0.4) transparent;
+}
+*::-webkit-scrollbar {
+    width: 8px;
+    height: 10px;
+}
+*::-webkit-scrollbar-track {
+    background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+    background-color: rgba(121, 121, 121, 0.4);
+    border-radius: 4px;
+}
+*::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(100, 100, 100, 0.7);
+}
+*::-webkit-scrollbar-corner {
+    background: transparent;
 }

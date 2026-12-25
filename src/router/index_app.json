@@ -3,12 +3,12 @@
         "path": "/app",
         "name": "前台",
         "source": "/app/Home.vue",
-        "redirect": "/app/blogs",
+        "redirect": "/app/welcome",
         "children": [
             {
                 "path": "/welcome",
                 "name": "首页",
-                "source": "/app/Welcome.vue"
+                "source": "/app/page/Welcome.vue"
             },
             {
                 "path": "/blogs",
@@ -19,6 +19,11 @@
                 "path": "/blog",
                 "name": "博客详情",
                 "source": "/app/page/BlogDetail.vue"
+            },
+            {
+                "path": "/link",
+                "name": "友情链接",
+                "source": "/app/page/Link.vue"
             }
         ]
     }

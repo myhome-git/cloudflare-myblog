@@ -1,0 +1,106 @@
+/* ==================================================================
+   左侧品牌墙 · 窄屏降级
+   ==================================================================
+   ≤1100px 时左右分栏会把表单挤窄，改为"顶部品牌条 + 下方表单"。
+
+   关键：品牌条内容必须【居中】。
+   下方表单是居中的（.login-form__wrap 固定 376px 居中），
+   若品牌条仍按桌面态的左上对齐，两块的轴线会错开，
+   看起来就是"顶部文字位置怪怪的"。这里统一到同一条中轴线。
+
+   窄条上只保留品牌 + 主张 + 一句描述：
+   能力点与页脚是噪音，一并隐藏，把首屏高度让给表单。
+
+   单独成文件是为了让 brand-wall.less 保持在 200 行以内（拆法判定：
+   与主样式属同一职责，故收在同一文件夹，由 brand-wall.less 末尾 @import）。
+   ================================================================== */
+
+@media (max-width: 1100px) {
+  .brand-wall {
+    width: 100%;
+    /* 上紧下松：顶部只要压住品牌行，底部要留出与表单的分界呼吸。
+       底 20px 是"能看出分界"的最小值——再多 4px 就可能让整页超出视口。 */
+    padding: 20px 24px 22px;
+    border-right: none;
+    border-bottom: 1px solid var(--login-wall-divider);
+    align-items: center;
+    text-align: center;
+  }
+
+  /* 网格底纹在窄条上会显得脏，直接去掉 */
+  .brand-wall::after {
+    display: none;
+  }
+
+  /* 品牌行居中，否则仍是左上角一坨 */
+  .brand-wall__brand {
+    justify-content: center;
+    gap: 10px;
+  }
+
+  .brand-wall__mark {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    font-size: 15px;
+  }
+
+  .brand-wall__name {
+    font-size: 15px;
+    text-align: left;
+  }
+
+  .brand-wall__body {
+    margin-top: 14px;
+    /* 桌面态用 padding-top 兜底间距；窄条里由 margin 控制即可，
+       否则会多出 28px 把表单挤出首屏 */
+    padding-top: 0;
+    max-width: 100%;
+    /* 让 eyebrow / title / desc 都落在中线 */
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .brand-wall__eyebrow,
+  .brand-wall__feats,
+  .brand-wall__foot {
+    display: none;
+  }
+
+  .brand-wall__title {
+    font-size: 20px;
+    line-height: 1.45;
+    letter-spacing: -0.2px;
+  }
+
+  .brand-wall__desc {
+    margin-top: 8px;
+    font-size: 12.5px;
+    line-height: 1.75;
+    /* 24em 是"两行排满"的量级：
+       用 34em 时会在末行只落下两三个字（"痕。"），断词很难看 */
+    max-width: 24em;
+    /* 超过两行就截断，保证窄条高度可控（避免把表单挤出首屏） */
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+}
+
+@media (max-width: 560px) {
+  .brand-wall {
+    padding: 18px 20px 20px;
+  }
+
+  /* 手机竖屏：品牌 + 主张已足够，描述省掉，把首屏留给表单 */
+  .brand-wall__title {
+    font-size: 18px;
+  }
+
+  .brand-wall__desc {
+    display: none;
+  }
+}

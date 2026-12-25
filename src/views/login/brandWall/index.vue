@@ -1,74 +1,77 @@
 <template>
-    <header class="login-brand">
-        <span class="login-mark">
-            <svg
-                viewBox="0 0 24 24"
-                width="17"
-                height="17"
-                fill="none"
-                stroke="#fff"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-            >
-                <path d="M12 20h9" />
-                <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
-            </svg>
-        </span>
-        <span class="login-brand__name">{{ systemName }}</span>
-        <span class="login-brand__sub">BLOG ADMIN</span>
-    </header>
+    <aside class="brand-wall">
+        <div class="brand-wall__brand">
+            <span class="brand-wall__mark">
+                <el-icon><Notebook /></el-icon>
+            </span>
+            <span class="brand-wall__name">
+                {{ systemName }}
+                <small>博客后台</small>
+            </span>
+        </div>
+
+        <div class="brand-wall__body">
+            <span class="brand-wall__eyebrow">
+                <i></i>
+                记录 · 分享 · 留存
+            </span>
+            <h1 class="brand-wall__title">
+                写下的每一篇，<br />
+                都在<em>这里</em>。
+            </h1>
+            <p class="brand-wall__desc">
+                文章、分类、日记与友链一处打理，文件与备份也顺手照看。
+            </p>
+
+            <ul class="brand-wall__feats">
+                <li v-for="item in feats" :key="item.title" class="brand-wall__feat">
+                    <span class="brand-wall__feat-icon">
+                        <el-icon><component :is="item.icon" /></el-icon>
+                    </span>
+                    <span class="brand-wall__feat-body">
+                        <b>{{ item.title }}</b>
+                        <span>{{ item.desc }}</span>
+                    </span>
+                </li>
+            </ul>
+        </div>
+
+        <div class="brand-wall__foot">
+            <span>© {{ year }} {{ systemName }}</span>
+            <span>v{{ version }}</span>
+        </div>
+    </aside>
 </template>
 
 <script lang="ts" setup>
+import { Notebook, CircleCheck, Key, OfficeBuilding } from '@element-plus/icons-vue'
+
 /**
- * 登录页品牌墙
+ * 系统名与版本号
  *
- * 视觉沿用 blog 的 A 方案（teal 青绿 / 冷白），只把「品牌行」从登录页里
- * 拆成独立组件，结构与参考工程 brandWall 对齐。
- * 站点名走构建期注入的 SYSTEM_NAME，与侧边栏/底栏同源。
+ * SYSTEM_NAME 由 .env.* 在【构建期】替换（vite.plugins/envReplace.ts）；
+ * 开发态不替换时浏览器里没有 process，故必须先判断 process 是否存在，
+ * 否则开发环境会直接抛 ReferenceError。
  */
-const systemName = String(process.env.SYSTEM_NAME || 'MyBlog')
+const systemName = typeof process !== 'undefined'
+    ? String(process.env.SYSTEM_NAME || 'MyBlog')
+    : 'MyBlog'
+
+const version = String(import.meta.env.VITE_APP_VERSION || '0.0.1')
+const year = new Date().getFullYear()
+
+/**
+ * 三条能力点
+ *
+ * 只写博客后台真实负责的事（内容 / 文件 / 备份），文案面向写作者，不出现技术术语。
+ */
+const feats = [
+    { title: '内容管理', desc: '文章、分类、日记与友链一处维护', icon: CircleCheck },
+    { title: '文件管理', desc: '上传文件、随时查看空间用量', icon: Key },
+    { title: '数据备份', desc: '一键备份，可下载可清理', icon: OfficeBuilding }
+]
 </script>
 
-<style scoped>
-.login-brand {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 32px;
-}
-
-.login-mark {
-    width: 34px;
-    height: 34px;
-    flex: none;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 9px;
-    background: linear-gradient(135deg, var(--login-brand-light), var(--login-brand));
-    box-shadow: 0 4px 10px var(--login-brand-mark-shadow);
-}
-
-.login-brand__name {
-    font-size: 15px;
-    font-weight: 600;
-    letter-spacing: 0.2px;
-    color: var(--login-ink);
-}
-
-.login-brand__sub {
-    margin-left: auto;
-    font-size: 11px;
-    font-weight: 400;
-    letter-spacing: 1px;
-    color: var(--login-muted);
-}
-
-@media (max-width: 560px) {
-    .login-brand {
-        margin-bottom: 26px;
-    }
-}
+<style lang="less" scoped>
+@import './brand-wall.less';
 </style>

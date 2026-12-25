@@ -1,10 +1,8 @@
 <template>
-    <div>
-        <div style="text-align: left;padding:10px 15px;margin-bottom:15px;">
-            您确认要删除 
-            <span style="color:red;font-size:18px;">{{ props.data.length }}</span>
-            条数据吗？删除后不可恢复！
-        </div>
+    <div class="confirm-delete-text">
+        您确认要删除
+        <span class="confirm-delete-count">{{ props.data.length }}</span>
+        条数据吗？删除后不可恢复！
     </div>
 </template>
 <script lang="ts" setup>
@@ -28,3 +26,16 @@ initModal({
     }
 })
 </script>
+<style scoped>
+.confirm-delete-text {
+    text-align: left;
+    line-height: 1.7;
+}
+
+.confirm-delete-count {
+    color: #f56c6c;
+    font-size: 18px;
+    font-weight: 600;
+    margin: 0 2px;
+}
+</style>

@@ -2,59 +2,74 @@
     <div class="usage-compare">
         <div class="section-head">
             <span class="section-title">占用对照</span>
-            <a-tag v-if="allConsistent" color="green" class="head-tag">
+            <el-tag
+                v-if="allConsistent"
+                type="success"
+                size="small"
+                class="head-tag"
+            >
                 记录值与真实值一致
-            </a-tag>
-            <a-tag v-else color="orange" class="head-tag">
+            </el-tag>
+            <el-tag
+                v-else
+                type="warning"
+                size="small"
+                class="head-tag"
+            >
                 存在偏差，见「差值」列
-            </a-tag>
+            </el-tag>
         </div>
 
-        <a-table
-            :columns="columns"
-            :data-source="rows"
-            :pagination="false"
-            :scroll="{ x: 640 }"
+        <el-table
+            :data="rows"
             size="small"
             row-key="key"
+            border
         >
-            <template #bodyCell="{ column, record }">
-                <template v-if="column.dataIndex === 'label'">
-                    <span>{{ record.label }}</span>
-                    <span class="binding">{{ record.binding }}</span>
+            <el-table-column label="项目" prop="label" min-width="200">
+                <template #default="{ row }">
+                    <span>{{ row.label }}</span>
+                    <span class="binding">{{ row.binding }}</span>
                 </template>
+            </el-table-column>
 
-                <template v-else-if="column.dataIndex === 'record'">
-                    <span class="num">{{ formatCapacity(record.record) }}</span>
+            <el-table-column label="记录值（D1）" width="140" align="right">
+                <template #default="{ row }">
+                    <span class="num">{{ formatCapacity(row.record) }}</span>
                 </template>
+            </el-table-column>
 
-                <template v-else-if="column.dataIndex === 'real'">
-                    <template v-if="record.available">
-                        <span class="num">{{ formatCapacity(record.real) }}</span>
-                        <a-tooltip v-if="record.complete === false" title="对象超过 10 万个，只累加了前 10 万个">
+            <el-table-column label="真实值（ListObjects）" width="180" align="right">
+                <template #default="{ row }">
+                    <template v-if="row.available">
+                        <span class="num">{{ formatCapacity(row.real) }}</span>
+                        <el-tooltip v-if="row.complete === false" content="对象超过 10 万个，只累加了前 10 万个" placement="top">
                             <span class="partial">部分</span>
-                        </a-tooltip>
+                        </el-tooltip>
                     </template>
                     <span v-else class="dim">未绑定</span>
                 </template>
+            </el-table-column>
 
-                <template v-else-if="column.dataIndex === 'objects'">
-                    <span class="num">{{ record.recordObjects }}</span>
-                    <span class="num dim"> / {{ record.available ? record.realObjects : '—' }}</span>
+            <el-table-column label="对象数（记录 / 真实）" width="180" align="right">
+                <template #default="{ row }">
+                    <span class="num">{{ row.recordObjects }}</span>
+                    <span class="num dim"> / {{ row.available ? row.realObjects : '—' }}</span>
                 </template>
+            </el-table-column>
 
-                <!-- 差值为 0 一律留一个淡破折号：三行都写「一致」与顶部那个标签重复，
-                     反而多了三个视觉噪点 -->
-                <template v-else-if="column.dataIndex === 'diff'">
-                    <span v-if="!record.available || record.diff === 0" class="dim">—</span>
-                    <a-tooltip v-else :title="diffTip(record.diff)">
-                        <span class="num" :class="record.diff > 0 ? 'over' : 'under'">
-                            {{ record.diff > 0 ? '+' : '-' }}{{ formatCapacity(Math.abs(record.diff)) }}
+            <el-table-column label="差值" width="110" align="right">
+                <template #default="{ row }">
+                    <!-- 差值为 0 一律留一个淡破折号：三行都写「一致」与顶部那个标签重复 -->
+                    <span v-if="!row.available || row.diff === 0" class="dim">—</span>
+                    <el-tooltip v-else :content="diffTip(row.diff)" placement="top">
+                        <span class="num" :class="row.diff > 0 ? 'over' : 'under'">
+                            {{ row.diff > 0 ? '+' : '-' }}{{ formatCapacity(Math.abs(row.diff)) }}
                         </span>
-                    </a-tooltip>
+                    </el-tooltip>
                 </template>
-            </template>
-        </a-table>
+            </el-table-column>
+        </el-table>
 
         <div class="hint">
             <strong>记录值</strong>取自 D1 的 <code>SUM(size)</code>，上传拦截用它，秒级响应；
@@ -75,15 +90,6 @@ const props = defineProps({
         default: () => ({})
     }
 })
-
-/* 数字列右对齐：三行数字位数不同，左对齐时小数点参差，右对齐才能一眼比大小 */
-const columns = [
-    { title: '项目', dataIndex: 'label', key: 'label' },
-    { title: '记录值（D1）', dataIndex: 'record', key: 'record', width: 130, align: 'right' },
-    { title: '真实值（ListObjects）', dataIndex: 'real', key: 'real', width: 160, align: 'right' },
-    { title: '对象数（记录 / 真实）', dataIndex: 'objects', key: 'objects', width: 160, align: 'right' },
-    { title: '差值', dataIndex: 'diff', key: 'diff', width: 110, align: 'right' }
-]
 
 const rows = computed(() => {
     const disk = props.info.disk || {}
@@ -157,9 +163,7 @@ function diffTip(value) {
 }
 
 .head-tag {
-    margin-inline-end: 0;
     font-size: 12px;
-    line-height: 18px;
 }
 
 .binding {

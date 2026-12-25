@@ -1,6 +1,5 @@
 
 import { v4 as uuidv4 } from 'uuid'
-import type { Router } from 'vue-router'
 export function createUUID() {
     return uuidv4()
 }
@@ -12,8 +11,8 @@ export function createUUID() {
  * @returns 防抖后的函数
  */
 export function debounce(func: Function, duration = 500) {
-    let timerId: ReturnType<typeof setTimeout> | null = null
-    return function(this: unknown, ...args: unknown[]) {
+    let timerId: any = null
+    return function(this: any, ...args: any) {
         if (timerId !== null) {
             clearTimeout(timerId)
         }
@@ -26,12 +25,12 @@ export function debounce(func: Function, duration = 500) {
 /**
  * 判断对象类型
  */
-export const getType = (obj: unknown) => {
+export const getType = (obj: any) => {
     // Object,Array,Date,RegExp,Function,Null,Undefined,Number,String,Boolean
     return Object.prototype.toString.call(obj).slice(8, -1).toLowerCase()
 }
 
-export function toObject(obj: unknown){
+export function toObject(obj: any){
     if(typeof obj === 'function'){
         return obj()
     }
@@ -58,7 +57,7 @@ export const ObjectType = {
  * @param {*} value - 要检查的值
  * @returns {boolean} - 是否为有效值
  */
-export function isValidValue(value: unknown) {
+export function isValidValue(value: any) {
     // 处理null和undefined
     if (value === null || value === undefined) {
         return false
@@ -87,7 +86,7 @@ export function isValidValue(value: unknown) {
     return true
 }
 
-export function isNumber(value: unknown) {
+export function isNumber(value: any) {
     return /^-?\d*\.?\d+$/.test(String(value))
 }
 
@@ -268,24 +267,24 @@ export function decodeString(keyStr: string, s: string) {
     return e
 }
 // 批量加解密
-export const handleEncodemultiple = (obj: Record<string, unknown>, key: string, fieles: Array<string>) => {
+export const handleEncodemultiple = (obj: any, key: string, fieles: Array<string>) => {
     Object.keys(obj).map((item) => {
         fieles.forEach((f) => {
             if (f === item) {
                 let v = obj[item]
-                v = encodeString(key, String(v))
+                v = encodeString(key, v)
                 obj[item] = v
             }
         })
     })
     return obj
 }
-export const handleDecodemultiple = (obj: Record<string, unknown>, key: string, fieles: Array<string>) => {
+export const handleDecodemultiple = (obj: any, key: string, fieles: Array<string>) => {
     Object.keys(obj).map((item) => {
         fieles.forEach((f) => {
             if (f === item) {
                 let v = obj[item]
-                v = decodeString(key, String(v))
+                v = decodeString(key, v)
                 obj[item] = v
             }
         })
@@ -294,7 +293,7 @@ export const handleDecodemultiple = (obj: Record<string, unknown>, key: string, 
 }
 
 // 处理列表项点击事件
-export const handleItemClick = (obj: Record<string, string>, url: string, router: Router, mergeQuery: boolean = true, openInNewWindow: boolean = false) => {
+export const handleItemClick = (obj: any, url: string, router: any, mergeQuery: boolean = true, openInNewWindow: boolean = false) => {
     // 获取当前路由的查询参数
     const currentQuery = router.currentRoute.value.query
     // console.log(`当前路由对象`, router.currentRoute.value);

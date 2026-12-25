@@ -1,0 +1,64 @@
+/* ==================================================================
+   登录页外壳：左右分栏
+   ==================================================================
+   左侧 47% 品牌墙 / 右侧表单区。比例取自 child 首页
+   （3D 舞台 50% + 内容区），这里略收左墙宽度，让表单有足够横向空间。
+
+   注意：样式一律挂在 .login-page 或其后代上，
+   不使用 :global(body) 之类，避免影响后台页面。
+   ================================================================== */
+
+.login-page {
+  display: flex;
+  width: 100%;
+  /* 必须用 height + overflow-y 而不是 min-height：
+     全局 main.css 里有 `body { overflow: hidden !important }`，
+     页面自身不能靠 body 滚动。内容超过视口时（窄屏堆叠、矮窗口），
+     由 .login-page 自己滚，否则底部按钮会被直接裁掉。
+     高度仍取 100vh，保证分栏两块能撑满一屏。 */
+  height: 100vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  /* 主题变量由 theme.less 注入，兜底色写死一份，
+     防止变量注入失败时整页变成透明/继承色 */
+  background: var(--login-form-bg, #ffffff);
+  font-family: 'Microsoft YaHei', 'Helvetica Neue', 'Hiragino Sans GB', '黑体', Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ConfigProvider 不产生 DOM，左右两块直接是 .login-page 的 flex 子项。
+   这里只兜一个 min-width:0，防止长文本（品牌名、SSO 提示）把栅格撑破。 */
+.login-page > * {
+  min-width: 0;
+}
+
+/* ---------------- 窄屏：上下堆叠 ----------------
+   ≤1100px 左右分栏会把表单挤窄，改为"顶部品牌条 + 下方表单"。
+
+   堆叠后总高必然超过视口（品牌条 + 完整表单），
+   所以 .login-page 必须是滚动容器：flex-direction 改列，
+   两块都加 flex: none，让它们按内容自然高度排列、不被压缩。 */
+
+@media (max-width: 1100px) {
+  .login-page {
+    flex-direction: column;
+  }
+
+  .login-page > * {
+    flex: none;
+  }
+}
+
+/* 矮窗口（如笔记本 768 高 + 开发者工具占位）：
+   左右分栏在纵向空间不足时也允许整页滚动，
+   否则左右两块都被压扁，表单底部会被裁。
+   桌面分栏下两块高度由 100vh 决定，这里只补一个最小高度。 */
+@media (min-width: 1101px) {
+  .login-page > .brand-wall,
+  .login-page > .login-form {
+    min-height: 100%;
+  }
+}

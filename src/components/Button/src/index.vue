@@ -1,44 +1,49 @@
 <template>
-    <a-button
+    <el-button
         v-if="toObject(defaultOptions.visible)"
-        :type="defaultOptions.type"
+        :class="{ 'c-button--compact': compact }"
+        :type="buttonType"
         :size="defaultOptions.size"
-        :ghost="defaultOptions.ghost"
-        :status="defaultOptions.status"
-        :danger="defaultOptions.danger"
+        :plain="!!defaultOptions.ghost"
+        :dashed="isDashed"
+        :text="isText"
+        :link="isLink"
         :title="defaultOptions.title"
         :loading="defaultOptions.loading"
         :disabled="toObject(defaultOptions.disabled)"
         @click="handleClick"
     >
-        <component :is="buttonIcon" v-if="typeof buttonIcon === 'function' "></component>
+        <el-icon v-if="buttonIcon">
+            <component :is="buttonIcon" />
+        </el-icon>
         <template v-if="props.title">
             <span>{{ props.title }}</span>
         </template>
         <template v-else>
             <slot></slot>
         </template>
-    </a-button>
+    </el-button>
 </template>
 
 <script lang="ts" setup>
 import { computed, unref } from 'vue'
-import { message } from 'ant-design-vue'
+import { ElMessage } from 'element-plus'
+import {
+    Plus,
+    Edit,
+    View,
+    Delete,
+    Close,
+    FullScreen,
+    Upload,
+    Download,
+    Search,
+    RefreshLeft,
+    Setting,
+    Refresh,
+    Check
+} from '@element-plus/icons-vue'
 import { getType, toObject } from '@/utils/utils'
-import { 
-    PlusOutlined, 
-    EditOutlined, 
-    EyeOutlined, 
-    DeleteOutlined, 
-    CloseOutlined, 
-    FullscreenOutlined,
-    UploadOutlined,
-    DownloadOutlined,
-    SearchOutlined,
-    RollbackOutlined,
-    SettingOutlined,
-    ReloadOutlined
-} from '@ant-design/icons-vue'
 
 // 接收父层数据
 const props = defineProps({
@@ -56,6 +61,11 @@ const props = defineProps({
     onClick: {
         type: Function,
         default: () => {}
+    },
+    // 紧凑型按钮：更小的内边距与字高，用于工具栏/树面板等空间有限区域
+    compact: {
+        type: Boolean,
+        default: false
     }
 })
 
@@ -79,38 +89,63 @@ const defaultOptions = computed(() => {
     return newValue
 })
 
+/**
+ * antd 的按钮语义 → el-button 语义
+ *
+ * antd：type(primary/dashed/text/link) + ghost + danger + status
+ * el  ：type(default/primary/success/warning/info/danger) + plain + dashed + text + link
+ * ghost → plain：项目里业务页的按钮几乎都靠 ghost 表达「描边、无底色」。
+ */
+const normalizeType = computed(() => {
+    const ops = unref(defaultOptions)
+    if (ops.danger || ops.status === 'error') { return 'danger' }
+    if (ops.status === 'warning') { return 'warning' }
+    if (ops.status === 'success') { return 'success' }
+    const type = ops.type
+    if (type === 'text' || type === 'link') { return '' }
+    if (['primary', 'success', 'warning', 'info', 'danger'].includes(type)) { return type }
+    return 'default'
+})
+
+const buttonType = computed(() => normalizeType.value)
+const isText = computed(() => unref(defaultOptions).type === 'text')
+const isLink = computed(() => unref(defaultOptions).type === 'link')
+const isDashed = computed(() => unref(defaultOptions).type === 'dashed')
+
 const buttonIconOptions = {
-    view: EyeOutlined,
-    add: PlusOutlined,
-    edit: EditOutlined,
-    delete: DeleteOutlined,
-    remove: DeleteOutlined,
-    close: CloseOutlined,
-    fullscreen: FullscreenOutlined,
-    upload: UploadOutlined,
-    import: UploadOutlined,
-    download: DownloadOutlined,
-    search: SearchOutlined,
-    reset: RollbackOutlined,
-    set: SettingOutlined,
-    refresh: ReloadOutlined,
-    ReloadOutlined: ReloadOutlined
+    view: View,
+    add: Plus,
+    edit: Edit,
+    delete: Delete,
+    remove: Delete,
+    close: Close,
+    fullscreen: FullScreen,
+    upload: Upload,
+    import: Upload,
+    download: Download,
+    search: Search,
+    reset: RefreshLeft,
+    set: Setting,
+    refresh: Refresh,
+    // 保存/提交类按钮
+    save: Check,
+    check: Check,
+    submit: Check,
+    ReloadOutlined: Refresh
 }
 
 // 包装 onClick 事件
 const handleClick = () => {
-    // 如果没有传入 onClick，直接返回，不显示成功提示
     return props.onClick().then((option) => {
         try {
             if(option._isShowMessage===false){
                 return;
             }
         } catch {
-      
+
         }
-        message.success('操作成功')
+        ElMessage.success('操作成功')
     }).catch(() => {
-        // 错误已在上一级处理，这里只需终止链，不创建新的 rejected promise
         return undefined
     })
 }
@@ -130,13 +165,16 @@ const buttonIcon = computed(() => {
 })
 
 </script>
+
 <style scoped>
-/* button[status='success']{
-  color: #00b96b;
-  border-color: #00b96b;
+.c-button--compact {
+    height: 24px;
+    padding: 0 8px;
+    font-size: 12px;
+    border-radius: var(--app-radius-button);
 }
-button[status='success']:hover{
-  color: #00b96b !important;
-  border-color: #00b96b !important;
-} */
+
+.c-button--compact :deep(.el-icon) {
+    font-size: 14px;
+}
 </style>

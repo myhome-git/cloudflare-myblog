@@ -5,9 +5,9 @@
                 <span class="metric-label">已用</span>
                 <span class="metric-value">{{ usedText }}</span>
                 <span v-if="disk.limited" class="metric-sub">/ {{ maxText }}</span>
-                <a-tooltip title="1 GB = 1,000,000,000 字节，与 Cloudflare 的额度、计费口径一致">
-                    <InfoCircleOutlined class="metric-icon" />
-                </a-tooltip>
+                <el-tooltip content="1 GB = 1,000,000,000 字节，与 Cloudflare 的额度、计费口径一致" placement="top">
+                    <el-icon class="metric-icon"><InfoFilled /></el-icon>
+                </el-tooltip>
             </div>
 
             <div class="metric">
@@ -26,13 +26,13 @@
             </div>
         </div>
 
-        <a-progress
+        <el-progress
             v-if="disk.limited"
-            :percent="percent"
+            :percentage="percent"
             :status="progressStatus"
-            :show-info="false"
-            :stroke-color="progressColor"
+            :show-text="false"
             :stroke-width="6"
+            :color="progressColor"
             class="usage-progress"
         />
 
@@ -47,7 +47,7 @@
 
 <script setup>
 import { computed } from 'vue'
-import { InfoCircleOutlined } from '@ant-design/icons-vue'
+import { InfoFilled } from '@element-plus/icons-vue'
 import { formatCapacity } from '@/hooks/useUploadFile'
 
 const props = defineProps({
@@ -69,9 +69,9 @@ const progressStatus = computed(() => {
         return 'exception'
     }
     if (percent.value >= 80) {
-        return 'active'
+        return 'warning'
     }
-    return 'normal'
+    return 'success'
 })
 
 const progressColor = computed(() => {
@@ -81,7 +81,7 @@ const progressColor = computed(() => {
     if (percent.value >= 80) {
         return '#faad14'
     }
-    return 'var(--app-primary)'
+    return 'var(--app-primary, #0d9488)'
 })
 
 /** 使用率数值与进度条同步变色，一眼能看出是否接近上限 */
@@ -139,8 +139,9 @@ const percentClass = computed(() => {
 
 .metric-icon {
     color: var(--app-text-dim, rgba(0, 0, 0, 0.45));
-    font-size: 12px;
+    font-size: 13px;
     cursor: help;
+    vertical-align: middle;
 }
 
 .metric-extra {
@@ -152,10 +153,6 @@ const percentClass = computed(() => {
 
 .usage-progress {
     margin: 6px 0 0;
-}
-
-.usage-progress :deep(.ant-progress-outer) {
-    padding-right: 0;
 }
 
 .usage-hint {

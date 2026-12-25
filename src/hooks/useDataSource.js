@@ -45,6 +45,22 @@ export default function(config = {}) {
             return api[option.type](option.data || option.params).then((res) => {
                 return res.content || {}
             }).catch(() => ({}))
+        } else if(option.type === 'attr'){
+            const params = option.data || option.params || {}
+            if(!params.type || !params.code){
+                return Promise.resolve([])
+            }
+            return api[option.type](params).then((res) => {
+                return res || []
+            }).catch(() => [])
+        } else if(option.type === 'base_data_type'){
+            return api[option.type](option.data || option.params).then((res = []) => {
+                return res.map((item) => ({
+                    ...item,
+                    label: item.code_name || item.code,
+                    value: item.code
+                }))
+            }).catch(() => [])
         }
         return Promise.resolve(option || [])
     }

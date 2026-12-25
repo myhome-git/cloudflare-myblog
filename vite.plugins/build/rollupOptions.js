@@ -12,10 +12,10 @@ export default {
 
             // Vue 全家桶（vue / vue-router / pinia / @vueuse）
             if (inNode('vue') || inNode('@vue') || inNode('vue-router') || inNode('pinia') || inNode('@vueuse')) return 'chunk-vue'
-            // @ant-design/icons-vue 不参与手动分组：静态显式导入的图标随使用方打包，动态全量导入自动形成懒加载 chunk
-            if (inNode('@ant-design/icons-vue')) return
-            // Ant Design Vue（其余 @ant-design/* 如 cssinjs、icons-svg 仍随 antd）
-            if (inNode('ant-design-vue') || inNode('@ant-design')) return 'chunk-antd'
+            // Element Plus 图标不参与手动分组：静态显式导入的图标随使用方打包，动态全量导入自动形成懒加载 chunk
+            if (inNode('@element-plus/icons-vue')) return
+            // Element Plus（UI 组件库唯一实现）
+            if (inNode('element-plus') || inNode('@element-plus')) return 'chunk-element'
             // vxe 表格系列（vxe-table / vxe-pc-ui / @vxe-ui/core / xe-utils / dom-zindex，自包含依赖簇）
             if (inNode('@vxe-ui') || inNode('vxe-table') || inNode('vxe-pc-ui') || inNode('xe-utils') || inNode('dom-zindex')) return 'chunk-vxe'
             // markdown 编辑器（仅 md-editor-v3 及其内核,不含 @babel/runtime 共享 helpers）

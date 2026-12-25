@@ -1,0 +1,272 @@
+/* ==================================================================
+   右侧表单区 (Element Plus)
+   ==================================================================
+   宽度 376px 是"输入框在 1440 宽屏下不显窄"的经验值；
+   整个表单块在区域内垂直居中，与左侧品牌墙的主体同高。
+
+   所有色值走 theme.less 的变量，浅/深两套自动切换。
+   ================================================================== */
+
+.login-form {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 32px 48px;
+  background: var(--login-form-bg);
+  color: var(--login-text);
+}
+
+/* ---------------- 顶部辅助行 ---------------- */
+
+.login-form__top {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--login-text-dim);
+}
+
+.login-form__muted {
+  color: var(--login-text);
+  opacity: 0.72;
+}
+
+/* ---------------- 表单主体 ---------------- */
+
+.login-form__wrap {
+  /* 用 max-width 而不是固定 width：
+     固定 376px 在窄屏（<420）会撑破父容器，导致右侧被裁。
+     max-width 让它在宽屏保持 376、窄屏自动收缩。 */
+  width: 100%;
+  max-width: 376px;
+  margin: auto;
+  /* 左右自身居中，靠 margin-block:auto 做垂直居中 */
+}
+
+.login-form__title {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+  color: var(--login-text);
+}
+
+.login-form__sub {
+  margin: 9px 0 34px;
+  font-size: 13.5px;
+  color: var(--login-text-dim);
+}
+
+.login-form__body :deep(.el-form-item) {
+  margin-bottom: 18px;
+}
+
+.login-form__body :deep(.el-form-item__label) {
+  padding: 0;
+  margin-bottom: 8px;
+  line-height: 1.4;
+}
+
+.login-form__label {
+  font-size: 13px;
+  color: var(--login-text);
+  opacity: 0.82;
+}
+
+/* ---------------- 输入框 ----------------
+   Element 控件尺寸/圆角通过覆盖样式对齐 child：
+   高 44px、圆角 8px、1px 描边、聚焦时主色描边 + 3px 柔光圈。 */
+
+.login-form__body :deep(.el-input__wrapper) {
+  height: 44px;
+  padding: 0 12px;
+  font-size: 14px;
+  border-radius: 8px;
+  background: var(--login-input-bg);
+  box-shadow: 0 0 0 1px var(--login-border) inset;
+  transition: box-shadow 0.18s, background 0.18s;
+}
+
+.login-form__body :deep(.el-input__wrapper:hover) {
+  box-shadow: 0 0 0 1px var(--login-border) inset;
+}
+
+.login-form__body :deep(.el-input__wrapper.is-focus) {
+  box-shadow: 0 0 0 1px var(--login-primary) inset, 0 0 0 3px var(--login-focus-ring);
+}
+
+.login-form__body :deep(.el-input__inner) {
+  height: 42px;
+  color: var(--login-text);
+  background: transparent;
+}
+
+.login-form__body :deep(.el-input__inner::placeholder) {
+  color: var(--login-text-dim);
+}
+
+.login-form__body :deep(.el-input__prefix) {
+  margin-inline-end: 8px;
+  color: var(--login-text-dim);
+}
+
+/* 校验失败时保持 Element 错误色（is-error 挂在 el-form-item 上） */
+.login-form__body :deep(.el-form-item.is-error .el-input__wrapper) {
+  box-shadow: 0 0 0 1px #ff4d4f inset;
+}
+
+/* ---------------- 记住用户名 / 忘记密码 ---------------- */
+
+.login-form__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 4px 0 26px;
+  font-size: 13px;
+}
+
+.login-form__row :deep(.el-checkbox) {
+  height: auto;
+  color: var(--login-text);
+  opacity: 0.78;
+}
+
+.login-form__row :deep(.el-checkbox__inner) {
+  border-radius: 4px;
+  border-color: var(--login-border);
+  /* 只覆盖【未选中】态的底：选中态的底色是主色，
+     若在这里统一写 background，会把选中态一起盖掉，出现"勾了却看不见" */
+  background: transparent;
+}
+
+/* 选中态：实心主色 + 反色对勾 */
+.login-form__row :deep(.el-checkbox__input.is-checked .el-checkbox__inner) {
+  background: var(--login-primary);
+  border-color: var(--login-primary);
+}
+
+.login-form__row :deep(.el-checkbox__input.is-checked .el-checkbox__inner::after) {
+  border-color: var(--login-on-primary);
+}
+
+.login-form__row :deep(.el-checkbox__inner:hover) {
+  border-color: var(--login-primary);
+}
+
+/* 回到前台首页 */
+.login-form__forgot {
+  color: var(--login-primary);
+  text-decoration: none;
+  transition: color 0.18s;
+}
+
+.login-form__forgot:hover {
+  color: var(--login-primary-hover);
+}
+
+/* ---------------- 登录按钮 ----------------
+   child 的主按钮：实心主色、8px 圆角、轻阴影，悬停只加深不位移。 */
+
+.login-form__submit {
+  width: 100%;
+  height: 46px;
+  font-size: 15px;
+  font-weight: 500;
+  border: 0;
+  border-radius: 8px;
+  color: var(--login-on-primary);
+  background: var(--login-primary);
+  box-shadow: var(--login-btn-shadow);
+  transition: background 0.18s, box-shadow 0.18s;
+}
+
+.login-form__submit:hover,
+.login-form__submit:focus {
+  color: var(--login-on-primary);
+  background: var(--login-primary-hover);
+  box-shadow: var(--login-btn-shadow);
+}
+
+/* ---------------- SSO 提示 ---------------- */
+
+.login-form__sso {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 22px 0 0;
+  font-size: 12.5px;
+  color: var(--login-text-dim);
+}
+
+.login-form__sso i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--login-primary);
+}
+
+/* ---------------- 页脚 ---------------- */
+
+.login-form__foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  /* 表单区在窄屏是 margin:auto 居中，wrap 与 foot 之间的 auto 间距
+     会被吸走，这里补一段固定间距，否则 SSO 提示与底栏会贴在一起 */
+  margin-top: 16px;
+  font-size: 12px;
+  color: var(--login-text-dim);
+}
+
+/* ---------------- 窄屏 ---------------- */
+
+@media (max-width: 1100px) {
+  .login-form {
+    /* 左墙变成顶部品牌条后，表单占满剩余高度，内容仍居中。
+       底部 padding 收小：堆叠布局下总高容易超出视口一截，
+       能省 20px 就能让整页在 686 高的窗口里直接放下、不用滚。 */
+    padding: 24px 28px 24px;
+  }
+
+  .login-form__wrap {
+    margin: auto;
+  }
+
+  .login-form__top {
+    display: none;
+  }
+
+  /* 堆叠态空间紧张，标题下的说明与 SSO 提示各收紧一档 */
+  .login-form__sub {
+    margin-bottom: 22px;
+  }
+
+  .login-form__sso {
+    margin-top: 16px;
+  }
+}
+
+@media (max-width: 560px) {
+  .login-form {
+    padding: 20px 20px 24px;
+  }
+
+  .login-form__wrap {
+    width: 100%;
+  }
+
+  .login-form__title {
+    font-size: 24px;
+  }
+
+  .login-form__sub {
+    margin-bottom: 24px;
+  }
+
+  .login-form__foot {
+    font-size: 11.5px;
+  }
+}

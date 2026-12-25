@@ -1,24 +1,26 @@
 <template>
-    <a-upload
+    <el-upload
         v-model:file-list="fileList"
-        v-model:headers="headers"
         name="file"
         :action="props.url"
-        :show-upload-list="false"
+        :headers="headers"
+        :show-file-list="false"
         :before-upload="beforeUpload"
-        @change="handleChange"
+        :on-success="handleSuccess"
+        :on-error="handleError"
     >
-        <a-button type="primary" ghost>
-            <upload-outlined></upload-outlined>
+        <el-button type="primary" plain>
+            <el-icon>
+                <Upload />
+            </el-icon>
             上传文件
-        </a-button>
-    </a-upload>
+        </el-button>
+    </el-upload>
 </template>
 <script lang="ts" setup>
 import { ref } from 'vue';
-import { message } from 'ant-design-vue';
-import { UploadOutlined } from '@ant-design/icons-vue';
-import type { UploadChangeParam } from 'ant-design-vue';
+import { ElMessage } from 'element-plus';
+import { Upload } from '@element-plus/icons-vue';
 
 const props = defineProps({
     url: {
@@ -34,29 +36,28 @@ const headers = ref({
     tempfilename: ""
 });
 
+/**
+ * 上传前把文件名塞进请求头（后端按 tempfilename 落临时文件）。
+ * el-upload 在发请求时才读取 headers，所以这里直接改响应式对象即可。
+ */
 const beforeUpload = (file: any) => {
-    const value = headers.value;
-    value.tempfilename = encodeURIComponent(file.name);
+    headers.value.tempfilename = encodeURIComponent(file.name);
     return true;
 }
 
-const handleChange = (info: UploadChangeParam) => {
-    if (info.file.status !== 'uploading') {
-    // console.log(info.file, info.fileList);
+const handleSuccess = (response: any, uploadFile: any) => {
+    try {
+        emit("onUploadSuccess", response?.result);
+    } catch (error: any) {
+        console.error(error?.message);
     }
-    if (info.file.status === 'done') {
-        console.log(info);
-        try {
-            const response = info.file.response;
-            emit("onUploadSuccess",response.result);
-        } catch (error: any) {
-            console.error(error.message);
-        }
-        message.success(`${info.file.name} file uploaded successfully`);
-    } else if (info.file.status === 'error') {
-        message.error(`${info.file.name} file upload failed.`);
-    }
-};
+    ElMessage.success(`${uploadFile?.name} file uploaded successfully`);
+}
+
+const handleError = (error: Error, uploadFile: any) => {
+    console.error(error?.message);
+    ElMessage.error(`${uploadFile?.name} file upload failed.`);
+}
 
 const fileList = ref([]);
 </script>

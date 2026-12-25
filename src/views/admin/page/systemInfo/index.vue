@@ -1,29 +1,25 @@
 <template>
-    <div class="system-info">
-        <a-spin :spinning="loading && !loaded">
-            <UsageOverview :disk="info.disk">
-                <template #extra>
-                    <span v-if="checkedText" class="checked-at">{{ checkedText }} 统计</span>
-                    <a-button size="small" :loading="loading" @click="load">
-                        <template #icon>
-                            <ReloadOutlined />
-                        </template>
-                        重新统计
-                    </a-button>
-                </template>
-            </UsageOverview>
+    <div v-loading="loading && !loaded" class="system-info">
+        <UsageOverview :disk="info.disk">
+            <template #extra>
+                <span v-if="checkedText" class="checked-at">{{ checkedText }} 统计</span>
+                <el-button size="small" :loading="loading" @click="load">
+                    <el-icon class="btn-icon"><Refresh /></el-icon>
+                    重新统计
+                </el-button>
+            </template>
+        </UsageOverview>
 
-            <a-divider class="divider" />
+        <el-divider class="divider" />
 
-            <UsageCompare :info="info" />
-        </a-spin>
+        <UsageCompare :info="info" />
     </div>
 </template>
 
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue'
-import { message } from 'ant-design-vue'
-import { ReloadOutlined } from '@ant-design/icons-vue'
+import { ElMessage } from 'element-plus'
+import { Refresh } from '@element-plus/icons-vue'
 import api from './api'
 import UsageOverview from './components/UsageOverview.vue'
 import UsageCompare from './components/UsageCompare.vue'
@@ -56,7 +52,7 @@ const checkedText = computed(() => {
 /**
  * 拉取系统信息
  *
- * 真实占用要逐个列出 R2 对象，对象多时会慢一些，所以加载态用整页 spin 兜住。
+ * 真实占用要逐个列出 R2 对象，对象多时会慢一些，所以加载态用整块 spin 兜住。
  */
 async function load() {
     loading.value = true
@@ -70,7 +66,7 @@ async function load() {
         info.checkedAt = result.checkedAt || 0
         loaded.value = true
     } catch (error) {
-        message.error(error?.data?.message || error?.message || '系统信息加载失败')
+        ElMessage.error(error?.data?.message || error?.message || '系统信息加载失败')
     } finally {
         loading.value = false
     }
@@ -87,6 +83,10 @@ onMounted(load)
 .checked-at {
     color: var(--app-text-dim, rgba(0, 0, 0, 0.45));
     font-size: 12px;
+}
+
+.btn-icon {
+    margin-right: 4px;
 }
 
 .divider {

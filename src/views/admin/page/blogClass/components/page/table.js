@@ -7,7 +7,7 @@ import ModalAdd from './modal/add.vue'
 export default function({ permission, pageData, gridRef }) {
     const tabKey = 'table'
     const { getTable } = useGrid({ ref: gridRef, tabKey })
-    const { reload } = getTable(tabKey)
+    const { reload, checkboxData } = getTable(tabKey)
 
     const tableAction = useTableActions({
         permission,
@@ -80,6 +80,35 @@ export default function({ permission, pageData, gridRef }) {
         title: '分类列表',
         tabKey,
         permission,
+        actions: [
+            {
+                title: '新增',
+                code: 'add',
+                onClick() {
+                    return showModal(
+                        ModalAdd,
+                        { data: {} },
+                        { status: 'add', title: '新增分类', width: 520 }
+                    ).then(() => {
+                        reload()
+                    })
+                }
+            },
+            {
+                title: '批量删除',
+                code: 'remove',
+                options: {
+                    disabled() {
+                        return unref(checkboxData).length < 1
+                    }
+                },
+                onClick() {
+                    return api.delete(unref(checkboxData).map((item) => item.id)).then(() => {
+                        reload()
+                    })
+                }
+            }
+        ],
         columns,
         data: (params = {}) => {
             return api.page({ ...params, ...pageData })

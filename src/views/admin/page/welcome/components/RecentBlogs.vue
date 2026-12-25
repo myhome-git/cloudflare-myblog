@@ -1,46 +1,38 @@
 <template>
-    <a-card class="recent-card" :bordered="true">
-        <template #title>
-            <span class="card-title">
-                <FileTextOutlined class="card-title-icon" />
-                最近文章
-            </span>
-        </template>
-        <template #extra>
-            <a class="card-more" @click="handleMore">
-                查看更多
-            </a>
+    <el-card class="recent-card">
+        <template #header>
+            <div class="card-header">
+                <span class="card-title">
+                    <el-icon class="card-title-icon"><Document /></el-icon>
+                    最近文章
+                </span>
+                <a class="card-more" @click="handleMore">
+                    查看更多
+                </a>
+            </div>
         </template>
 
-        <a-table
-            :data-source="blogs"
-            :columns="columns"
-            :pagination="false"
-            size="small"
-            :loading="loading"
-            row-key="id"
-            :show-header="false"
-            :custom-row="customRow"
-        >
-            <template #bodyCell="{ column, record, index }">
-                <template v-if="column.key === 'title'">
-                    <div class="blog-item">
-                        <span class="blog-index">{{ String(index + 1).padStart(2, '0') }}</span>
-                        <a class="blog-title" @click="handleOpen(record)">{{ record.title }}</a>
-                        <span class="blog-time">{{ record.create_time }}</span>
-                    </div>
-                </template>
+        <div v-loading="loading" class="recent-body">
+            <template v-if="blogs.length > 0">
+                <div
+                    v-for="(item, index) in blogs"
+                    :key="item.id || index"
+                    class="blog-item"
+                    @click="handleOpen(item)"
+                >
+                    <span class="blog-index">{{ String(index + 1).padStart(2, '0') }}</span>
+                    <a class="blog-title">{{ item.title }}</a>
+                    <span class="blog-time">{{ item.create_time }}</span>
+                </div>
             </template>
-            <template #emptyText>
-                <a-empty :image="false" description="暂无文章数据" />
-            </template>
-        </a-table>
-    </a-card>
+            <el-empty v-else-if="!loading" description="暂无文章数据" :image-size="60" />
+        </div>
+    </el-card>
 </template>
 
 <script setup>
 import { useRouter } from 'vue-router'
-import { FileTextOutlined } from '@ant-design/icons-vue'
+import { Document } from '@element-plus/icons-vue'
 
 defineProps({
     // 文章列表数据（标题已在父层解码）
@@ -56,16 +48,6 @@ defineProps({
 
 const router = useRouter()
 
-const columns = [
-    { title: '标题', dataIndex: 'title', key: 'title' }
-]
-
-function customRow() {
-    return {
-        class: 'blog-table-row'
-    }
-}
-
 /** 打开前台文章详情（与文章管理页的标题跳转保持一致） */
 function handleOpen(record) {
     if (record?.id) {
@@ -80,27 +62,54 @@ function handleMore() {
 </script>
 
 <style scoped>
+.card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
 .card-title {
     display: inline-flex;
     align-items: center;
     gap: 8px;
     font-size: 15px;
     font-weight: 600;
+    color: var(--app-text, rgba(0, 0, 0, 0.88));
 }
 
 .card-title-icon {
     color: var(--app-primary, #0d9488);
+    width: 20px;
+    height: 20px;
+    font-size: 20px;
 }
 
 .card-more {
     font-size: 13px;
+    color: var(--app-primary, #0d9488);
+    cursor: pointer;
+}
+
+.recent-body {
+    min-height: 80px;
 }
 
 .blog-item {
     display: flex;
     align-items: center;
     gap: 12px;
+    padding: 10px 4px;
+    border-bottom: 1px solid var(--app-border, #f0f0f0);
+    cursor: pointer;
     min-width: 0;
+}
+
+.blog-item:last-child {
+    border-bottom: none;
+}
+
+.blog-item:hover .blog-title {
+    color: var(--app-primary, #0d9488);
 }
 
 .blog-index {
@@ -121,10 +130,6 @@ function handleMore() {
     transition: color 0.3s;
     min-width: 0;
     flex: 1;
-}
-
-.blog-title:hover {
-    color: var(--app-primary, #0d9488);
 }
 
 .blog-time {

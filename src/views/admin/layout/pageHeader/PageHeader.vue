@@ -1,10 +1,9 @@
 <template>
-    <a-page-header
-        size="small"
-        style="padding:0;"
-        :breadcrumb="{ routes }"
-        @click.prevent
-    />
+    <el-breadcrumb class="page-breadcrumb" separator="/">
+        <el-breadcrumb-item v-for="route in routes" :key="route.path">
+            {{ route.breadcrumbName }}
+        </el-breadcrumb-item>
+    </el-breadcrumb>
 </template>
 <script lang="ts" setup>
 import { useRouter } from 'vue-router'
@@ -88,4 +87,9 @@ onMounted(() => {
     routes.value = <any>formatRouterListToNav(newRouter.currentRoute.value.path);
 });
 </script>
-<style scoped></style>
+<style scoped>
+.page-breadcrumb {
+    font-size: 13px;
+    white-space: nowrap;
+}
+</style>

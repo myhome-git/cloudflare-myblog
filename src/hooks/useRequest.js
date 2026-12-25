@@ -1,30 +1,18 @@
-import { message } from 'ant-design-vue'
+import { ElMessage } from 'element-plus'
 // const key = 'updatable'
 const alertMessageError = (text, duration = 1) => {
-    const key = `${Date.now()}`
-    message.error({ content: text, key, duration: duration })
+    // Element 的 duration 单位是毫秒；grouping 合并内容相同的连续提示
+    ElMessage.error({ message: text, duration: duration * 1000, grouping: true })
 }
 
 //引入axios
 import axios from 'axios'
-import useStorage from './useStorage'
 // 创建axios对象
 const service = axios.create()
-const storage = useStorage()
 
 // 请求拦截器
+// 登录态是 HttpOnly Cookie（user_token），由浏览器自动携带，前端不保存 token
 service.interceptors.request.use(config => {
-    // const isShowMessage = error.config?._isShowMessage !== false
-    // if(isShowMessage){
-    //     setTimeout(() => {
-    //         message.loading({ content: 'Loading...', key, duration: 1 })
-    //     }, 50)
-    // }
-    // console.log(`收到请求拦截`,config);
-    const token = storage.getValue('token')
-    if (token) {
-        config.headers['Authorization'] = `Bearer ${token}`
-    }
     return config
 }, (error) => {
     return Promise.reject(error)
@@ -32,7 +20,6 @@ service.interceptors.request.use(config => {
 
 // 响应拦截器
 service.interceptors.response.use((response) => {
-    // Object.assign(response.config.headers, { reqEndTime: Date.now() })
     if (response.status === 200) {
         return response.config.responseCall ? response.config.responseCall(response) : response.data
     }

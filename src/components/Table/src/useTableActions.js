@@ -56,7 +56,7 @@ export default function useTableActions({ size, xGrid, getGridOption, getReload 
                     return showModal(
                         ModalConfirmDelete,
                         { data: getSelectedRows() || [] },
-                        { status: 'confirm', width: 460, height: 60, maskClosable: true }
+                        { status: 'confirm', width: 460, height: 60, maskClosable: true, cardShell: false }
                     ).then(() => {
                         return item.onClick()
                     })
@@ -86,6 +86,8 @@ export default function useTableActions({ size, xGrid, getGridOption, getReload 
                             status: 'confirm',
                             width: 460,
                             maskClosable: true,
+                            // 纯文案确认提示不套父层 CardShell，由弹窗正文直接展示
+                            cardShell: false,
                             ...(item.options.confirmProps || {})
                         }
                     ).then(() => {
@@ -98,6 +100,7 @@ export default function useTableActions({ size, xGrid, getGridOption, getReload 
 
             const buttonProps = {
                 size,
+                compact: true,
                 ...item,
                 onClick: clickHandler
             }
@@ -110,15 +113,11 @@ export default function useTableActions({ size, xGrid, getGridOption, getReload 
      *
      * 由表格配置里的 `search` 开启：
      *   search: { model, prop = 'searchText', placeholder = '请输入内容', onSearch }
-     * 这样搜索不再单独占表格上方一整行，而是并进「刷新 / 上传文件」这一条工具栏。
+     * 搜索框并进「刷新 / 上传文件」这一条工具栏，不再单独占一行。
      *
      * 输入框是受控的：读的是 model[prop]（通常是页面的 pageData），
      * 而 toolbar 的插槽函数是在 vxe-grid 的 render effect 里执行的，
-     * 因此改 model 会触发工具栏重渲染，清空输入框（allowClear）也走这条链路。
-     *
-     * 输入框尺寸跟随表格 size（这里固定 small），保证与旁边的按钮等高；
-     * 宽度 180px，只装一个关键词，不跟右侧按钮组抢位置。
-     * 只有「查询」一个按钮，不必再留「重置」——清空用输入框自带的叉号。
+     * 因此改 model 会触发工具栏重渲染。
      *
      * @returns {object|null} 未配置 search 时返回 null
      */
@@ -137,22 +136,26 @@ export default function useTableActions({ size, xGrid, getGridOption, getReload 
         }
 
         return h(
-            resolveComponent('a-space'),
+            resolveComponent('el-space'),
             { size, style: 'padding-right: 8px;' },
             {
                 default: () => [
-                    h(resolveComponent('a-input'), {
-                        value: model ? (model[prop] ?? '') : '',
+                    h(resolveComponent('el-input'), {
+                        modelValue: model ? (model[prop] ?? '') : '',
                         placeholder,
                         size,
-                        allowClear: true,
+                        clearable: true,
                         style: 'width: 180px;',
-                        'onUpdate:value': (value) => {
+                        'onUpdate:modelValue': (value) => {
                             if (model) {
                                 model[prop] = value
                             }
                         },
-                        onPressEnter: searchAction
+                        onKeyup: (event) => {
+                            if (event?.key === 'Enter') {
+                                searchAction()
+                            }
+                        }
                     }),
                     h(resolveComponent('c-button'), {
                         size,
@@ -174,6 +177,7 @@ export default function useTableActions({ size, xGrid, getGridOption, getReload 
             buttons() {
                 const refreshBtn = h(resolveComponent('c-button'), {
                     size,
+                    compact: true,
                     code: 'refresh',
                     title: '刷新',
                     status: 'success',
@@ -186,9 +190,11 @@ export default function useTableActions({ size, xGrid, getGridOption, getReload 
 
                 const leftBtns = createActionButtons(item => item.position === 'left')
 
+                // 左侧留白 = 表格单元格左内边距(10px) - 工具栏自身内边距(0.6em)，
+                // 让刷新按钮左边缘与首列 checkbox 左对齐
                 const leftGroup = h(
-                    resolveComponent('a-space'),
-                    { size, style: 'padding:0px 8px;' },
+                    resolveComponent('el-space'),
+                    { size, style: 'padding:0px 8px 0px calc(10px - 0.6em);' },
                     {
                         default: () => [refreshBtn, ...leftBtns]
                     }
@@ -211,7 +217,7 @@ export default function useTableActions({ size, xGrid, getGridOption, getReload 
                 const rightBtns = createActionButtons(item => item.position === 'right' || !item.position)
 
                 return h(
-                    resolveComponent('a-space'),
+                    resolveComponent('el-space'),
                     { size, style: 'padding:0px 8px;' },
                     {
                         default: () => rightBtns

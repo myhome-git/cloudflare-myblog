@@ -1,234 +1,145 @@
 <template>
-    <a-form
-        layout="vertical"
-        :model="formState"
-        name="loginForm"
-        :wrapper-col="{ span: 24 }"
-        autocomplete="off"
-        class="login-form"
-        @finish="onFinish"
-    >
-        <a-form-item name="username" label="用户名" :rules="[{ required: true, message: '请输入用户名' }]">
-            <a-input
-                v-model:value="formState.username"
-                size="large"
-                placeholder="请输入用户名"
-                autocomplete="username"
-            >
-                <template #prefix><UserOutlined /></template>
-            </a-input>
-        </a-form-item>
-
-        <a-form-item name="password" label="密码" :rules="[{ required: true, message: '请输入密码' }]">
-            <a-input-password
-                v-model:value="formState.password"
-                size="large"
-                placeholder="请输入密码"
-                autocomplete="current-password"
-            >
-                <template #prefix><LockOutlined /></template>
-            </a-input-password>
-        </a-form-item>
-
-        <div class="login-row">
-            <a-checkbox v-model:checked="formState.remember">记住我</a-checkbox>
-            <a class="login-link" href="/app">回到博客首页</a>
+    <section class="login-form">
+        <div class="login-form__top">
+            <span>遇到问题？</span>
+            <span class="login-form__muted">联系管理员</span>
         </div>
 
-        <a-button
-            type="primary"
-            html-type="submit"
-            size="large"
-            block
-            :loading="loading"
-            class="login-submit"
-        >
-            {{ loading ? '登录中...' : '登 录' }}
-        </a-button>
-    </a-form>
+        <div class="login-form__wrap">
+            <h2 class="login-form__title">
+                登录
+            </h2>
+            <p class="login-form__sub">
+                使用管理员分配的账号进入博客后台
+            </p>
+
+            <el-form
+                ref="formRef"
+                :model="formState"
+                :rules="rules"
+                name="loginForm"
+                label-position="top"
+                autocomplete="off"
+                class="login-form__body"
+                @submit.prevent="onFinish"
+            >
+                <el-form-item prop="username">
+                    <template #label>
+                        <span class="login-form__label">用户名</span>
+                    </template>
+                    <el-input
+                        v-model="formState.username"
+                        size="large"
+                        placeholder="请输入用户名"
+                    >
+                        <template #prefix>
+                            <el-icon><User /></el-icon>
+                        </template>
+                    </el-input>
+                </el-form-item>
+
+                <el-form-item prop="password">
+                    <template #label>
+                        <span class="login-form__label">密码</span>
+                    </template>
+                    <el-input
+                        v-model="formState.password"
+                        type="password"
+                        show-password
+                        size="large"
+                        placeholder="请输入密码"
+                    >
+                        <template #prefix>
+                            <el-icon><Lock /></el-icon>
+                        </template>
+                    </el-input>
+                </el-form-item>
+
+                <div class="login-form__row">
+                    <el-checkbox v-model="formState.remember">
+                        记住用户名
+                    </el-checkbox>
+                    <a class="login-form__forgot" href="/app">
+                        回到博客首页
+                    </a>
+                </div>
+
+                <el-button
+                    type="primary"
+                    native-type="submit"
+                    size="large"
+                    :loading="loading"
+                    class="login-form__submit"
+                >
+                    {{ loading ? '登录中...' : '登 录' }}
+                </el-button>
+            </el-form>
+        </div>
+
+        <div class="login-form__foot">
+            <span>博客管理后台 · 管理员登录</span>
+            <span>v{{ version }}</span>
+        </div>
+    </section>
 </template>
 
 <script lang="ts" setup>
-import { reactive, ref } from 'vue';
-import { UserOutlined, LockOutlined } from '@ant-design/icons-vue';
-import { accountVerification } from '../api';
+import { reactive, ref } from 'vue'
+import { User, Lock } from '@element-plus/icons-vue'
 
-/**
- * 登录表单
- *
- * 认证走 blog-api 的 POST /api/user/accountVerification：
- * 成功时后端下发 HttpOnly Cookie（user_token），前端不保存 token。
- * 这里只把账号信息落到 session/localStorage，供顶栏与管理页使用。
- */
 interface FormState {
     username: string;
     password: string;
     remember: boolean;
 }
 
-const emit = defineEmits<{ success: [] }>();
-
+/** 表单状态：记住用户名时回填上次的账号（登录逻辑仍在 index.vue，本组件只负责界面） */
 const formState = reactive<FormState>({
-    username: localStorage.getItem('remember') === 'true' ? `${localStorage.getItem('username')}` : '',
+    username: localStorage.getItem('remember') === 'true'
+        ? `${localStorage.getItem('username')}`
+        : '',
     password: '',
-    remember: true,
-});
+    remember: true
+})
 
-const loading = ref(false);
+const rules = {
+    username: [{ required: true, message: '请输入用户名!', trigger: 'blur' }],
+    password: [{ required: true, message: '请输入密码!', trigger: 'blur' }]
+}
 
-const onFinish = async () => {
-    loading.value = true;
+const formRef = ref()
+const loading = ref(false)
+
+const version = String(import.meta.env.VITE_APP_VERSION || '0.0.1')
+
+const emit = defineEmits<{
+    submit: [payload: FormState];
+    failed: [errorInfo: unknown];
+}>()
+
+/**
+ * 提交
+ *
+ * 本组件不碰接口：只把表单值交出去，由 index.vue 负责调接口与跳转。
+ * loading 也由父层回写，保证"取数据-跳转"这段过程按钮一直是转圈状态。
+ */
+async function onFinish() {
     try {
-        const resp: any = await accountVerification({ ...formState });
-        const result = resp?.result;
-        if (!result) {
-            throw new Error('登录失败：返回数据异常');
-        }
-        sessionStorage.setItem('username', result.username);
-        sessionStorage.setItem('admin_id', String(result.id));
-        sessionStorage.setItem('file_upload_max_size', result.file_upload_max_size);
-        // 记住用户名
-        if (formState.remember) {
-            localStorage.setItem('username', result.username);
-            localStorage.setItem('remember', formState.remember.toString());
-        } else {
-            localStorage.removeItem('username');
-            localStorage.removeItem('remember');
-        }
-        emit('success');
-        location.href = '/admin';
-    } catch (err) {
-        console.log(err);
-    } finally {
-        loading.value = false;
+        await formRef.value?.validate()
+        emit('submit', { ...formState })
+    } catch (error) {
+        emit('failed', error)
     }
-};
+}
+
+/** 供父层控制按钮 loading（提交/失败后复位） */
+defineExpose({
+    setLoading: (value: boolean) => {
+        loading.value = value
+    }
+})
 </script>
 
 <style lang="less" scoped>
-.login-form {
-    :deep(.ant-form-item) {
-        margin-bottom: 18px;
-    }
-
-    /* 校验出现时 antd 会用负偏移抵消该项 margin，红字会贴住下一个标签；
-       这里给解释行补一点底部留白，让错误文案和后续字段拉开距离。 */
-    :deep(.ant-form-item-explain) {
-        padding-bottom: 9px;
-    }
-
-    :deep(.ant-form-item-label) {
-        padding: 0 0 7px;
-    }
-
-    :deep(.ant-form-item-label > label) {
-        height: auto;
-        font-size: 13px;
-        color: var(--login-label);
-    }
-
-    /* 必填星号会打断极简标签排版；校验提示仍然保留 */
-    :deep(.ant-form-item-required::before) {
-        display: none !important;
-    }
-
-    :deep(.ant-form-item-explain-error) {
-        margin-top: 6px;
-        font-size: 12px;
-    }
-
-    :deep(.ant-input-affix-wrapper) {
-        height: 44px;
-        padding: 0 13px;
-        border: 1px solid var(--login-line);
-        border-radius: var(--login-control-radius);
-        background: #fff;
-        box-shadow: none;
-        transition: border-color 0.18s, box-shadow 0.18s;
-    }
-
-    :deep(.ant-input-affix-wrapper:hover) {
-        border-color: var(--login-line-hover);
-    }
-
-    :deep(.ant-input-affix-wrapper-focused),
-    :deep(.ant-input-affix-wrapper:focus-within) {
-        border-color: var(--login-brand);
-        box-shadow: 0 0 0 3px var(--login-brand-ring);
-    }
-
-    :deep(.ant-input-affix-wrapper .ant-input) {
-        font-size: 14px;
-        color: var(--login-ink);
-        background: transparent;
-    }
-
-    :deep(.ant-input-prefix) {
-        margin-right: 10px;
-        font-size: 16px;
-        color: var(--login-muted);
-    }
-
-    :deep(.ant-input-password-icon) {
-        color: var(--login-muted);
-    }
-
-    :deep(.ant-checkbox-wrapper) {
-        font-size: 13px;
-        color: var(--login-ink-soft);
-    }
-
-    :deep(.ant-checkbox-inner) {
-        border-radius: 4px;
-        border-color: var(--login-line-hover);
-    }
-
-    :deep(.ant-checkbox-checked .ant-checkbox-inner) {
-        background: var(--login-brand);
-        border-color: var(--login-brand);
-    }
-}
-
-/* ========== 勾选行 / 链接 / 主按钮 ========== */
-.login-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin: 6px 0 24px;
-    font-size: 13px;
-}
-
-.login-link {
-    color: var(--login-brand-strong);
-    text-decoration: none;
-
-    &:hover {
-        color: var(--login-brand-hover);
-    }
-}
-
-.login-submit {
-    height: 46px !important;
-    border: 0 !important;
-    border-radius: 10px !important;
-    background: var(--login-brand-strong) !important;
-    color: #fff !important;
-    font-size: 15px;
-    font-weight: 600;
-    letter-spacing: 2px;
-    box-shadow: 0 6px 16px var(--login-brand-shadow);
-    transition: background 0.18s, box-shadow 0.18s;
-
-    &:hover {
-        background: var(--login-brand-hover) !important;
-        box-shadow: 0 8px 20px var(--login-brand-shadow-hover);
-    }
-
-    &:disabled,
-    &[disabled] {
-        background: #4e9f97 !important;
-        color: #fff !important;
-        box-shadow: none;
-    }
-}
+@import './login-form.less';
 </style>

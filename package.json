@@ -12,10 +12,10 @@
     "lint:fix": "eslint src/ --ext .js,.ts --fix"
   },
   "dependencies": {
-    "@ant-design/icons-vue": "^7.0.1",
-    "ant-design-vue": "4.2.6",
+    "@element-plus/icons-vue": "2.3.2",
     "axios": "^1.10.0",
     "echarts": "^6.0.0",
+    "element-plus": "2.14.9",
     "lodash": "^4.17.21",
     "md-editor-v3": "^6.5.4",
     "pinia": "^4.0.2",

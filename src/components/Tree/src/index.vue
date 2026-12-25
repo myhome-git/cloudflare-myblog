@@ -1,363 +1,326 @@
 <template>
-    <div :id="treeId" ref="$ztreeContainer" class="ztree"></div>
+    <div class="c-tree" @dblclick="handleDblClick">
+        <el-tree
+            ref="treeRef"
+            :data="treeData"
+            :props="treeProps"
+            :node-key="keyField"
+            :show-checkbox="isCheckable"
+            :check-on-click-node="onlyCheckbox ? false : undefined"
+            :check-on-click-leaf="onlyCheckbox ? false : undefined"
+            :check-strictly="!checkLinked"
+            :expand-on-click-node="false"
+            highlight-current
+            :default-expanded-keys="expandedKeys"
+            :default-checked-keys="checkedKeys"
+            :draggable="dragEnabled"
+            @node-click="handleSelect"
+            @check="handleCheck"
+            @node-expand="handleExpand"
+            @node-collapse="handleCollapse"
+            @node-drop="handleDrop"
+        >
+            <template #default="{ data }">
+                <span class="c-tree-node-text">
+                    <slot name="title" :node="data">
+                        {{ data[titleField] }}
+                    </slot>
+                </span>
+            </template>
+        </el-tree>
+    </div>
 </template>
+
 <script lang="ts" setup>
-import { ref, watch, onMounted, onUnmounted, nextTick } from "vue";
-import { merge } from 'lodash';
-// @ts-ignore
+import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import { v4 as uuidv4 } from 'uuid'
+import { buildTree, flatten, findByKey, removeByKey, type TreeNode } from './treeUtils'
 
 const props = defineProps({
+    // 兼容旧接口：容器 id（新实现不再依赖，保留以免调用方报错）
     uuid: {
         type: String,
-        default: uuidv4()
+        default: () => uuidv4()
     },
+    // 选择模式：read（普通）| checkbox（复选）| radio（单选）
     type: {
-        type: String,  //普通、复选(checkbox)、单选(radio)
-        default: "read"
+        type: String,
+        default: 'read'
     },
-    treeSetting: { //zTree 的参数配置，深入使用请参考 API 文档（setting 配置详解）
-        type: Object
+    // 兼容旧接口：zTree 配置对象
+    treeSetting: {
+        type: Object,
+        default: () => ({})
     },
-    treeNodes: {  //zTree 的数据属性，深入使用请参考 API 文档（zTreeNode 节点数据详解）
-        type: Array,
-        default: () => ([])
+    // 扁平或树形节点数据（扁平数据按 id/p_id 自动组装）
+    treeNodes: {
+        type: Array as () => TreeNode[],
+        default: () => []
     },
+    // 字段映射
+    fieldNames: {
+        type: Object,
+        default: () => ({ title: 'name', key: 'id', children: 'children' })
+    },
+    // 初始化回调，向父组件暴露实例方法
     init: {
         type: Function,
         default: () => ({})
     },
+    // 渲染完成回调
     onRenderCompleted: {
         type: Function,
         default: () => ({})
+    },
+    // 是否显示连接线（Element 无对应属性，保留以免调用方报错）
+    showLine: {
+        type: Boolean,
+        default: true
+    },
+    // 节点占满整行（Element 默认即占满整行，保留兼容）
+    blockNode: {
+        type: Boolean,
+        default: false
+    },
+    // 是否父子联动勾选
+    checkLinked: {
+        type: Boolean,
+        default: true
+    },
+    // 特殊模式：仅手动点击 checkbox 才算选中，单击节点不触发勾选
+    onlyCheckbox: {
+        type: Boolean,
+        default: false
     }
-});
+})
 
-const emit = defineEmits(["expand", "click", "check", "destroy", "drop"]);
-const treeId = props.uuid;
-const setting = ref(props.treeSetting);
-const $ztreeContainer = ref(null);
-// @ts-ignore
-// eslint-disable-next-line vue/no-ref-as-operand
-$ztreeContainer.extendMethods = {}; // 扩展自身方法
+const emit = defineEmits(['expand', 'click', 'check', 'destroy', 'drop'])
 
-watch(() =>props.treeNodes, (newValue, oldValue) => {
-    // 判断逻辑，动作有新增、修改、删除
-    const oldNodes = (oldValue || [])
-    const newNodes = JSON.parse(JSON.stringify(newValue))
-    const addNodes = newNodes.filter((item: any) => {
-        return !oldNodes.find((i: any) => i.id === item.id)
-    })
-    const removeNodes = oldNodes.filter((item: any) => {
-        return !newNodes.find((i: any) => i.id === item.id)
-    })
-    const updateNodes = newNodes.filter((item: any) => oldNodes.find((i: any) => i.id === item.id))
-    handleTreeAddNodeData(addNodes)
-    handleTreeNodeRemove(removeNodes.map((item: any) => item.id))
-    handleTreeNodeUpdate(updateNodes)
-    props.onRenderCompleted()
-});
+const treeRef = ref<any>(null)
+const expandedKeys = ref<any[]>([])
+const selectedKeys = ref<any[]>([])
+const checkedKeys = ref<any[]>([])
 
-const getJQuery = () => {
-    // @ts-ignore
-    return window.$;
+// 仅 checkbox 类型显示勾选框；radio / read 默认不显示 checkbox
+const isCheckable = computed(() => props.type === 'checkbox')
+// 兼容旧树配置：edit.enable 为 true 时开启拖拽排序
+const dragEnabled = computed(() => !!(props.treeSetting as any)?.edit?.enable)
+const keyField = computed(() => props.fieldNames.key as string)
+const titleField = computed(() => props.fieldNames.title as string)
+
+/** 字段映射 → el-tree 的 props */
+const treeProps = computed(() => ({
+    label: titleField.value,
+    children: (props.fieldNames.children as string) || 'children',
+    disabled: 'disabled'
+}))
+
+const treeData = ref<TreeNode[]>(buildTree(props.treeNodes, keyField.value))
+
+/**
+ * 扁平节点列表（兼容原 zTree 节点结构）
+ *
+ * 业务页（角色授权等）依赖 zTree 节点上的 is_parent / checked / children 字段，
+ * 这里按当前勾选态补齐，避免迁移后这些判断失效。
+ */
+const getNodesList = () => flatten(treeData.value).map((node) => ({
+    ...node,
+    is_parent: Array.isArray(node.children) && node.children.length > 0,
+    checked: checkedKeys.value.includes(node[keyField.value])
+}))
+
+/** 勾选节点：优先取 el-tree 实例结果，取不到时按本地 keys 兜底 */
+const collectCheckedNodes = (): TreeNode[] => {
+    const fromTree = treeRef.value?.getCheckedNodes?.()
+    if (Array.isArray(fromTree)) { return fromTree }
+    const all = getNodesList()
+    return checkedKeys.value
+        .map((k) => findByKey(all, keyField.value, k))
+        .filter(Boolean) as TreeNode[]
 }
 
-
-const getZTreeObj = () => {
-    // @ts-ignore
-    return $ztreeContainer.value.ztree;
+// -------- 事件 --------
+const handleCheck = (data: any, info: any) => {
+    checkedKeys.value = Array.isArray(info?.checkedKeys) ? [...info.checkedKeys] : []
+    emit('check', data, collectCheckedNodes())
 }
 
-const getNodesList = () => {
-    const nodes: any = []
-    getChildrenNodes(getZTreeObj().getNodes())
-    function getChildrenNodes(parentNodes: any){
-        parentNodes.map((item: any) => {
-            nodes.push(item)
-            if(item.children && item.children.length > 0){
-                getChildrenNodes(item.children)
-            }
+/**
+ * 单击节点：选中并同步给业务层
+ *
+ * 仅做选中与 click 事件派发，不触发展开/收起（展开由展开图标控制），
+ * 在 onlyCheckbox 模式下也不会勾选 checkbox（由 el-tree 的 check-on-click-* 配置控制）。
+ */
+const handleSelect = (data: any, _node: any, _comp: any, evt: MouseEvent) => {
+    selectedKeys.value = [data?.[keyField.value]]
+    treeRef.value?.setCurrentKey?.(data?.[keyField.value])
+    emit('click', evt, data)
+}
+
+/**
+ * 双击节点整行（文字及右侧空白区域）：展开 / 收起子节点
+ *
+ * 通过事件委托挂在树容器上，按 data-key 找到节点后直接调用
+ * el-tree 节点实例的 expand / collapse 切换状态。
+ */
+const handleDblClick = (evt: MouseEvent) => {
+    const target = evt?.target as HTMLElement | null
+    if (!target) { return }
+    // 展开图标、复选框、标题插槽内的可交互元素保留原生双击行为
+    if (target.closest('.el-tree-node__expand-icon, .el-checkbox, input, textarea, button, a, .el-button')) { return }
+    const content = target.closest('.el-tree-node__content') as HTMLElement | null
+    if (!content) { return }
+    const rawKey = content.closest('.el-tree-node')?.getAttribute('data-key')
+    if (!rawKey) { return }
+    const data = getNodesList().find((n) => String(n[keyField.value]) === rawKey)
+    if (!data) { return }
+    const node = treeRef.value?.getNode?.(data[keyField.value])
+    if (!node || node.isLeaf) { return }
+    if (node.expanded) {
+        node.collapse()
+    } else {
+        node.expand()
+    }
+}
+
+const handleExpand = (data: any, _node: any, _comp: any, evt: MouseEvent) => {
+    const key = data?.[keyField.value]
+    if (!expandedKeys.value.includes(key)) {
+        expandedKeys.value = [...expandedKeys.value, key]
+    }
+    emit('expand', evt, data)
+}
+
+const handleCollapse = (data: any) => {
+    const key = data?.[keyField.value]
+    expandedKeys.value = expandedKeys.value.filter((k) => k !== key)
+}
+
+/**
+ * 拖拽排序（兼容原 zTree onDrop）
+ *
+ * 旧回调收到拖拽节点数组（带新 p_id / sort），由业务页调接口保存顺序。
+ * 这里把 el-tree 的 node-drop 参数换算成同样的结构。
+ */
+const handleDrop = (draggingNode: any, dropNode: any, dropType: 'before' | 'after' | 'inner') => {
+    const dragged = draggingNode?.data
+    if (!dragged) { return }
+    const parentKey = dropType === 'inner' ? dropNode.data?.[keyField.value] : dropNode.data?.p_id
+    const siblings = draggingNode.parent?.childNodes
+        ? draggingNode.parent.childNodes.map((n: any) => n.data)
+        : treeData.value
+    const sort = siblings.findIndex((n: any) => n?.[keyField.value] === dragged[keyField.value])
+    const moved = { ...dragged, p_id: parentKey, sort: sort < 0 ? 0 : sort }
+    emit('drop', [moved], dropNode?.data)
+}
+
+// -------- 供父组件调用的实例方法 --------
+const getTreeObj = () => ({
+    getNodes: () => treeData.value,
+    getCheckedNodes: () => collectCheckedNodes(),
+    getSelectedNodes: () => {
+        const current = treeRef.value?.getCurrentNode?.()
+        if (current) { return [current] }
+        const all = getNodesList()
+        return selectedKeys.value
+            .map((k) => findByKey(all, keyField.value, k))
+            .filter(Boolean)
+    },
+    selectNode: (node: TreeNode) => {
+        const key = node[keyField.value]
+        selectedKeys.value = [key]
+        treeRef.value?.setCurrentKey?.(key)
+    },
+    checkNode: (node: TreeNode, checked = true) => {
+        const key = node[keyField.value]
+        treeRef.value?.setChecked?.(key, checked, false)
+        const set = new Set(checkedKeys.value)
+        if (checked) { set.add(key) } else { set.delete(key) }
+        checkedKeys.value = [...set]
+    },
+    /** 兼容 zTree：全选 / 清空所有勾选（业务页 reload 前会调用 checkAllNodes(false)） */
+    checkAllNodes: (checked: boolean) => {
+        const ids = checked ? getNodesList().map((n) => n[keyField.value]) : []
+        setCheckedKeys(ids)
+    },
+    /** 展开指定 key 的节点：展开范围完全由调用方决定 */
+    expandKeys: (keys: any[]) => setExpandedKeys(keys),
+    updateNode: () => { /* 数据驱动，重设 treeData 即可 */ },
+    addNodes: (parent: TreeNode | null, nodes: TreeNode[]) => {
+        const target = parent?.children ?? treeData.value
+        target.push(...nodes)
+    },
+    removeNode: (node: TreeNode) => {
+        removeByKey(treeData.value, keyField.value, node[keyField.value])
+    }
+})
+
+const setCheckedKeys = (ids: any[]) => {
+    checkedKeys.value = [...ids]
+    nextTick(() => {
+        treeRef.value?.setCheckedKeys?.(checkedKeys.value)
+        emit('check', null, collectCheckedNodes())
+    })
+}
+
+/** 展开指定 key 的节点（通用能力，组件自身不内置默认展开规则） */
+const setExpandedKeys = (keys: any[] = []) => {
+    expandedKeys.value = [...keys]
+    nextTick(() => {
+        keys.forEach((key) => {
+            treeRef.value?.getNode?.(key)?.expand?.()
         })
-    }
-    return nodes
-}
-
-const checkNodes = (ids: any) => {
-    const treeObj = getZTreeObj()
-    const nodes = getNodesList()
-    nodes.filter((item: any) => ids.includes(item.id)).map((item: any) => {
-        treeObj.checkNode(item, true, true)
     })
-    emit("check", null, treeObj.getCheckedNodes())
 }
 
-/**
- * 特殊方法，用于jquery插件的初始化
- */
-const initComponent = () => {
-
-    const $ = getJQuery();
-
-    // zTree 是站点 loader 注入的 jQuery 插件（web.loader 的 jquery.ztreev3 资源），
-    // 若当前页面未加载该资源，直接跳过初始化，避免整页因为一个未使用的树组件而报错。
-    if (!$ || !$.fn || !$.fn.zTree) {
-        console.warn('[c-tree] 未检测到 jQuery/zTree，已跳过初始化（需站点 loader 加载 jquery.ztreev3）');
-        return;
-    }
-
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    function onExpand(event: MouseEvent, treeId: any, treeNode: any) {
-        emit("expand", event, treeNode);
-    };
-
-    // 复选框，用于捕获 checkbox / radio 被勾选 或 取消勾选的事件回调函数
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    function onCheck(event: MouseEvent, treeId: number, treeNode: any) {
-    // console.log(`触发${event.type}事件，操作的节点`, treeNode);
-        const treeObj = getZTreeObj();
-        if (!treeObj) return;
-        // 如果是复选框则不进行选中操作
-        if (props.type === "checkbox") {
-
-        } else {
-            treeObj.selectNode(treeNode);
+// -------- 数据同步 --------
+watch(() => props.treeNodes, (val) => {
+    treeData.value = buildTree(val, keyField.value)
+    nextTick(() => {
+        // 数据重建后 default-* 不会重新生效，用实例方法补一次
+        if (checkedKeys.value.length > 0) {
+            treeRef.value?.setCheckedKeys?.(checkedKeys.value)
         }
-        const nodes = treeObj.getCheckedNodes(true);
-        // console.info(`被勾选的节点`, nodes);
-        emit("check", treeNode, nodes);
-    }
+    })
+    props.onRenderCompleted()
+}, { deep: true })
 
-    // 用于捕获节点被点击的事件回调函数，如果设置了 setting.callback.beforeClick 方法，且返回 false，将无法触发 onClick 事件回调函数。
-    function onClick(event: MouseEvent, treeId: number, treeNode: any) {
-        event.stopPropagation();
-        // console.log(`触发${event.type}事件，操作的节点`, treeNode);
-        const treeObj = getZTreeObj();
-        if (!treeObj) return;
-        if (props.type === "checkbox") {
-            // checkbox 类型仍然需要触发 click 事件，供外部处理选择逻辑
-            treeObj.selectNode(treeNode);
-            emit("click", event, treeNode);
-            return;
-        } else if(props.type === "radio"){
-            treeNode.checked = true
-            treeObj.updateNode(treeNode)
-            setTimeout(() => {
-                onCheck(event, treeId, treeNode )
-            }, 100)
-        }
+onMounted(() => {
+    props.init({ getZTreeObj: getTreeObj, getNodesList, checkNodes: setCheckedKeys, expandKeys: setExpandedKeys })
+    props.onRenderCompleted()
+})
 
-        treeObj.selectNode(treeNode)
-        emit("click",event, treeNode)
-    }
-
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    function onDblClick(event: any, treeId: any, treeNode: any) {
-    // console.log(`触发${event.type}事件，操作的节点`, treeNode);
-        event.stopPropagation();
-    }
-
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    function onBeforeDblClick(treeId: any, treeNode: any) {
-        return false;
-    };
-
-    // 节点被拖拽之前的事件回调函数，并且根据返回值确定是否允许开启拖拽操作
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    function beforeDrag(treeId: any, treeNodes: any) {
-        for (var i = 0, l = treeNodes.length; i < l; i++) {
-            if (treeNodes[i].drag === false) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    // 节点拖拽操作结束之前的事件回调函数，并且根据返回值确定是否允许此拖拽操作
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    function beforeDrop(treeId: any, treeNodes: any, targetNode: any, moveType: any) {
-        return targetNode ? targetNode.drop !== false : true;
-    }
-
-    // 节点拖拽操作结束的事件回调函数，treeNodes被拖拽的节点 JSON 数据集合
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    function onDrop(event: any, treeId: any, treeNodes: any, targetNode: any, moveType: any) {
-        treeNodes.map((item: any) => item.sort = item.getIndex())
-        emit("drop", treeNodes, targetNode)
-    };
-
-    // 默认配置
-    const settingDefault = {
-        view: {
-            showLine: true
-        },
-        data: {
-            simpleData: {
-                enable: true
-            }
-        },
-        callback: {
-            onClick: onClick,
-            onExpand: onExpand,
-            onDblClick: onDblClick,
-            beforeDblClick: onBeforeDblClick
-        }
-    };
-
-    // 拖拽操作配置
-    const settingDefaultEdit = {
-        edit: {
-            enable: false,
-            showRemoveBtn: false,
-            showRenameBtn: false
-        },
-        drag: {
-            isCopy: false, // 允许复制节点
-            isMove: true, // 允许移动节点
-            prev: false, // 允许拖拽到目标节点前
-            next: false, // 允许拖拽到目标节点后
-            inner: true // 允许拖拽成为目标节点的子节点
-        },
-        callback: {
-            beforeDrag: beforeDrag,
-            beforeDrop: beforeDrop,
-            onDrop: onDrop
-        }
-    }
-
-    merge(settingDefault, settingDefaultEdit);
-
-
-    // zTree 的参数配置，深入使用请参考 API 文档（setting 配置详解）
-    const setting1 = {};
-
-    //单选框
-    const setting2 = {
-        view: {
-            selectedMulti: false
-        },
-        check: {
-            enable: true,
-            chkStyle: "radio",
-            radioType: "all",
-            //设置自动关联勾选时是否触发 beforeCheck / onCheck 事件回调函数。
-            //[setting.check.enable = true 且 setting.check.chkStyle = "checkbox" 时生效]
-            autoCheckTrigger: false,
-        },
-        callback: {
-            onCheck: onCheck
-        }
-    };
-
-    // 复选框
-    const setting3 = {
-        check: {
-            enable: true,
-            chkStyle: "checkbox",
-            //设置自动关联勾选时是否触发 beforeCheck / onCheck 事件回调函数。
-            //[setting.check.enable = true 且 setting.check.chkStyle = "checkbox" 时生效]
-            autoCheckTrigger: false,
-        },
-        callback: {
-            onCheck: onCheck
-        }
-    };
-
-    const config = props;
-    let newSetting = {};
-    merge(settingDefault, setting.value);
-    switch (config.type) {
-        case "read":
-            merge(setting1, settingDefault);
-            merge(newSetting, setting1);
-            break;
-        case "radio":
-            merge(setting2, settingDefault);
-            merge(newSetting, setting2);
-            break;
-        case "checkbox":
-            merge(setting3, settingDefault);
-            merge(newSetting, setting3);
-            break;
-        default:
-            break;
-    }
-    // console.log(`ztree ${config.type} setting：`, newSetting);
-    // @ts-ignore
-    $ztreeContainer.value.ztree = $.fn.zTree.init($(`#${treeId}`), newSetting, []);
-    props.init({ getZTreeObj, getNodesList, checkNodes })
-}
-
-// 添加节点
-const handleTreeAddNodeData = (nodes: Array<any>) => {
-    const treeObj = getZTreeObj();
-    if (!treeObj) return;
-    nodes.forEach((element) => {
-        const treeNode = treeObj.getNodeByParam("id", element.id, null);
-        // 判断自身是否存在
-        if (!treeNode) {
-            //查找父层节点
-            const parentNode = treeObj.getNodeByParam("id", element.pId, null);
-            treeObj.addNodes(parentNode, [element]);
-        }
-    });
-}
-
-// 更新节点
-const handleTreeNodeUpdate = (array: Array<Object>) => {
-    const treeObj = getZTreeObj();
-    if (!treeObj) return;
-    // 允许更改的值
-    const coms = ["name", "pId"];
-    array.forEach((obj: any) => {
-        const treeNode = treeObj.getNodeByParam("id", obj.id, null);
-        if (treeNode) {
-            coms.forEach((key) => {
-                treeNode[key] = obj[key];
-            });
-            treeObj.updateNode(treeNode);
-        }
-    });
-}
-
-// 删除节点
-const handleTreeNodeRemove = (ids: Array<String>) => {
-    const treeObj = getZTreeObj();
-    if (!treeObj) return;
-    ids.forEach((key: any) => {
-        const treeNode = treeObj.getNodeByParam("id", key, null);
-        if (treeNode) {
-            treeObj.removeNode(treeNode);
-        }
-    });
-}
-
-/**
- * 销毁组件
- */
-const destroyComponent = () => {
-    const $ = getJQuery();
-    $.fn.zTree.destroy(`#${treeId}`);
-}
-
-/**
- * 挂载事件
- */
-onMounted(async () => {
-    // 使用 $nextTick 确保 DOM 已经渲染完成
-    // console.log(`组件被装载`);
-    await nextTick(() => {
-        initComponent();
-    });
-});
-
+// 卸载时通知父组件，保持旧行为
 onUnmounted(() => {
-    // console.log(`组件被销毁`);
-    emit("destroy");
-    destroyComponent();
-});
+    emit('destroy')
+})
 
-// 暴露给父组件的方法
-defineExpose({ handleTreeNodeUpdate, handleTreeNodeRemove });
+defineExpose({
+    getTreeObj,
+    getNodesList,
+    getCheckedNodes: collectCheckedNodes,
+    checkNodes: setCheckedKeys,
+    setCheckedKeys,
+    treeData
+})
 </script>
-<style scoped></style>
+
+<style scoped>
+.c-tree {
+    width: 100%;
+    overflow: auto;
+    /* 避免快速点击/双击展开节点时选中节点文字 */
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+/* 选中节点高亮：背景沿用 Element Plus 主色浅底，文字统一使用选中态文字色 */
+.c-tree :deep(.el-tree-node.is-current > .el-tree-node__content) {
+    background-color: var(--el-color-primary-light-9, #ecf5ff);
+    color: var(--app-selected-text, rgb(24, 144, 255));
+}
+
+.c-tree :deep(.el-tree-node.is-current > .el-tree-node__content .el-tree-node__label) {
+    color: var(--app-selected-text, rgb(24, 144, 255));
+}
+</style>

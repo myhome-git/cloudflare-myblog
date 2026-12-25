@@ -1,207 +1,339 @@
 <template>
-    <template v-if="isServerResult.status === 200">
-        <template v-if="isValidValue(route.query.searchText)">
-            <template v-if="pagination.total < 1">
-                <a-alert
-                    :message="`信息之海浩瀚无垠，这次可能没有捞到你想要的那条鱼！`"
-                    type="warning"
-                    show-icon
-                    closable
-                ></a-alert>
-            </template>
-            <template v-else>
-                <a-alert
-                    :message="`${seMessage}`"
-                    type="success"
-                    show-icon
-                    closable
-                />
-                <div style="height: 10px;"></div>
-                <BlogJianshu :data-source="dataSource" :pagination="pagination" :on-page-change="onPageChange">
-                </BlogJianshu>
-            </template>
-        </template>
-        <template v-else>
-            <template v-if="pagination.total < 1">
-                <a-alert
-                    :message="`暂无数据！`"
-                    type="warning"
-                    show-icon
-                    closable
-                ></a-alert>
-            </template>
-            <template v-else>
-                <BlogJianshu :data-source="dataSource" :pagination="pagination" :on-page-change="onPageChange">
-                </BlogJianshu>
-            </template>
-        </template>
-    </template>
-    <template v-else>
-        <template v-if="isServerResult.status === 500">
-            <a-alert
-                :message="isServerResult.message"
-                type="error"
-                show-icon
-                closable
-            ></a-alert>
-        </template>
-        <template v-else>
-            <div class="loading-box">
-                {{ isServerResult.message }}
-            </div>
-        </template>
-    </template>
+    <div class="blog-list">
+        <!-- 分类筛选 -->
+        <div class="filter-bar">
+            <button
+                class="filter-chip"
+                :class="{ 'is-active': !currentClassId }"
+                type="button"
+                @click="selectClass('')"
+            >
+                全部
+            </button>
+            <button
+                v-for="item in classes"
+                :key="item.id"
+                class="filter-chip"
+                :class="{ 'is-active': String(item.id) === currentClassId }"
+                type="button"
+                @click="selectClass(String(item.id))"
+            >
+                {{ item.name }}
+            </button>
+        </div>
+
+        <!-- 搜索结果提示 -->
+        <el-alert
+            v-if="searchText"
+            :title="searchAlertText"
+            :type="pagination.total > 0 ? 'success' : 'warning'"
+            show-icon
+            :closable="false"
+            class="search-alert"
+        />
+
+        <div v-loading="loading" class="list-body">
+            <article v-for="item in list" :key="item.id" class="blog-card">
+                <div class="blog-main">
+                    <RouterLink
+                        :to="{ path: '/app/blog', query: { id: String(item.id) } }"
+                        class="blog-title"
+                    >
+                        <el-tag
+                            v-if="isTop(item)"
+                            size="small"
+                            type="danger"
+                            effect="light"
+                        >
+                            置顶
+                        </el-tag>
+                        <span>{{ item.title }}</span>
+                    </RouterLink>
+                    <p class="blog-excerpt">
+                        {{ item.jianshu || '暂无摘要' }}
+                    </p>
+                    <div class="blog-meta">
+                        <el-tag v-if="item.className" size="small" effect="plain">
+                            {{ item.className }}
+                        </el-tag>
+                        <span v-if="item.tags" class="meta-tags">
+                            {{ item.tags }}
+                        </span>
+                        <span class="meta-time">{{ item.create_time }}</span>
+                    </div>
+                </div>
+            </article>
+
+            <el-empty
+                v-if="!loading && list.length === 0"
+                :description="searchText ? '没有找到相关文章，换个关键词试试' : '暂无文章'"
+            />
+        </div>
+
+        <div v-if="pagination.total > 0" class="pager">
+            <el-pagination
+                :current-page="pagination.index"
+                :page-size="pagination.size"
+                :page-sizes="[10, 20]"
+                :total="pagination.total"
+                layout="total, sizes, prev, pager, next, jumper"
+                background
+                @current-change="onPageChange"
+                @size-change="onSizeChange"
+            />
+        </div>
+    </div>
 </template>
+
 <script lang="ts" setup>
-// @ts-ignore
-import { ref, onMounted, nextTick, watch } from 'vue';
-import { isValidValue, handleDecodemultiple, handleItemClick } from "@/utils/utils.js";
-// @ts-ignore
-import request from "@/utils/request.js";
-import { useRoute, useRouter } from 'vue-router';
-import BlogJianshu from './BlogJianShu.vue';
+import { ref, computed, watch, onMounted } from 'vue'
+import { useRoute, useRouter, RouterLink } from 'vue-router'
+import api from '../api'
+import { handleDecodemultiple, isValidValue } from '@/utils/utils'
 
-const route = useRoute();
-const router = useRouter();
+const route = useRoute()
+const router = useRouter()
 
-// 数据源
-const apiURL = `/api/app/blogs/query`;
-const dataSource = ref([]);
-const pagination = ref({
-    size: 10,
-    index: 1,
-    total: 0
-});
-const isServerResult = ref({
-    status: 0,
-    message: ''
-});
+const loading = ref(false)
+const list = ref<any[]>([])
+const classes = ref<any[]>([])
+const pagination = ref({ index: 1, size: 10, total: 0 })
 
-const handleGetList = () => {
-    const isServerResultValue = isServerResult.value;
-    isServerResultValue.status = 0;
-    isServerResultValue.message = 'Loading...';
-    let sendParams = Object.assign({}, pagination.value);
-    Object.assign(sendParams, route.query);
-    request({
-        url: `${apiURL}/list/jianshu`,
-        params: sendParams
-    }).then((data: any) => {
-        isServerResultValue.status = 200;
-        const result = data.result;
-        const value = dataSource.value;
-        value.splice(0, value.length);
-        result.forEach((element: any) => {
+const searchText = computed(() => {
+    const value = route.query.searchText
+    return typeof value === 'string' && isValidValue(value) ? value : ''
+})
+
+const currentClassId = computed(() => {
+    const value = route.query.classId
+    return typeof value === 'string' ? value : ''
+})
+
+const searchAlertText = computed(() => {
+    if (pagination.value.total > 0) {
+        return `找到了 ${pagination.value.total} 条与「${searchText.value}」相关的结果`
+    }
+    return `没有找到与「${searchText.value}」相关的结果`
+})
+
+function isTop(item: any) {
+    return item?.readTop === true || item?.readTop === 'true' || item?.readTop === 1 || item?.readTop === '1'
+}
+
+function readQuery() {
+    const index = Number(route.query.index)
+    const size = Number(route.query.size)
+    pagination.value.index = Number.isFinite(index) && index > 0 ? index : 1
+    pagination.value.size = Number.isFinite(size) && size > 0 ? Math.min(20, size) : 10
+}
+
+async function loadList() {
+    loading.value = true
+    try {
+        const params: Record<string, any> = {
+            index: pagination.value.index,
+            size: pagination.value.size
+        }
+        if (searchText.value) {
+            params.searchText = searchText.value
+        }
+        if (currentClassId.value) {
+            params.classId = currentClassId.value
+        }
+        const res: any = await api.list(params, { _isShowMessage: false })
+        const rows = (res?.result || []).map((item: any) => {
             try {
-                element = handleDecodemultiple(element, element.key, ["title", "jianshu"]);
+                return handleDecodemultiple({ ...item }, item.key, ['title', 'jianshu'])
             } catch {
-
+                return item
             }
-            // @ts-ignore
-            value.push(element);
-        });
-        // @ts-ignore
-        const page = data.page || {};
-        const val = pagination.value;
-        val.total = page.total;
-        //如果没有数据，则跳回上一页
-        if (result.length < 1) {
-            if (val.index > 1) {
-                val.index = val.index - 1;
-                setTimeout(() => {
-                    handleGetList();
-                }, 100);
-            }
+        })
+        list.value = rows
+        pagination.value.total = res?.page?.total || 0
+
+        // 当前页数据被删空时回退一页（避免停在空页上）
+        if (rows.length === 0 && pagination.value.index > 1) {
+            pushQuery({ index: String(pagination.value.index - 1) })
         }
-        setMessage();
-    }).catch((err: any) => {
-        isServerResultValue.status = 500;
-        isServerResultValue.message = `Error：${err.data.message || err.message}`;
-    }).finally(() => {
-
-    });
-};
-
-// 分页回调
-const onPageChange = (index: number, size: number) => {
-    const value = pagination.value;
-    value.index = index;
-    value.size = size;
-    // 使用 Vue Router 更新查询参数
-    handleItemClick({
-        index: value.index.toString(),
-        size: value.size.toString()
-    }, '/app/blogs', router)
-    handleGetList();
-};
-
-const seMessage = ref<string>('');
-const setMessage = () => {
-    if (isValidValue(route.query.searchText)) {
-        if (pagination.value.total > 0) {
-            seMessage.value = `数据小精灵也很欣慰，找到了【 ${pagination.value.total} 】条结果！`;
-        } else {
-            seMessage.value = ``;
-        }
+    } catch {
+        list.value = []
+        pagination.value.total = 0
+    } finally {
+        loading.value = false
     }
-};
+}
 
-// 挂载事件
-onMounted(async () => {
-    // 使用 $nextTick 确保 DOM 已经渲染完成
-    await nextTick(() => {
-        // console.log('DOM 渲染完成');
-        // 从 URL 参数中读取分页信息
-        let index = route.query.index as string;
-        let size = route.query.size as string;
-        // 如果 URL 参数不存在，则使用默认值
-        if (!isValidValue(index)) {
-            index = `1`;
-        }
-        if (!isValidValue(size)) {
-            size = `10`;
-        }
-        if (index) {
-            pagination.value.index = parseInt(index, 10);
-        }
-        if (size) {
-            pagination.value.size = Math.min(20, parseInt(size, 10));
-        }
-        // console.log(pagination.value);
-        handleGetList();
-    });
-});
+async function loadClasses() {
+    try {
+        const res: any = await api.classes({ index: 1, size: 100 }, { _isShowMessage: false })
+        classes.value = res?.result || []
+    } catch {
+        classes.value = []
+    }
+}
 
-// 监听路由变化，重新获取数据
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-watch(route, (to, from) => {
-    // 从 URL 参数中读取分页信息
-    let index = to.query.index as string;
-    let size = to.query.size as string;
+/** 合并写入 query（空值移除），列表由 route 监听统一刷新 */
+function pushQuery(patch: Record<string, string>) {
+    const next: Record<string, string> = {}
+    Object.keys(route.query).forEach((key) => {
+        const value = route.query[key]
+        if (typeof value === 'string') {
+            next[key] = value
+        }
+    })
+    Object.assign(next, patch)
+    Object.keys(next).forEach((key) => {
+        if (!isValidValue(next[key])) {
+            delete next[key]
+        }
+    })
+    router.push({ path: '/app/blogs', query: next })
+}
 
-    // 如果 URL 参数不存在，则使用默认值
-    if (!isValidValue(index)) {
-        index = `1`;
-    }
-    if (!isValidValue(size)) {
-        size = `10`;
-    }
-    if (index) {
-        pagination.value.index = parseInt(index, 10);
-    }
-    if (size) {
-        pagination.value.size = Math.min(20, parseInt(size, 10));
-    }
+function onPageChange(page: number) {
+    pushQuery({ index: String(page), size: String(pagination.value.size) })
+}
 
-    // 重新获取数据
-    handleGetList();
-});
+function onSizeChange(size: number) {
+    pushQuery({ index: '1', size: String(size) })
+}
+
+function selectClass(classId: string) {
+    pushQuery({ classId, index: '1' })
+}
+
+// 路由 query 变化是唯一刷新入口：翻页、筛选、搜索、浏览器前进后退都走这里
+watch(() => route.query, () => {
+    readQuery()
+    loadList()
+}, { deep: true })
+
+onMounted(() => {
+    readQuery()
+    loadClasses()
+    loadList()
+})
 </script>
+
 <style scoped>
-.loading-box {
-    line-height: 40px;
-    color: #999;
-    border: 1px solid #e8e8e8;
-    padding: 0px 20px;
+.blog-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.filter-chip {
+    padding: 4px 12px;
+    border: 1px solid var(--app-border);
+    border-radius: 999px;
+    background: var(--app-surface);
+    color: var(--app-text-dim);
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: inherit;
+}
+
+.filter-chip:hover {
+    border-color: var(--app-primary);
+    color: var(--app-primary);
+}
+
+.filter-chip.is-active {
+    border-color: var(--app-primary);
+    background: var(--app-primary);
+    color: #fff;
+}
+
+.search-alert {
+    border-radius: var(--app-radius);
+}
+
+.list-body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 120px;
+}
+
+.blog-card {
+    padding: 16px;
+    border: 1px solid var(--app-border);
+    border-radius: var(--app-radius);
+    background: var(--app-surface);
+    transition: all 0.2s;
+}
+
+.blog-card:hover {
+    border-color: var(--app-primary);
+    box-shadow: 0 4px 14px var(--app-shadow);
+}
+
+.blog-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--app-text);
+    text-decoration: none;
+    line-height: 1.5;
+    min-width: 0;
+}
+
+.blog-title span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.blog-title:hover {
+    color: var(--app-primary);
+}
+
+.blog-excerpt {
+    margin: 8px 0 12px;
+    font-size: 13px;
+    line-height: 1.75;
+    color: var(--app-text-dim);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.blog-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.meta-tags {
+    font-size: 12px;
+    color: var(--app-text-dim);
+    padding: 1px 8px;
+    border-radius: var(--app-radius-sm);
+    background: var(--app-hover);
+}
+
+.meta-time {
+    margin-left: auto;
+    font-size: 12px;
+    color: var(--app-text-dim);
+    font-variant-numeric: tabular-nums;
+}
+
+.pager {
+    display: flex;
+    justify-content: center;
+    padding: 4px 0 8px;
 }
 </style>

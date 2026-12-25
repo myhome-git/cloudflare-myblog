@@ -1,11 +1,11 @@
 <template>
     <!--默认给1px，要不然回调事件不触发-->
     <span ref="actionContainerRef" style="display: table-cell;height:1px;">
-        <a-space :size="size">
+        <el-space :size="size">
             <template v-if="actonsButtons.length">
                 <component :is="v" v-for="(v, index) in actonsButtons" :key="index"></component>
             </template>
-        </a-space>
+        </el-space>
     </span>
 </template>
 <script lang="ts" setup>
@@ -95,7 +95,9 @@ function handleOnRemove(originalOnClick) {
                 status: 'confirm',
                 width: 460,
                 height: 60,
-                maskClosable: true
+                maskClosable: true,
+                // 确认提示不套父层 CardShell，避免弹窗正文出现灰色背景
+                cardShell: false
             }
         ).then(() => {
             if (originalOnClick) {

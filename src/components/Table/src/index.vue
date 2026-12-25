@@ -1,6 +1,6 @@
 <template>
-    <div class="c-table" :style="{ height: computedGridOption.panelHeight}">
-        <div v-show="tableLoadingMask" class="c-table-mask">
+    <div class="c-table" :class="{ 'is-has-pager': !!pager.total }" :style="{ height: computedGridOption.panelHeight}">
+        <div v-show="showLoadingMask" class="c-table-mask">
             <span>Loading...</span>
         </div>
         <div class="child">
@@ -15,7 +15,7 @@
                     <template #empty>
                         <div class="empty-placeholder" :style="{ top: emptyTop }">
                             <template v-if="errorAlert.message">
-                                <a-alert :message="errorAlert.message" :type="errorAlert.type" show-icon />
+                                <el-alert :title="errorAlert.message" :type="errorAlert.type" show-icon />
                             </template>
                             <template v-else>
                                 {{ computedGridOption.emptyText || '暂无数据' }}
@@ -25,15 +25,13 @@
                     <!--分页-->
                     <template v-if="pager.total" #pager>
                         <div class="a-table-page-box">
-                            <a-pagination
-                                v-model:current="pager.pageIndex"
+                            <el-pagination
+                                v-model:current-page="pager.pageIndex"
                                 v-model:page-size="pager.pageSize"
-                                v-model:total="pager.total"
-                                :size="size"
-                                :page-size-options="['10', '50', '100', '200', '400', '1000', '2000', '5000', '10000']"
-                                show-size-changer
-                                show-quick-jumper
-                                :show-total="() => `共计 ${pager.total} 条`"
+                                :total="pager.total"
+                                :size="size === 'small' ? 'small' : 'default'"
+                                :page-sizes="[10, 50, 100, 200, 400, 1000, 2000, 5000, 10000]"
+                                layout="total, sizes, prev, pager, next, jumper"
                                 @change="handlePageChange"
                             />
                         </div>
@@ -44,7 +42,7 @@
     </div>
 </template>
 <script lang="ts" setup>
-import { ref, unref, onMounted, onUnmounted } from 'vue'
+import { computed, ref, unref, onMounted, onUnmounted, onDeactivated } from 'vue'
 import { useVModel } from '@/hooks/useVModel'
 import useTableStatus from './useTableStatus'
 import useTableActions from './useTableActions'
@@ -124,6 +122,11 @@ lateBindings.handleReload = handleReload
 
 const computedGridOption = option.computedGridOption
 
+/** 首次加载尚未完成时，即使容器尺寸防抖已隐藏遮罩，也保持 loading 直到请求结束 */
+const showLoadingMask = computed(() => (
+    tableLoadingMask.value || (!loaded.value && option.defaultOption.loading)
+))
+
 onMounted(() => {
     initRefPointObserver()
     if (option.defaultOption.query) {
@@ -133,8 +136,19 @@ onMounted(() => {
         }, 500)
     }
 })
+/**
+ * 单元格溢出提示由 vxe 渲染在 body 上，点击单元格里的链接跳转时
+ * 元素已被切走，mouseleave 不会触发，提示会残留在页面左上角。
+ * 页面失活/卸载时主动收起。
+ */
+function closeCellTooltip() {
+    xGrid.value?.closeTooltip?.()
+}
+onDeactivated(closeCellTooltip)
+
 onUnmounted(() => {
     disconnectRefPointObserver()
+    closeCellTooltip()
 })
 
 defineExpose({
@@ -204,8 +218,36 @@ defineExpose({
     padding: 6px 20px;
     position: relative;
 }
+/* 分页区边框：用伪元素绘制，不占布局尺寸，跟随明暗主题。
+   顶部向上一像素并与表格底边框重合，避免出现双层线。 */
+.a-table-page-box::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: -1px;
+    width: calc(100% - 0px);
+    height: calc(100% + 1px);
+    border: 1px solid var(--app-table-border, #ddd);
+    border-top-style: none;
+    /* 底角跟随表格圆角，与表体共同组成一个圆角外框 */
+    border-radius: 0 0 var(--app-radius-pager) var(--app-radius-pager);
+    pointer-events: none;
+}
 .a-table-page-box>ul {
     position: relative;
     z-index: calc(infinity);
+}
+/* 当前页码保持默认文字色，不使用主题色，且不加粗 */
+.a-table-page-box :deep(.el-pager li.is-active) {
+    color: var(--el-text-color-regular);
+    font-weight: normal;
+}
+
+/* 展示分页时：表体底部改为直角，底部圆角由分页区提供 */
+.c-table.is-has-pager :deep(.vxe-table--border-line) {
+    border-radius: var(--app-radius) var(--app-radius) 0 0;
+}
+.c-table.is-has-pager :deep(.vxe-table--body-wrapper) {
+    border-radius: 0;
 }
 </style>

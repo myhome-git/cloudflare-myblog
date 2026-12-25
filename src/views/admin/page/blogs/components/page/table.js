@@ -95,8 +95,9 @@ export default function({ permission, pageData, gridRef }) {
             slots: {
                 default({ row }) {
                     const active = row.readTop === true || row.readTop === 'true' || row.readTop === 1 || row.readTop === '1'
-                    return h(resolveComponent('a-tag'), {
-                        color: active ? 'green' : 'default'
+                    return h(resolveComponent('el-tag'), {
+                        type: active ? 'success' : 'info',
+                        size: 'small'
                     }, () => (active ? '是' : '否'))
                 }
             }

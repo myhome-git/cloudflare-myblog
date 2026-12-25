@@ -1,8 +1,77 @@
 <template>
-    <Layout />
+    <div class="app-win front-win">
+        <AppHeader />
+        <div ref="mainRef" class="front-main">
+            <div class="front-shell">
+                <main class="front-content">
+                    <RouterView />
+                </main>
+                <aside class="front-side">
+                    <AppSidebar />
+                </aside>
+            </div>
+        </div>
+        <AppFooter />
+    </div>
 </template>
+
 <script lang="ts" setup>
-import Layout from './layout/Index.vue';
+import { ref } from 'vue'
+import { RouterView } from 'vue-router'
+import AppHeader from './components/AppHeader.vue'
+import AppSidebar from './components/AppSidebar.vue'
+import AppFooter from './components/AppFooter.vue'
+import { useStyle } from '@/hooks/useStyle'
+import themeCss from '@/views/admin/layout/layout-theme.css?raw'
+
+/** 注入全站明暗主题变量（与后台共用同一套 --app-* 语义色） */
+useStyle(themeCss, 'front-layout-theme', true)
+
+const mainRef = ref<HTMLElement | null>(null)
 </script>
+
 <style scoped>
+.front-win {
+    overflow: hidden;
+}
+
+.front-main {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    background: var(--app-content-bg, var(--app-surface));
+}
+
+.front-shell {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 16px;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 16px;
+    align-items: start;
+}
+
+.front-content {
+    min-width: 0;
+}
+
+.front-side {
+    position: sticky;
+    top: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+}
+
+@media (max-width: 991px) {
+    .front-shell {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .front-side {
+        position: static;
+    }
+}
 </style>

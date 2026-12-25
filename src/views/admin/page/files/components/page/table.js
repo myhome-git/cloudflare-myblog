@@ -1,5 +1,5 @@
 import { h } from 'vue'
-import { message } from 'ant-design-vue'
+import { ElMessage } from 'element-plus'
 import useTableActions from '@/hooks/useTableActions'
 import useGrid from '@/hooks/useGrid'
 import api from './api'
@@ -36,13 +36,13 @@ function usableUrl(row) {
 function copyText(text) {
     if (navigator.clipboard?.writeText) {
         navigator.clipboard.writeText(text).then(() => {
-            message.success('地址已复制')
+            ElMessage.success('地址已复制')
         }).catch(() => {
-            message.warning('复制失败，请手动选中地址')
+            ElMessage.warning('复制失败，请手动选中地址')
         })
         return
     }
-    message.warning('当前浏览器不支持自动复制，请手动选中地址')
+    ElMessage.warning('当前浏览器不支持自动复制，请手动选中地址')
 }
 
 /**
@@ -85,7 +85,7 @@ export default function({ permission, pageData, gridRef }) {
                 onClick(row) {
                     const url = usableUrl(row)
                     if (!url) {
-                        message.warning('尚未配置 FILE_BASE_URL，接口只返回了相对路径')
+                        ElMessage.warning('尚未配置 FILE_BASE_URL，接口只返回了相对路径')
                         return Promise.resolve()
                     }
                     copyText(url)
@@ -98,7 +98,7 @@ export default function({ permission, pageData, gridRef }) {
                 onClick(row) {
                     const url = usableUrl(row)
                     if (!url) {
-                        message.warning('尚未配置 FILE_BASE_URL，无法预览')
+                        ElMessage.warning('尚未配置 FILE_BASE_URL，无法预览')
                         return Promise.resolve()
                     }
                     window.open(url, '_blank', 'noopener')
@@ -113,7 +113,7 @@ export default function({ permission, pageData, gridRef }) {
                 onClick(row) {
                     const url = usableUrl(row)
                     if (!url) {
-                        message.warning('尚未配置 FILE_BASE_URL，无法下载')
+                        ElMessage.warning('尚未配置 FILE_BASE_URL，无法下载')
                         return Promise.resolve()
                     }
                     triggerDownload(url, row.originalname || row.name)
@@ -247,9 +247,6 @@ export default function({ permission, pageData, gridRef }) {
         },
         /**
          * 工具栏里的搜索框（原来在表格上方单独一行）
-         *
-         * c-table 在 buttons 区渲染它：输入框绑 pageData.searchText，
-         * 回车 / 查询都会回到第一页再取数，否则停在第 3 页搜索会直接落到空列表。
          */
         search: {
             model: pageData,

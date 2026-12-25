@@ -2,7 +2,7 @@
 /**
  * 判断对象类型
  */
-export const getType = (obj: unknown) => {
+export const getType = (obj: any) => {
     // Object,Array,Date,RegExp,Function,Null,Undefined,Number,String,Boolean
     return Object.prototype.toString.call(obj).slice(8, -1)
 }
@@ -10,18 +10,17 @@ export const getType = (obj: unknown) => {
 /**
  * 重置对象属性
  */
-export const resetObject = (obj: Record<string, unknown>) => {
+export const resetObject = (obj: object) => {
     Object.keys(obj).forEach((key) => {
-        if (Object.prototype.hasOwnProperty.call(obj, key)) {
-            obj[key] = undefined
+        if (obj.hasOwnProperty(key)) {
         }
     })
-    return obj
 }
 
 // eslint-disable-next-line no-extend-native
 Object.defineProperty(Array.prototype, 'clear', {
     value: function() {
+        this.length = 0
         this.splice(0, this.length)
         return this
     },

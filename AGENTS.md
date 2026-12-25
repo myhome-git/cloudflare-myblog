@@ -10,7 +10,8 @@
 > **2026-11-29 追加：接口侧配置合并为单条 `APP_CONFIG`**（JSON，含 `file` 与 `backup` 段；R2 直传凭据走三条独立变量 `R2_ACCOUNT_ID` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY`；本地写 `wrangler.jsonc`，线上写面板变量）
 > **2026-12-12 追加：系统配置改页内 TAB**（左侧不再有子菜单，`/admin/systemconfig` 一个入口，页内 `a-segmented` 分段控件承载系统信息 / 修改密码 / 文件管理 / 数据管理；tab 同步到 `?tab=`，旧地址全部重定向）
 >
-> **2026-12-13 追加：页内标签由下划线式改成分段控件**。下划线标签自带一条贯穿整屏的分割线，右边大片空白看着像「线没画完」，且与顶部页签形态太近。分段控件只在内容宽度内成条；选中项是白底药丸（`--app-surface` + 1px `--app-border` 描边 + 微阴影），轨道用 `--app-hover`，深色下才不会与页面同色。覆盖 antd 样式时选择器一律带 `.system-config` 前缀，权重高过运行时注入的 `.ant-segmented`。
+> **2026-12-13 追加：页内标签由下划线式改成分段控件**。下划线标签自带一条贯穿整屏的分割线，右边大片空白看着像「线没画完」，且与顶部页签形态太近。分段控件只在内容宽度内成条；选中项是白底药丸（`--app-surface` + 1px `--app-border` 描边 + 微阴影），轨道用 `--app-hover`，深色下才不会与页面同色。覆盖组件样式时选择器一律带 `.system-config` 前缀，权重高过运行时注入的组件规则。
+> **2026-12-25 追加：前端整体替换为 system-admin 工程栈**。UI 由 `ant-design-vue` 换成 `Element Plus 2.14.9`（`@element-plus/icons-vue`），组件 / hooks / stores / 工具 / 布局 / 登录页全部对齐 `system-admin`；后台只保留博客模块（首页 / 文章 / 记事 / 分类 / 友链 / 系统配置页内 4 个 TAB）；前台 `/app` 同步用 Element Plus 重做（首页 / 列表 / 详情 / 友链）。旧 `utils/request.js` 与 antd 专用文件已删除，前后台统一走 `hooks/useApi` + `hooks/useRequest`。
 
 ---
 
@@ -57,8 +58,8 @@
 
 Vue 3 博客前端，一套代码两套壳：
 
-- **前台 `/app`**：博客展示（列表、详情、分类、友链、搜索），走旧接口（`GET /api/...`）
-- **后台 `/admin`**：配置驱动的 CRUD 后台（文章 / 分类 / 日记 / 友链 / 首页概览 + 「系统配置」页内的 系统信息 / 修改密码 / 文件 / 备份），走新接口（`POST /api/.../page`）
+- **前台 `/app`**：博客展示（首页 / 文章列表 / 文章详情 / 友链 / 搜索），走 `/api/app/*`（`GET`）
+- **后台 `/admin`**：配置驱动的 CRUD 后台（首页 / 文章 / 记事 / 分类 / 友链 + 「系统配置」页内的 系统信息 / 修改密码 / 文件 / 备份），走 `/api/admin/*`（`POST /api/.../page`）
 
 产物是纯静态文件（构建后落在 `dist/`，不入库），由 Cloudflare Pages 托管；登录态是 HttpOnly Cookie（`user_token`），因此页面与接口**必须同域**。
 
@@ -70,7 +71,7 @@ Vue 3 博客前端，一套代码两套壳：
 |---|---|
 | 框架 | Vue `3.5` + TypeScript `~5.7` |
 | 构建 | Vite `6.1`（多页产物插件按路由复制 `index.html`） |
-| UI | `ant-design-vue 4.2.6`（**锁版本**，非 `^`） |
+| UI | `element-plus 2.14.9`（**锁版本**，非 `^`）+ `@element-plus/icons-vue 2.3.2` |
 | 表格 | `vxe-table 4.7.40`（**锁版本**）+ `vxe-pc-ui` |
 | 状态 | Pinia `4` |
 | 路由 | vue-router `4.5` |
@@ -118,15 +119,15 @@ npm run preview
 
 | 目录 | 放什么 | 改动自由度 |
 |---|---|---|
-| `src/views/admin/page/` | 后台业务页（`blogs` / `blogClass` / `notepad` / `link` / `files` / `user` / `database` / `welcome`），一页一个目录 | **可直接改** |
-| `src/views/admin/layout/` | 后台骨架（侧栏、面包屑、标签页、主题抽屉、底栏） | 改前必读 |
+| `src/views/admin/page/` | 后台业务页（`welcome` / `blogs` / `notepad` / `blogClass` / `link` / `files` / `database` / `systemConfig` / `systemInfo` / `password`），一页一个目录 | **可直接改** |
+| `src/views/admin/layout/` | 后台骨架（侧栏、面包屑、标签页、主题设置、底栏） | 改前必读 |
 | `src/views/login/`、`src/views/logout/` | 登录（`brandWall` + `loginForm`）与登出 | **改前必读**（动错登不进） |
-| `src/views/app/` | 前台页面与布局（文章正文预览已改用 `c-markdown`，其余未动） | 可直接改 |
-| `src/components/` | 通用组件库 `c-button/c-form/c-grid/c-table/c-table-action/c-tree/c-modal/c-markdown`（`c-markdown` 的编辑器插图走 `hooks/useUploadFile`） | **需授权**（多处共用） |
+| `src/views/app/` | 前台页面与布局（`Home.vue` 布局 + `components/` 头部/侧栏/底栏 + `page/` 首页/列表/详情/友链，统一走 `views/app/api.js`） | 可直接改 |
+| `src/components/` | 通用组件库 `c-button/c-form/c-grid/c-table/c-table-action/c-tree/c-modal/c-card-shell/c-markdown`（Element Plus 实现；`Select.vue` 供表单内部使用） | **需授权**（多处共用） |
 | `src/hooks/` | 组合式函数（`useApi`/`useRequest`/`useGrid`/`useTable`/`useForm`/`useDataSource`/`useModal`/`useTheme`/`useStorage`/`useTableActions`/`useVModel`/`useDownload`/`useStyle`/`useUploadFile`） | **需授权**（全站依赖） |
 | `src/stores/` | Pinia：`theme`（明暗）、`tagsView`（多标签） | **需授权** |
 | `src/router/` | 路由装配（`baseRouterBuild` + `index*.json`） | **需授权** |
-| `src/utils/` | 工具：`utils.ts`（加解密/类型）、`md5.js`（**增量 MD5**，供上传去重）、`request.js`（前台与登录共用）、`object.ts`、`postMessage.js` | 改前必读 |
+| `src/utils/` | 工具：`utils.ts`（加解密/类型/表单转换）、`md5.js`（**增量 MD5**，供上传去重）、`elementIcons.ts`（antd 图标名 → Element 图标映射）、`canvas.js`、`object.ts`、`postMessage.js` | 改前必读 |
 | `public/` | 静态资源、`web.loader*.js`（站点资源加载器） | 可直接加，**不改既有** |
 | `docs/` | `部署手册.md` | **需授权** |
 | `release/` | **占位目录**：只剩 `.gitkeep`。产物落在 `dist/`（gitignore），分发用打包好的 `dist.rar`（部署包内），不要把产物贴回 `release/` | 不需要动 |
@@ -138,10 +139,11 @@ npm run preview
 | 红线 | 为什么 |
 |---|---|
 | **不许手改 `src/auto-imports.d.ts`** | `unplugin-auto-import` 每次启动 / 构建重写；要加自动导入改 `vite.plugins/autoImport.js` |
-| **不许动 `vite.plugins/build/rollupOptions.js` 里 `manualChunks` 的 vxe / md / echarts 分组** | 分组是踩坑换来的：vxe 全家（`@vxe-ui`/`vxe-table`/`vxe-pc-ui`/`xe-utils`/`dom-zindex`）必须同 chunk，否则跨 chunk 循环引用触发 ESM TDZ；`echarts`+`zrender`、`md-editor-v3`+`@codemirror`+`@lezer` 同理 |
+| **不许动 `vite.plugins/build/rollupOptions.js` 里 `manualChunks` 的 element / vxe / md / echarts 分组** | 分组是踩坑换来的：vxe 全家（`@vxe-ui`/`vxe-table`/`vxe-pc-ui`/`xe-utils`/`dom-zindex`）必须同 chunk，否则跨 chunk 循环引用触发 ESM TDZ；`echarts`+`zrender`、`md-editor-v3`+`@codemirror`+`@lezer` 同理；Element Plus 单独归 `chunk-element`，图标动态导入不参与分组 |
 | **不许改 `.env.example` 的键名 `API_PATH` / `SYSTEM_NAME`** | 被 `vite.plugins/envReplace.ts` 在构建期替换，改键名会让替换**静默落空** |
 | **不许把 `.env*` 的真实值（密钥 / 凭据 / 个人数据）提交** | 铁律六；`.gitignore` 只放行 `.env.example` 与 `.env.production`，后者只允许非敏感的构建期取值 |
-| **不许顺手升级 `ant-design-vue` / `vxe-table`** | 两个都是锁死版本（无 `^`），升级属跨代重构 |
+| **不许顺手升级 `element-plus` / `vxe-table`** | 两个都是锁死版本（无 `^`），升级属跨代重构 |
+| **不许再引入 `ant-design-vue` / `@ant-design/icons-vue`** | 工程已整体迁到 Element Plus；混用两套 UI 库会让样式变量与主题互相打架 |
 | **不许把接口改成跨域调用** | 页面与接口必须同域：登录是 HttpOnly Cookie，且 `*.pages.dev` 子域无法配 `/api/*` 路由 |
 | **不要"顺手恢复" `vueDevTools()`** | `vite.config.ts` 里它是注释状态（原注释：排查 LINE 浏览器卡死），属未结兼容问题 |
 | **不许往 `release/` 贴产物、也不许给 build 加自动发布** | `release/` 现在只是占位；产物统一由 `dist/` 打包分发，混进仓库会让入库内容变成不可控的随机快照 |
@@ -162,7 +164,7 @@ npm run preview
 **二级菜单 / 页内 TAB**
 
 现状：`/admin` 下 6 个平铺页（首页 / 文章 / 记事 / 分类 / 友链 / 系统配置），**没有二级菜单**。
-「系统配置」是普通叶子页（`page/systemConfig/index.vue`），页内用 `a-segmented` 分段控件承载系统信息 / 修改密码 / 文件管理 / 数据管理——四个子页仍是原来的独立文件，由容器直接 `import` 后用 `<component :is>` 渲染，**不走子路由**。「系统信息」排第一位并作为默认页（进来先看空间够不够）。
+「系统配置」是普通叶子页（`page/systemConfig/index.vue`），页内用 `el-segmented` 分段控件承载系统信息 / 修改密码 / 文件管理 / 数据管理——四个子页仍是原来的独立文件，由容器直接 `import` 后用 `<component :is>` 渲染，**不走子路由**。「系统信息」排第一位并作为默认页（进来先看空间够不够）。
 
 页内 TAB 的三条约定：
 
@@ -253,10 +255,10 @@ src/views/admin/page/<模块>/
 
 ### 6.4 主题
 
-- `stores/theme.ts` 管状态（`light/dark/auto`），写 `body.className`、`data-theme-mode`、`data-vxe-ui-theme`
-- `hooks/useTheme.ts` 把状态翻成 antd `ConfigProvider` 的 `algorithm` 与 token
+- `stores/theme.ts` 管状态（`light/dark/auto`），写 `body.className`、`data-theme-mode`、`data-vxe-ui-theme`，并给 `html` 挂 `dark` class 驱动 Element Plus 暗色变量
+- `hooks/useTheme.ts` 只是组件入口（`isDark` / `toggle` / `setMode`），不依赖任何 UI 库
 - `index.html` 里的**内联脚本负责防闪烁**，逻辑必须与 store 的归一化一致（改动一边就要同步另一边）
-- 颜色变量集中在 `views/admin/layout/layout-theme.css`（`--app-*`，并保留 `--appwin--*` 兼容层）
+- 颜色变量集中在 `views/admin/layout/layout-theme.css`（`--app-*`，并保留 `--appwin--*` 兼容层）；前台 `app/Home.vue` 用 `useStyle` 注入同一份变量，明暗与后台共用
 
 ### 6.5 登录态
 
@@ -266,9 +268,9 @@ src/views/admin/page/<模块>/
 
 ### 6.6 组件注册
 
-`src/components/index.ts` 的 `setupComponents(app)` **显式注册**（没有自动扫描）：`c-form` / `c-grid` / `c-table` / `c-table-action` / `c-tree` / `c-button` / `c-markdown` / `c-markdown-preview` + 动态弹窗 `DynamicApp`。新增全局组件必须在这里挂一次。
+`src/components/index.ts` 的 `setupComponents(app)` **显式注册**（没有自动扫描）：`c-form` / `c-grid` / `c-table` / `c-table-action` / `c-tree` / `c-button` / `c-card-shell` / `c-markdown` / `c-markdown-preview` + 动态弹窗 `DynamicApp`。新增全局组件必须在这里挂一次。Element Plus 本体在 `main.ts` 里 `app.use(ElementPlus, { locale: zhCn })` 全量注册（图标按需显式导入）。
 
-`c-tree` 依赖站点 loader 注入的 `jquery.ztreev3`（`public/web.loader.resource.js`）；未加载时组件会打印一条 warning 并跳过初始化，不会让页面崩。
+`c-tree` 已改为 `el-tree` 实现（`Tree/src/index.vue` + `treeUtils.ts`），不再依赖 `jquery.ztreev3`；`uuid` / `treeSetting` 等旧 props 仍保留兼容。
 
 前台 `/app` 的文章正文也走全局 `c-markdown`（`type="view"` + `catalog-top="60px"` + `:catalog-max-depth="3"`，用于保持改造前的目录观感）；旧的 `src/views/componentsPlus/` 已整体删除，不要再往那里加文件。
 
@@ -282,7 +284,7 @@ src/views/admin/page/<模块>/
 - **发布目录**：`release/` 现在只是占位（`.gitkeep`），产物统一在 `dist/`（gitignore），分发用打包好的 `dist.rar`（见 §5 红线）
 - **env 替换**：`vite.plugins/envReplace.ts` 只在应用代码里替换 `process.env.*`，跳过 `node_modules`
 - **多页产物**：`vite.plugins/multipage.ts` 在 `build` 后按 `index.config.ts` 为每个静态路由复制一份 `index.html`（跳过含 `:` 的动态路由）
-- **分包**：`chunk-vue` / `chunk-antd` / `chunk-vxe` / `chunk-md` / `chunk-echarts` / `chunk-vendor`
+- **分包**：`chunk-vue` / `chunk-element` / `chunk-vxe` / `chunk-md` / `chunk-echarts` / `chunk-vendor`
 - **压缩**：`terser`，丢 `log/info/debug/trace`，保留 `warn/error`
 - **本地接口联调**：api 仓库起 `wrangler dev`（端口 `8787`），在本工程 `.env.dev` 里写 `PROXY_TARGET = 'http://127.0.0.1:8787'`（`vite.config.ts` 用 `loadEnv()` 读它，进程环境变量仍可覆盖）
   - **没有 `PROXY_TARGET` 时**：代理 target 为空，每个 `/api` 请求都会被 Vite 代理拒绝并打印 `http proxy error: Must provide a proper URL as target`（返回 500），属预期，不要再把线上兜底加回去
@@ -322,7 +324,7 @@ src/views/admin/page/<模块>/
 2. `git log --oneline -5` —— 看最近在改什么
 3. `npm run lint` —— 拿基线
 
-> 已知基线：`npm run lint` 当前 **0 error**（约 167 warning，均为历史 `no-explicit-any` 与模板换行风格，不阻塞构建）。
+> 已知基线：`npm run lint` 当前 **0 error**（约 46 warning，均为历史 `no-explicit-any`，不阻塞构建）。
 
 **改完至少验到**
 
@@ -355,10 +357,10 @@ src/views/admin/page/<模块>/
 | 项 | 状态 |
 |---|---|
 | ~~集成分支 / MR 目标~~ | 已确认 `main`（2026-11-29 合并），此项关闭 |
-| 前台 `/app` 是否迁到后台 `useRequest` | 仍用 `src/utils/request.js`（后台用 `hooks/useRequest`，两套并存）；是否统一待定。注：`requestTiming` 目前**没有任何调用方**，不构成迁移阻碍 |
-| 前台 Markdown | 已于 `b745304` 迁到 `c-markdown`，`src/views/componentsPlus/` 已删除（不再是待办） |
+| ~~前台 `/app` 是否迁到后台 `useRequest`~~ | 2026-12-25 已统一：前后台都走 `hooks/useApi` + `hooks/useRequest`，`utils/request.js` 已删除 |
+| 前台 Markdown | 走全局 `c-markdown`（`type="view"`），编辑器插图走 `hooks/useUploadFile` |
 | i18n / 按钮权限 / 动态路由 / 路由时间戳守卫 | 本轮按决定**未移植**（接口侧无角色与菜单数据）；后续是否补待定 |
 | 备份下载 / 数据库恢复 | **下载已实现**（接口 `GET /api/admin/database/download` + 数据管理页行按钮）；**恢复仍未移植**，需用 Cloudflare 面板手动导入 SQL |
 | 文件模块的 `APP_CONFIG.file.baseUrl` | 接口侧尚未配置（R2 桶的公开域名未定）。当前列表里只有相对路径，点「打开/复制」会提示；桶建好、配该字段后无需改代码即生效 |
 | 真实 R2 分片直传 | 2026-11-29 已用**线上同款签名代码 + 真实凭据**跑通 `init → part PUT → complete → GET 校验 → DELETE`（均 200/204，读回内容一致）；**但桶的 CORS 尚未配置**，浏览器直传仍会在预检阶段被拦（需在桶上配 CORS，并把 `ETag` 放进 `ExposeHeaders`） |
-| 前台 `/app` 的样式体系（`views/app/assets/css`）与后台主题变量的关系 | 两套独立；后台改主题不会影响前台，反之亦然 |
+| 前台 `/app` 的样式体系 | 已改用与后台同一套 `--app-*` 主题变量（`app/Home.vue` 注入 `layout-theme.css`），明暗切换前后台同步 |

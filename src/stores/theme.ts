@@ -71,6 +71,8 @@ export const useThemeStore = defineStore('theme', () => {
         document.body.className = resolved.value
         root.dataset.themeMode = mode.value
         root.style.colorScheme = resolved.value
+        // Element Plus 暗色：其内置变量挂在 html.dark 上
+        root.classList.toggle('dark', resolved.value === 'dark')
         // VXE 的规则是 [data-vxe-ui-theme=dark]，挂 html 可直接命中；
         // 同时挂 body，供 layout-theme.css 中 body[data-vxe-ui-theme] 的覆盖规则使用
         root.setAttribute('data-vxe-ui-theme', resolved.value)

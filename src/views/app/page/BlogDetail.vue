@@ -1,212 +1,179 @@
 <template>
-    <div x-list>
-        <template v-if="rowData">
-            <template v-if="isValidValue(rowData)">
-                <div class="x-detail app-unit app-shadow">
-                    <div class="x-title">
-                        <div class="t-text">
-                            {{ rowData.title }}
-                        </div>
-                        <div class="t-other">
-                            <span class="t-time">时间：{{ rowData.create_time }}</span>
-                            <span class="t-read-count">阅读量：{{ rowData.readCount }}</span>
-                        </div>
-                    </div>
-                    <div class="x-content">
-                        <c-markdown
-                            ref="refMarkdownEditor"
-                            type="view"
-                            :value="displayContent"
-                            :catalog="true"
-                            catalog-top="60px"
-                            :catalog-max-depth="3"
-                            :scroll-element="`.app-win`"
-                        />
-                    </div>
-                </div>
-            </template>
-        </template>
-        <template v-else>
-            <a-alert message="数据小精灵正在玩捉迷藏，暂时还没有找到它呢~" type="warning" closable />
-            <div class="x-detail">
-                <div class="x-title">
-                    <div class="t-text">
-                        信息之海浩瀚无垠，这次可能没有捞到你想要的那条鱼。
-                    </div>
+    <div class="blog-detail">
+        <div class="detail-toolbar">
+            <el-button text :icon="ArrowLeft" @click="goBack">
+                返回列表
+            </el-button>
+        </div>
+
+        <el-card v-if="article" class="detail-card">
+            <div class="detail-head">
+                <h1 class="detail-title">
+                    {{ article.title }}
+                </h1>
+                <div class="detail-meta">
+                    <el-tag v-if="article.className" size="small" effect="plain">
+                        {{ article.className }}
+                    </el-tag>
+                    <span v-if="article.tags" class="meta-tags">{{ article.tags }}</span>
+                    <span class="meta-item">
+                        <el-icon><Clock /></el-icon>
+                        {{ article.create_time }}
+                    </span>
+                    <span class="meta-item">
+                        <el-icon><View /></el-icon>
+                        {{ article.readCount || 0 }}
+                    </span>
                 </div>
             </div>
-        </template>
+
+            <div class="detail-content">
+                <c-markdown
+                    type="view"
+                    :value="article.content || ''"
+                    :height="'calc(100vh - 320px)'"
+                    catalog
+                    :scroll-element="'.front-main'"
+                />
+            </div>
+        </el-card>
+
+        <el-card v-else-if="!loading" class="detail-card">
+            <el-empty description="没有找到这篇文章，可能已被删除或链接有误">
+                <el-button type="primary" @click="goBack">
+                    返回文章列表
+                </el-button>
+            </el-empty>
+        </el-card>
+
+        <div v-else v-loading="true" class="detail-loading"></div>
     </div>
 </template>
+
 <script lang="ts" setup>
-// @ts-ignore
-import { ref, computed, onMounted, nextTick, watch } from 'vue';
-import { isValidValue, handleDecodemultiple } from "@/utils/utils.js";
-// @ts-ignore
-import request from "@/utils/request.js";
-import { useRoute } from 'vue-router';
-// 正文预览用全局注册的 c-markdown（原 componentsPlus 旧件已删除）
+import { ref, watch, onMounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { ArrowLeft, Clock, View } from '@element-plus/icons-vue'
+import api from '../api'
+import { handleDecodemultiple } from '@/utils/utils'
 
-// 声明常量
-const route = useRoute();
+const route = useRoute()
+const router = useRouter()
 
-// 数据源
-const apiURL = `/api/app/blogs/query`;
-const refMarkdownEditor = ref(null);
-const rowData = ref(<any>{});
-const pagination = ref({
-    size: 1,
-    index: 1,
-    total: 0
-});
+const loading = ref(false)
+const article = ref<any>(null)
 
-/** 正文：接口正常下发 content；兼容旧接口返回的 preview 字段 */
-const displayContent = computed(() => rowData.value.content || rowData.value.preview || '');
+function currentId() {
+    const value = route.query.id
+    return typeof value === 'string' ? value : ''
+}
 
-const handleGetList = () => {
-    let sendParams = Object.assign({
-        id: route.query.id
-    }, pagination.value);
-    Object.assign(sendParams, route.query);
-    request({
-        url: `${apiURL}/getBlogReadById`,
-        params: sendParams
-    }).then((data: any) => {
-        const result = data.result || [];
-        result.forEach((element: any) => {
-            try {
-                handleDecodemultiple(element, element.key, ["title", "content"]);
-            } catch {
-
-            }
-        });
-        try {
-            rowData.value = result[0];
-        } catch {
-
-        }
-    }).catch((err: any) => {
-        console.log(err);
-    });
-};
-
-const setValue = (val: string) => {
-    const value: any = refMarkdownEditor.value;
+async function loadDetail() {
+    const id = currentId()
+    if (!id) {
+        article.value = null
+        return
+    }
+    loading.value = true
     try {
-    // @ts-ignore
-        value && value.setValue(val);
-    } catch (error) {
-        console.log(error);
+        const res: any = await api.detail({ id }, { _isShowMessage: false })
+        const rows = res?.result || []
+        const row = rows[0] || null
+        if (row) {
+            try {
+                handleDecodemultiple(row, row.key, ['title', 'content'])
+            } catch {
+                // 解码失败时保留原文展示
+            }
+        }
+        article.value = row
+    } catch {
+        article.value = null
+    } finally {
+        loading.value = false
     }
 }
 
-watch(displayContent, (newVal) => {
-    if (newVal || newVal === '') {
-        setValue(newVal);
+function goBack() {
+    router.push('/app/blogs')
+}
+
+// 从侧栏热门文章点进来只改 query.id，不会重建组件，需要监听后重新拉取
+watch(() => route.query.id, (value, oldValue) => {
+    if (value !== oldValue) {
+        loadDetail()
     }
 })
-// 监听路由变化，重新获取数据
-watch(route, () => {
-    rowData.value = {};
-    handleGetList();
-});
 
-// 挂载事件
-onMounted(async () => {
-    // 使用 $nextTick 确保 DOM 已经渲染完成
-    await nextTick(() => {
-        handleGetList();
-    });
-});
+onMounted(loadDetail)
 </script>
 
 <style scoped>
-div[x-list] {
-    height: 100%;
-}
-
-.x-detail {
-    width: 100%;
-    height: 100%;
+.blog-detail {
     display: flex;
     flex-direction: column;
-    padding: 14px;
-    position: relative;
-    padding: 20px 40px;
+    gap: 10px;
 }
 
-.x-detail .x-title .t-text {
-  font-size: 22px;
-  font-weight: bold;
-  color: #666;
-  padding: 10px;
+.detail-toolbar {
+    display: flex;
+    align-items: center;
 }
 
-.x-detail .x-title .t-other {
-  font-size: 14px;
-  color: #999;
-  padding: 10px;
+.detail-card :deep(.el-card__body) {
+    padding: 20px 24px;
 }
 
-.x-detail .x-title .t-other .t-time {
-  margin-right: 10px
+.detail-head {
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--app-border);
 }
 
-.x-content {
-    flex: 1;
-    min-height: 0;
-    position: relative;
+.detail-title {
+    margin: 0 0 10px;
+    font-size: 24px;
+    line-height: 1.4;
+    color: var(--app-text);
+    word-break: break-word;
 }
 
-:deep(.x-detail .x-content .cherry-previewer) {
-  background: none !important;
-  padding: 20px !important;
+.detail-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 12px;
+    color: var(--app-text-dim);
 }
 
-/* 平板及以下：收紧正文内边距与标题字号 */
-@media (max-width: 991px) {
-    .x-detail {
-        padding: 16px 20px;
-    }
-
-    .x-detail .x-title .t-text {
-        font-size: 19px;
-    }
-
-    :deep(.x-detail .x-content .cherry-previewer) {
-        padding: 12px !important;
-    }
+.meta-tags {
+    padding: 1px 8px;
+    border-radius: var(--app-radius-sm);
+    background: var(--app-hover);
 }
 
-/* 手机：进一步收紧，避免内容区过窄 */
+.meta-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-variant-numeric: tabular-nums;
+}
+
+.detail-content {
+    padding-top: 12px;
+}
+
+.detail-loading {
+    min-height: 240px;
+}
+
 @media (max-width: 767px) {
-    .x-detail {
-        padding: 12px;
+    .detail-card :deep(.el-card__body) {
+        padding: 14px;
     }
 
-    .x-detail .x-title .t-text {
-        font-size: 17px;
-        padding: 6px;
-    }
-
-    .x-detail .x-title .t-other {
-        font-size: 12px;
-        padding: 6px;
-    }
-
-    :deep(.x-detail .x-content .cherry-previewer) {
-        padding: 4px !important;
-    }
-
-    /* 长链接、表格等不允许撑破屏幕 */
-    :deep(.x-detail .x-content img) {
-        max-width: 100%;
-        height: auto;
-    }
-
-    :deep(.x-detail .x-content table) {
-        display: block;
-        overflow-x: auto;
+    .detail-title {
+        font-size: 20px;
     }
 }
 </style>

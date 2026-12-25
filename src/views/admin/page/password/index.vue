@@ -6,46 +6,52 @@
             的密码，保存后需要用新密码重新登录。
         </p>
 
-        <a-form
+        <el-form
             ref="formRef"
             :model="form"
             :rules="rules"
             class="password-form"
-            layout="vertical"
+            label-position="top"
             autocomplete="off"
-            @finish="onSubmit"
+            @submit.prevent="onSubmit"
         >
-            <a-form-item label="新密码" name="password">
-                <a-input-password
-                    v-model:value="form.password"
+            <el-form-item label="新密码" prop="password">
+                <el-input
+                    v-model="form.password"
+                    type="password"
+                    show-password
                     placeholder="至少 6 位"
                     autocomplete="new-password"
-                    allow-clear
+                    clearable
                 />
-            </a-form-item>
+            </el-form-item>
 
-            <a-form-item label="确认新密码" name="confirm">
-                <a-input-password
-                    v-model:value="form.confirm"
+            <el-form-item label="确认新密码" prop="confirm">
+                <el-input
+                    v-model="form.confirm"
+                    type="password"
+                    show-password
                     placeholder="再输入一次"
                     autocomplete="new-password"
-                    allow-clear
+                    clearable
                 />
-            </a-form-item>
+            </el-form-item>
 
             <div class="actions">
-                <a-button type="primary" html-type="submit" :loading="saving">
+                <el-button type="primary" native-type="submit" :loading="saving">
                     保存修改
-                </a-button>
-                <a-button :disabled="saving" @click="onReset">清空</a-button>
+                </el-button>
+                <el-button :disabled="saving" @click="onReset">
+                    清空
+                </el-button>
             </div>
-        </a-form>
+        </el-form>
     </div>
 </template>
 
 <script setup>
 import { ref, reactive } from 'vue'
-import { message } from 'ant-design-vue'
+import { ElMessage } from 'element-plus'
 import api from './api'
 
 /**
@@ -65,14 +71,16 @@ const form = reactive({
     confirm: ''
 })
 
-function validateConfirm(_rule, value) {
+function validateConfirm(_rule, value, callback) {
     if (!value) {
-        return Promise.reject('请再输入一次新密码')
+        callback(new Error('请再输入一次新密码'))
+        return
     }
     if (value !== form.password) {
-        return Promise.reject('两次输入的密码不一致')
+        callback(new Error('两次输入的密码不一致'))
+        return
     }
-    return Promise.resolve()
+    callback()
 }
 
 const rules = {
@@ -106,6 +114,14 @@ async function resolveAccount() {
 }
 
 async function onSubmit() {
+    if (!formRef.value) {
+        return
+    }
+    try {
+        await formRef.value.validate()
+    } catch {
+        return
+    }
     saving.value = true
     try {
         const { id, username } = await resolveAccount()
@@ -116,10 +132,15 @@ async function onSubmit() {
         formRef.value?.clearValidate()
 
         // 与顶栏「修改密码」一致：改完必须重新登录，令牌里带的是旧凭据
-        message.success('密码修改成功，3 秒后需要重新登录')
+        ElMessage.success('密码修改成功，3 秒后需要重新登录')
         setTimeout(() => {
             top.location.href = '/logout'
         }, 3000)
+    } catch (error) {
+        // 请求错误已由拦截器提示；账号解析失败由这里兜底提示
+        if (error?.message && !error?.response && !error?.data) {
+            ElMessage.error(error.message)
+        }
     } finally {
         saving.value = false
     }
