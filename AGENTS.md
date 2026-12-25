@@ -128,7 +128,7 @@ npm run preview
 | `src/stores/` | Pinia：`theme`（明暗）、`tagsView`（多标签） | **需授权** |
 | `src/router/` | 路由装配（`baseRouterBuild` + `index*.json`） | **需授权** |
 | `src/utils/` | 工具：`utils.ts`（加解密/类型/表单转换）、`md5.js`（**增量 MD5**，供上传去重）、`elementIcons.ts`（antd 图标名 → Element 图标映射）、`canvas.js`、`object.ts`、`postMessage.js` | 改前必读 |
-| `public/` | 静态资源、`web.loader*.js`（站点资源加载器） | 可直接加，**不改既有** |
+| `public/` | 静态资源（favicon、`web.loader.hook.insert.before.js` / `web.loader.hook.insert.after.js` 构建期注入脚本）；遗留 jQuery / zTree / `web.loader.*.js` 已清理 | 可直接加，**不改既有** |
 | `docs/` | `部署手册.md` | **需授权** |
 | `release/` | **占位目录**：只剩 `.gitkeep`。产物落在 `dist/`（gitignore），分发用打包好的 `dist.rar`（部署包内），不要把产物贴回 `release/` | 不需要动 |
 

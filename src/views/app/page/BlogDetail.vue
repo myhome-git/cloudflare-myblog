@@ -1,10 +1,12 @@
 <template>
     <div class="blog-detail">
-        <div class="detail-toolbar">
-            <el-button text :icon="ArrowLeft" @click="goBack">
-                返回列表
-            </el-button>
-        </div>
+        <c-card-shell class="detail-toolbar" padding="none">
+            <div class="detail-toolbar-inner">
+                <el-button text :icon="ArrowLeft" @click="goBack">
+                    返回列表
+                </el-button>
+            </div>
+        </c-card-shell>
 
         <el-card v-if="article" class="detail-card">
             <div class="detail-head">
@@ -116,8 +118,14 @@ onMounted(loadDetail)
 }
 
 .detail-toolbar {
+    /* 放在自适应高度的列布局里，避免 CardShell 默认 flex:1 被压扁 */
+    flex: none;
+}
+
+.detail-toolbar-inner {
     display: flex;
     align-items: center;
+    padding: 8px 12px;
 }
 
 .detail-card :deep(.el-card__body) {

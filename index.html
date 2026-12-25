@@ -12,16 +12,20 @@
   <script>
     // 主题预置：必须在渲染前执行，否则深色模式会先闪一下白屏（FOUC）。
     // 逻辑与 src/stores/theme.ts 的 normalizeMode / applyToDom 保持一致：
-    //   存储值为 light / dark / auto；auto 时看系统媒介查询。
+    //   存储值为 light / dark / auto；auto 时看系统媒介查询；
+    //   历史上用过的八套配色名（default/green/pink/...）一律按 auto 处理。
     (function () {
       try {
         var saved = localStorage.getItem('theme');
         var mode = (saved === 'light' || saved === 'dark' || saved === 'auto') ? saved : 'auto';
-        var resolved = mode === 'dark' ||
+        var dark = mode === 'dark' ||
           (mode === 'auto' && window.matchMedia &&
-            window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+            window.matchMedia('(prefers-color-scheme: dark)').matches);
+        var resolved = dark ? 'dark' : 'light';
         document.documentElement.dataset.themeMode = mode;
         document.documentElement.style.colorScheme = resolved;
+        // Element Plus 内置暗色变量挂在 html.dark 上，需在渲染前挂好避免闪白
+        document.documentElement.classList.toggle('dark', dark);
         // body 此刻尚未解析出来，等 DOM 就绪再挂 class
         document.addEventListener('DOMContentLoaded', function () {
           document.body.className = resolved;
@@ -30,11 +34,10 @@
     })();
   </script>
   <script name="insert-before"></script>
-  <script>document.writeln("<script src='/web.loader.init.js?" + new Date().getTime() + "'><\/script>");</script>
   <title>MyBlog</title>
 </head>
 
-<body class="default">
+<body>
   <div id="app"></div>
   <script type="module" src="/src/main.ts"></script>
   <script name="insert-after"></script>
