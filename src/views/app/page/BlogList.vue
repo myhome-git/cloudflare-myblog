@@ -72,18 +72,20 @@
             />
         </div>
 
-        <div v-if="pagination.total > 0" class="pager">
-            <el-pagination
-                :current-page="pagination.index"
-                :page-size="pagination.size"
-                :page-sizes="[10, 20]"
-                :total="pagination.total"
-                layout="total, sizes, prev, pager, next, jumper"
-                background
-                @current-change="onPageChange"
-                @size-change="onSizeChange"
-            />
-        </div>
+        <c-card-shell v-if="pagination.total > 0" class="pager-shell" padding="none">
+            <div class="pager">
+                <el-pagination
+                    :current-page="pagination.index"
+                    :page-size="pagination.size"
+                    :page-sizes="[10, 20]"
+                    :total="pagination.total"
+                    layout="total, sizes, prev, pager, next, jumper"
+                    background
+                    @current-change="onPageChange"
+                    @size-change="onSizeChange"
+                />
+            </div>
+        </c-card-shell>
     </div>
 </template>
 
@@ -338,9 +340,13 @@ onMounted(() => {
     font-variant-numeric: tabular-nums;
 }
 
+.pager-shell {
+    flex: none;
+}
+
 .pager {
     display: flex;
     justify-content: center;
-    padding: 4px 0 8px;
+    padding: 10px 14px;
 }
 </style>

@@ -3,10 +3,6 @@
         <!-- 欢迎横幅 -->
         <section class="hero">
             <div class="hero-main">
-                <p class="hero-eyebrow">
-                    <el-icon><Reading /></el-icon>
-                    {{ systemName }} · 个人博客
-                </p>
                 <h1 class="hero-title">
                     记录思考，分享所见
                 </h1>
@@ -81,13 +77,9 @@
 <script lang="ts" setup>
 import { ref, onMounted } from 'vue'
 import { useRouter, RouterLink } from 'vue-router'
-import { Reading, Document, Link } from '@element-plus/icons-vue'
+import { Document, Link } from '@element-plus/icons-vue'
 import api from '../api'
 import { handleDecodemultiple } from '@/utils/utils'
-
-const systemName = typeof process !== 'undefined'
-    ? String(process.env.SYSTEM_NAME || 'MyBlog')
-    : 'MyBlog'
 
 const router = useRouter()
 const loading = ref(false)
@@ -161,17 +153,6 @@ onMounted(() => {
     border-radius: var(--app-radius);
     border: 1px solid var(--app-border);
     background: linear-gradient(135deg, var(--app-active), var(--app-surface) 65%);
-}
-
-.hero-eyebrow {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    margin: 0 0 10px;
-    font-size: 12px;
-    color: var(--app-primary);
-    font-weight: 600;
-    letter-spacing: 0.4px;
 }
 
 .hero-title {
