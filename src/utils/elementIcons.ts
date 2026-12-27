@@ -36,6 +36,7 @@ const ANT_TO_ELEMENT: Record<string, string> = {
     KeyOutlined: 'Key',
     LayoutOutlined: 'Grid',
     LinkOutlined: 'Link',
+    LoginOutlined: 'List',
     LogoutOutlined: 'SwitchButton',
     MenuFoldOutlined: 'Fold',
     MenuUnfoldOutlined: 'Expand',

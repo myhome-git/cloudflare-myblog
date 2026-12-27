@@ -143,7 +143,7 @@ watch(
 }
 
 .system-config .config-tabs :deep(.el-segmented__item) {
-    /* 覆盖 Element 默认的 flex:1：选项按文字宽度紧贴排列，不把轨道等分成四格 */
+    /* 覆盖 Element 默认的 flex:1：选项按文字宽度紧贴排列，不把轨道等分 */
     flex: none;
     min-height: 24px;
     padding: 0 12px;

@@ -11,7 +11,8 @@
 > **2026-12-12 追加：系统配置改页内 TAB**（左侧不再有子菜单，`/admin/systemconfig` 一个入口，页内 `a-segmented` 分段控件承载系统信息 / 修改密码 / 文件管理 / 数据管理；tab 同步到 `?tab=`，旧地址全部重定向）
 >
 > **2026-12-13 追加：页内标签由下划线式改成分段控件**。下划线标签自带一条贯穿整屏的分割线，右边大片空白看着像「线没画完」，且与顶部页签形态太近。分段控件只在内容宽度内成条；选中项是白底药丸（`--app-surface` + 1px `--app-border` 描边 + 微阴影），轨道用 `--app-hover`，深色下才不会与页面同色。覆盖组件样式时选择器一律带 `.system-config` 前缀，权重高过运行时注入的组件规则。
-> **2026-12-25 追加：前端整体替换为 system-admin 工程栈**。UI 由 `ant-design-vue` 换成 `Element Plus 2.14.9`（`@element-plus/icons-vue`），组件 / hooks / stores / 工具 / 布局 / 登录页全部对齐 `system-admin`；后台只保留博客模块（首页 / 文章 / 记事 / 分类 / 友链 / 系统配置页内 4 个 TAB）；前台 `/app` 同步用 Element Plus 重做（首页 / 列表 / 详情 / 友链）。旧 `utils/request.js` 与 antd 专用文件已删除，前后台统一走 `hooks/useApi` + `hooks/useRequest`。
+> **2026-12-25 追加：前端整体替换为 system-admin 工程栈**。UI 由 `ant-design-vue` 换成 `Element Plus 2.14.9`（`@element-plus/icons-vue`），组件 / hooks / stores / 工具 / 布局 / 登录页全部对齐 `system-admin`；后台只保留博客模块（首页 / 文章 / 记事 / 分类 / 友链 / 系统配置页内 4 个 TAB / 登录日志）；前台 `/app` 同步用 Element Plus 重做（首页 / 列表 / 详情 / 友链）。旧 `utils/request.js` 与 antd 专用文件已删除，前后台统一走 `hooks/useApi` + `hooks/useRequest`。
+> **2026-12-27 追加：登录日志**。新增顶级菜单「登录日志」（`page/loginLog`，仅账户登录日志）；接口 `POST /api/admin/loginLog/page`，登录接口每次调用（成功/失败）写入 `tb_login_log`。
 
 ---
 
@@ -163,7 +164,7 @@ npm run preview
 
 **二级菜单 / 页内 TAB**
 
-现状：`/admin` 下 6 个平铺页（首页 / 文章 / 记事 / 分类 / 友链 / 系统配置），**没有二级菜单**。
+现状：`/admin` 下 7 个平铺页（首页 / 文章 / 记事 / 分类 / 友链 / 系统配置 / 登录日志），**没有二级菜单**。
 「系统配置」是普通叶子页（`page/systemConfig/index.vue`），页内用 `el-segmented` 分段控件承载系统信息 / 修改密码 / 文件管理 / 数据管理——四个子页仍是原来的独立文件，由容器直接 `import` 后用 `<component :is>` 渲染，**不走子路由**。「系统信息」排第一位并作为默认页（进来先看空间够不够）。
 
 页内 TAB 的三条约定：

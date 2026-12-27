@@ -19,6 +19,7 @@ const DESCRIPTION_MAP = {
     blogClass: '文章分类与排序维护',
     link: '友情链接与打开方式',
     systemconfig: '空间、账号、文件与数据备份管理',
+    loginlog: '账户登录成功与失败记录',
     files: '上传文件与访问地址管理',
     password: '修改当前账号的登录密码',
     database: '数据库备份与恢复管理'

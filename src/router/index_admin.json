@@ -46,6 +46,12 @@
                 "icon": "SettingOutlined"
             },
             {
+                "path": "/loginlog",
+                "name": "登录日志",
+                "source": "/admin/page/loginLog/index.vue",
+                "icon": "LoginOutlined"
+            },
+            {
                 "path": "/:pathMatch(.*)*",
                 "name": "页面不存在",
                 "source": "/NotFoundPage.vue",
