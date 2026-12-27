@@ -86,6 +86,8 @@ export async function pickAndUpload({ folderId = 0 } = {}) {
         try {
             await uploadFile(file, {
                 folderId,
+                // 文件管理页上传不落 shared：按当前所在文件夹落点（根目录为 0）
+                shared: false,
                 onProgress({ percent }) {
                     updateProgress(`${prefix} 正在上传「${file.name}」${percent}%`)
                 }

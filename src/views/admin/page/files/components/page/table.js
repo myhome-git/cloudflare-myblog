@@ -18,6 +18,11 @@ const IMAGE_EXTS = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'bmp', 'ico']
 /** 不需要弹出「操作成功」提示的按钮返回该对象 */
 const SILENT_SUCCESS = { _isShowMessage: false }
 
+/** 顶级固定文件夹 shared：不允许重命名、删除 */
+function isSharedFolderRow(row) {
+    return !!row?.isFolder && Number(row.parent_id || 0) === 0 && row.name === 'shared'
+}
+
 /**
  * 判断是不是图片
  * @param {object} row
@@ -181,6 +186,10 @@ export default function({ permission, pageData, gridRef, folderId, folders, load
             return Promise.resolve(SILENT_SUCCESS)
         }
         if (row.isFolder) {
+            if (isSharedFolderRow(row)) {
+                ElMessage.warning('固定文件夹 shared 不允许重命名')
+                return Promise.resolve(SILENT_SUCCESS)
+            }
             return showModal(
                 ModalFolder,
                 { data: row },
@@ -216,6 +225,11 @@ export default function({ permission, pageData, gridRef, folderId, folders, load
      * @param {Array} rows 待删除行
      */
     function deleteRows(rows) {
+        // 固定文件夹 shared 不允许删除
+        if (rows.some(isSharedFolderRow)) {
+            ElMessage.warning('固定文件夹 shared 不允许删除')
+            return Promise.resolve()
+        }
         const folderRows = rows.filter((item) => item.isFolder)
         const fileRows = rows.filter((item) => !item.isFolder)
 
@@ -464,7 +478,8 @@ export default function({ permission, pageData, gridRef, folderId, folders, load
                         code: 'rename',
                         options: {
                             disabled() {
-                                return !getSingleSelected()
+                                const row = getSingleSelected()
+                                return !row || isSharedFolderRow(row)
                             }
                         },
                         onClick: handleRename
@@ -488,7 +503,8 @@ export default function({ permission, pageData, gridRef, folderId, folders, load
                             // 删除逻辑里已自带单文件/文件夹/多选混合的确认弹窗
                             selfConfirm: true,
                             disabled() {
-                                return getSelectedRows().length < 1
+                                const rows = getSelectedRows()
+                                return rows.length < 1 || rows.some(isSharedFolderRow)
                             }
                         },
                         onClick: handleDelete

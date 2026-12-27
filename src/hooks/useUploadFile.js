@@ -89,20 +89,29 @@ function isPresignUnavailable(error) {
  * 直传：分片上传到 R2
  * @param {File} file
  * @param {Function} [onProgress] ({ percent }) => void
- * @param {number} [folderId] 目标文件夹 id，0 为根目录
+ * @param {number} [folderId] 目标文件夹 id（>0 时按该文件夹）
+ * @param {boolean} [shared] 是否允许落 shared，默认 true；传 false 表示不落 shared（按 folderId，0 为根目录）
  * @returns {Promise<object>} 服务端返回的文件记录
  */
-async function uploadByPresign(file, onProgress, folderId = 0) {
+async function uploadByPresign(file, onProgress, folderId, shared) {
     const md5 = await md5OfFile(file, {
         onProgress: (percent) => onProgress?.({ percent: Math.round(percent * 0.3) })
     })
     const expname = extname(file.name)
+    // 未指定文件夹时不传 folderId；shared 不传时服务端默认落 shared，传 false 表示不落 shared
+    const targetFields = {}
+    if (folderId !== undefined && folderId !== null) {
+        targetFields.folderId = folderId
+    }
+    if (shared !== undefined && shared !== null) {
+        targetFields.shared = shared
+    }
 
     const init = await api.presignInit({
         md5,
         expname,
         size: file.size,
-        folderId,
+        ...targetFields,
         originalname: file.name,
         type: file.type
     })
@@ -141,7 +150,7 @@ async function uploadByPresign(file, onProgress, folderId = 0) {
         size: file.size,
         originalname: file.name,
         type: file.type,
-        folderId
+        ...targetFields
     })
     onProgress?.({ percent: 100 })
     return saved
@@ -151,15 +160,22 @@ async function uploadByPresign(file, onProgress, folderId = 0) {
  * 中转：文件经 Worker 转发到 R2（受 Worker 请求体上限约束）
  * @param {File} file
  * @param {Function} [onProgress]
- * @param {number} [folderId] 目标文件夹 id，0 为根目录
+ * @param {number} [folderId] 目标文件夹 id（>0 时按该文件夹）
+ * @param {boolean} [shared] 是否允许落 shared，默认 true；传 false 表示不落 shared（按 folderId，0 为根目录）
  * @returns {Promise<object>}
  */
-async function uploadByWorker(file, onProgress, folderId = 0) {
+async function uploadByWorker(file, onProgress, folderId, shared) {
     const formData = new FormData()
     formData.append('file', file)
     // 服务端优先用这个字段作为原始文件名（中文名不会乱码）
     formData.append('name', file.name)
-    formData.append('folderId', folderId)
+    // 未指定文件夹时不传 folderId；shared 不传时服务端默认落 shared，传 false 表示不落 shared
+    if (folderId !== undefined && folderId !== null) {
+        formData.append('folderId', folderId)
+    }
+    if (shared !== undefined && shared !== null) {
+        formData.append('shared', shared)
+    }
 
     onProgress?.({ percent: 20 })
     const res = await api.upload(formData)
@@ -254,22 +270,23 @@ async function assertCapacity(file) {
  * @param {File} file
  * @param {object} [options]
  * @param {Function} [options.onProgress] ({ percent }) => void
- * @param {number} [options.folderId] 目标文件夹 id，缺省 0（根目录）
+ * @param {number} [options.folderId] 目标文件夹 id（>0 时按该文件夹）
+ * @param {boolean} [options.shared] 是否允许落 shared，默认 true；传 false 表示不落 shared（按 folderId，0 为根目录）
  * @returns {Promise<object>} 文件记录（含 id / apiURL / originalname 等）
  */
-export async function uploadFile(file, { onProgress, folderId = 0 } = {}) {
+export async function uploadFile(file, { onProgress, folderId, shared } = {}) {
     assertUploadable(file)
     await assertCapacity(file)
 
     try {
-        const saved = await uploadByPresign(file, onProgress, folderId)
+        const saved = await uploadByPresign(file, onProgress, folderId, shared)
         usageCache = { at: 0, value: null }
         return saved
     } catch (error) {
         if (!isPresignUnavailable(error)) {
             throw error
         }
-        const saved = await uploadByWorker(file, onProgress, folderId)
+        const saved = await uploadByWorker(file, onProgress, folderId, shared)
         usageCache = { at: 0, value: null }
         return saved
     }
