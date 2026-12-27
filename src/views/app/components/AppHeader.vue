@@ -32,25 +32,38 @@
                     @clear="onSearch"
                 />
                 <span class="action-divider" aria-hidden="true"></span>
-                <el-dropdown trigger="click" @command="setMode">
-                    <el-button text :icon="isDark ? Sunny : Moon">
-                        {{ currentThemeLabel }}
-                        <el-icon class="el-icon--right"><ArrowDown /></el-icon>
-                    </el-button>
-                    <template #dropdown>
-                        <el-dropdown-menu>
-                            <el-dropdown-item
-                                v-for="item in themeOptions"
-                                :key="item.value"
-                                :command="item.value"
-                                :class="{ 'is-active': mode === item.value }"
-                            >
-                                <el-icon><component :is="item.icon" /></el-icon>
-                                {{ item.label }}
-                            </el-dropdown-item>
-                        </el-dropdown-menu>
-                    </template>
-                </el-dropdown>
+                <div class="theme-setting">
+                    <span class="theme-toggle" @click="toggle">
+                        <el-icon>
+                            <Sunny v-if="!isDark" />
+                            <Moon v-else />
+                        </el-icon>
+                        <span class="theme-toggle-label">{{ isDark ? '深色模式' : '浅色模式' }}</span>
+                    </span>
+                    <el-dropdown trigger="click" placement="bottom-end" @command="onPickTheme">
+                        <span class="theme-more" @click.stop>
+                            <el-icon>
+                                <More />
+                            </el-icon>
+                        </span>
+                        <template #dropdown>
+                            <el-dropdown-menu>
+                                <el-dropdown-item command="light">
+                                    <el-icon><Sunny /></el-icon>
+                                    浅色模式
+                                </el-dropdown-item>
+                                <el-dropdown-item command="dark">
+                                    <el-icon><Moon /></el-icon>
+                                    深色模式
+                                </el-dropdown-item>
+                                <el-dropdown-item command="auto">
+                                    <el-icon><Monitor /></el-icon>
+                                    跟随系统
+                                </el-dropdown-item>
+                            </el-dropdown-menu>
+                        </template>
+                    </el-dropdown>
+                </div>
                 <el-tooltip content="进入后台" placement="bottom">
                     <el-button
                         text
@@ -66,9 +79,9 @@
 </template>
 
 <script lang="ts" setup>
-import { ref, computed, watch } from 'vue'
+import { ref, watch } from 'vue'
 import { useRoute, useRouter, RouterLink } from 'vue-router'
-import { Notebook, Search, Moon, Sunny, Monitor, House, Document, Link as LinkIcon, ArrowDown } from '@element-plus/icons-vue'
+import { Notebook, Search, Moon, Sunny, Monitor, More, House, Document, Link as LinkIcon } from '@element-plus/icons-vue'
 import useTheme from '@/hooks/useTheme'
 
 const systemName = typeof process !== 'undefined'
@@ -83,17 +96,11 @@ const navs = [
 
 const route = useRoute()
 const router = useRouter()
-const { isDark, mode, setMode } = useTheme()
+const { isDark, toggle, setMode } = useTheme()
 
-const themeOptions = [
-    { value: 'light', label: '浅色', icon: Sunny },
-    { value: 'dark', label: '深色', icon: Moon },
-    { value: 'auto', label: '跟随系统', icon: Monitor }
-]
-
-const currentThemeLabel = computed(() => {
-    return themeOptions.find((item) => item.value === mode.value)?.label || '浅色'
-})
+function onPickTheme(command: string) {
+    setMode(command)
+}
 
 const keyword = ref('')
 
@@ -218,6 +225,42 @@ function goAdmin() {
     height: 18px;
     margin: 0 14px;
     background: var(--app-border);
+}
+
+.theme-setting {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 0 12px;
+    color: var(--app-text-dim);
+    cursor: pointer;
+    font-size: 14px;
+}
+
+.theme-setting:hover {
+    color: var(--app-text);
+}
+
+.theme-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 100%;
+}
+
+.theme-toggle-label {
+    margin-right: 4px;
+}
+
+.theme-more {
+    display: inline-flex;
+    align-items: center;
+    padding: 0 4px;
+    opacity: 0.65;
+}
+
+.theme-more:hover {
+    opacity: 1;
 }
 
 @media (max-width: 767px) {
