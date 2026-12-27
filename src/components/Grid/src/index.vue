@@ -105,8 +105,9 @@ const shellComponent = computed(() => useCardShell.value ? CardShell : 'div')
 // padding 使用 CardShell 默认值 default（24px）
 const shellProps = computed(() => useCardShell.value ? { scrollable: false } : {})
 
-// 页面根部的 Grid 自带卡片布局，关闭布局层页面级 CardShell，避免卡片嵌套
-if (useCardShell.value) {
+// 页面根部的 Grid 自带卡片布局，关闭布局层页面级 CardShell，避免卡片嵌套；
+// 页内 TAB 里的 Grid（如系统配置）可通过 pageOption.keepPageShell 保留外层页面卡片
+if (useCardShell.value && !props.pageOption?.keepPageShell) {
     usePageCardShell(false)
 }
 

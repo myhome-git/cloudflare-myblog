@@ -33,7 +33,6 @@ export function deepResolve(value: any) {
 const ANTD_ONLY_OPTION_KEYS = [
     'addonBefore',
     'addonAfter',
-    'allowClear',
     'bordered',
     'showCount',
     'enterButton',
@@ -50,6 +49,11 @@ const ANTD_ONLY_OPTION_KEYS = [
 export function toElementFieldOptions(raw: any): Record<string, any> {
     const source = { ...(raw || {}) }
     ANTD_ONLY_OPTION_KEYS.forEach((key) => { delete source[key] })
+    // antd 的 allowClear 映射为 Element 的 clearable（各业务页历史写法仍生效）
+    if (source.clearable === undefined && raw?.allowClear !== undefined) {
+        source.clearable = !!raw.allowClear
+    }
+    delete source.allowClear
     return source
 }
 

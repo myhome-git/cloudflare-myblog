@@ -1,7 +1,12 @@
 <template>
     <div v-if="props.enabled" class="markdown-toolbar">
         <!-- 视图模式切换不是表单字段，关闭校验事件避免触发外层 c-form 的字段校验 -->
-        <el-radio-group v-if="props.showModeSwitch" v-model="mode" size="small" :validate-event="false">
+        <el-radio-group
+            v-if="props.showModeSwitch"
+            v-model="mode"
+            size="small"
+            :validate-event="false"
+        >
             <el-radio-button value="edit">编辑</el-radio-button>
             <el-radio-button value="split">编辑+预览</el-radio-button>
             <el-radio-button value="preview">预览</el-radio-button>

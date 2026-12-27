@@ -215,9 +215,11 @@ body[data-vxe-ui-theme] {
   /* 表头背景用 --app-hover（比表体略深/略浅），而不是 --app-bg：
      否则浅色下表头与表体同为 #fff 会糊在一起，深色下方向也反了。 */
   --vxe-ui-table-header-background-color: var(--app-table-header-bg, var(--app-hover));
-  --vxe-ui-table-row-hover-background-color: var(--app-active);
+  /* 行悬停底：改用接近底色的浅色（表面色 + 少量主色），不再用较深的 --app-active，
+     这样无需改动复选框图标颜色，悬浮时复选框也能看清；勾选/选中态仍由 VXE 自身变量控制 */
+  --vxe-ui-table-row-hover-background-color: color-mix(in srgb, var(--app-surface) 96%, var(--el-color-primary) 4%);
   --vxe-ui-table-row-striped-background-color: var(--app-hover);
-  --vxe-ui-table-row-hover-striped-background-color: var(--app-active);
+  --vxe-ui-table-row-hover-striped-background-color: color-mix(in srgb, var(--app-surface) 96%, var(--el-color-primary) 4%);
   --vxe-ui-table-header-font-color: var(--app-table-header-text, var(--app-table-text));
   /* 表头字号：比表体略小，信息更紧凑 */
   --app-table-header-font-size: 13px;

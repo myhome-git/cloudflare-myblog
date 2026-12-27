@@ -3,9 +3,10 @@
     <el-input
         v-if="item.type === 'input'"
         :model-value="modelValue"
-        v-bind="fieldOptions"
+        v-bind="inputOptions"
         @update:model-value="update"
         @keyup.enter="emit('submit')"
+        @clear="emit('submit')"
         @click="emit('click')"
         @dblclick="emit('dblclick')"
     >
@@ -31,9 +32,10 @@
     <el-input
         v-else-if="item.type === 'search'"
         :model-value="modelValue"
-        v-bind="fieldOptions"
+        v-bind="inputOptions"
         @update:model-value="update"
         @keyup.enter="emit('submit')"
+        @clear="emit('submit')"
     >
         <template #append>
             <el-button :icon="Search" @click="emit('submit')" />
@@ -115,6 +117,8 @@ const props = defineProps<{
 const emit = defineEmits(['update:modelValue', 'submit', 'click', 'dblclick', 'change'])
 
 const fieldOptions = computed(() => toElementFieldOptions(props.item.options))
+// 输入框默认开启清除按钮（显式传 clearable: false 可关闭）
+const inputOptions = computed(() => ({ clearable: true, ...fieldOptions.value }))
 const addonBefore = computed(() => getAddonBefore(props.item.options))
 const items = computed<any[]>(() => props.item.options?.items ?? [])
 const selectOptions = computed<any[]>(() => props.item.options?.list ?? [])

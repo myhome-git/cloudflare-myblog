@@ -104,3 +104,93 @@ body.dark {
 .el-button-group .el-button.is-plain {
   --el-button-divide-border-color: var(--el-button-border-color);
 }
+
+/* ==================================================================
+   表格工具栏「操作」下拉菜单
+   ==================================================================
+   Element 默认下拉菜单是直角白底 + 紧贴文字，放进工具栏显得生硬；
+   这里统一为圆角浮层、带内边距、菜单项带图标与悬停高亮。
+   ================================================================== */
+.table-action-dropdown.el-popper {
+  border-radius: 10px;
+  border: 1px solid var(--app-border, #e5e7eb);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+  overflow: hidden;
+}
+
+.table-action-dropdown .el-dropdown-menu {
+  min-width: 148px;
+  padding: 6px;
+  background: var(--app-surface, #ffffff);
+}
+
+.table-action-dropdown .el-dropdown-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  line-height: 34px;
+  padding: 0 10px;
+  margin: 2px 0;
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--app-text, #0f172a);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.table-action-dropdown .el-dropdown-menu__item .el-icon {
+  font-size: 15px;
+  color: var(--app-text-dim, #6b7280);
+  transition: color 0.15s ease;
+}
+
+.table-action-dropdown .el-dropdown-menu__item:not(.is-disabled):hover,
+.table-action-dropdown .el-dropdown-menu__item:not(.is-disabled):focus {
+  background: var(--app-hover-tint, #ecf5ff);
+  color: var(--el-color-primary);
+}
+
+.table-action-dropdown .el-dropdown-menu__item:not(.is-disabled):hover .el-icon,
+.table-action-dropdown .el-dropdown-menu__item:not(.is-disabled):focus .el-icon {
+  color: var(--el-color-primary);
+}
+
+.table-action-dropdown .el-dropdown-menu__item.is-disabled {
+  color: var(--app-text-placeholder, #9ca3af);
+  background: transparent;
+}
+
+.table-action-dropdown .el-dropdown-menu__item.is-disabled .el-icon {
+  color: var(--app-text-placeholder, #9ca3af);
+}
+
+.table-action-dropdown .el-dropdown-menu__item.is-danger:not(.is-disabled),
+.table-action-dropdown .el-dropdown-menu__item.is-danger:not(.is-disabled) .el-icon {
+  color: var(--el-color-danger);
+}
+
+.table-action-dropdown .el-dropdown-menu__item.is-danger:not(.is-disabled):hover,
+.table-action-dropdown .el-dropdown-menu__item.is-danger:not(.is-disabled):focus {
+  background: rgba(229, 72, 77, 0.1);
+  color: var(--el-color-danger);
+}
+
+.table-action-dropdown .el-dropdown-menu__item.is-danger:not(.is-disabled):hover .el-icon,
+.table-action-dropdown .el-dropdown-menu__item.is-danger:not(.is-disabled):focus .el-icon {
+  color: var(--el-color-danger);
+}
+
+.table-action-dropdown .el-dropdown-menu__item--divided {
+  margin-top: 6px;
+  border-top: 1px solid var(--app-border, #e5e7eb);
+}
+
+/* ==================================================================
+   文件管理表格：弱化当前选中行底色
+   ==================================================================
+   VXE 默认当前行是较明显的 #e6f7ff，这里只针对文件管理表格调成很浅的主色淡染。
+   ================================================================== */
+.files-table .vxe-table {
+  --vxe-ui-table-row-current-background-color: color-mix(in srgb, var(--app-surface) 94%, var(--el-color-primary) 6%);
+  --vxe-ui-table-row-hover-current-background-color: color-mix(in srgb, var(--app-surface) 92%, var(--el-color-primary) 8%);
+}

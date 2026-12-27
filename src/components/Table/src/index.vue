@@ -1,5 +1,5 @@
 <template>
-    <div class="c-table" :class="{ 'is-has-pager': !!pager.total }" :style="{ height: computedGridOption.panelHeight}">
+    <div class="c-table" :class="[{ 'is-has-pager': !!pager.total }, gridOption.tableClass]" :style="{ height: computedGridOption.panelHeight}">
         <div v-show="showLoadingMask" class="c-table-mask">
             <span>Loading...</span>
         </div>

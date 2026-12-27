@@ -34,12 +34,12 @@ const PRESIGN_MISSING = '未配置 R2 直传凭据'
  */
 export function formatFileSize(bytes) {
     if (!bytes) {
-        return '0Bytes'
+        return '0 Bytes'
     }
     const k = 1024
     const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB']
     const i = Math.floor(Math.log(bytes) / Math.log(k))
-    return `${parseFloat((bytes / Math.pow(k, i)).toFixed(2))}${sizes[i]}`
+    return `${parseFloat((bytes / Math.pow(k, i)).toFixed(2))} ${sizes[i]}`
 }
 
 /**
@@ -89,15 +89,23 @@ function isPresignUnavailable(error) {
  * 直传：分片上传到 R2
  * @param {File} file
  * @param {Function} [onProgress] ({ percent }) => void
+ * @param {number} [folderId] 目标文件夹 id，0 为根目录
  * @returns {Promise<object>} 服务端返回的文件记录
  */
-async function uploadByPresign(file, onProgress) {
+async function uploadByPresign(file, onProgress, folderId = 0) {
     const md5 = await md5OfFile(file, {
         onProgress: (percent) => onProgress?.({ percent: Math.round(percent * 0.3) })
     })
     const expname = extname(file.name)
 
-    const init = await api.presignInit({ md5, expname, size: file.size })
+    const init = await api.presignInit({
+        md5,
+        expname,
+        size: file.size,
+        folderId,
+        originalname: file.name,
+        type: file.type
+    })
     if (!init.needUpload) {
         onProgress?.({ percent: 100 })
         return init
@@ -132,7 +140,8 @@ async function uploadByPresign(file, onProgress) {
         expname,
         size: file.size,
         originalname: file.name,
-        type: file.type
+        type: file.type,
+        folderId
     })
     onProgress?.({ percent: 100 })
     return saved
@@ -142,13 +151,15 @@ async function uploadByPresign(file, onProgress) {
  * 中转：文件经 Worker 转发到 R2（受 Worker 请求体上限约束）
  * @param {File} file
  * @param {Function} [onProgress]
+ * @param {number} [folderId] 目标文件夹 id，0 为根目录
  * @returns {Promise<object>}
  */
-async function uploadByWorker(file, onProgress) {
+async function uploadByWorker(file, onProgress, folderId = 0) {
     const formData = new FormData()
     formData.append('file', file)
     // 服务端优先用这个字段作为原始文件名（中文名不会乱码）
     formData.append('name', file.name)
+    formData.append('folderId', folderId)
 
     onProgress?.({ percent: 20 })
     const res = await api.upload(formData)
@@ -243,21 +254,22 @@ async function assertCapacity(file) {
  * @param {File} file
  * @param {object} [options]
  * @param {Function} [options.onProgress] ({ percent }) => void
+ * @param {number} [options.folderId] 目标文件夹 id，缺省 0（根目录）
  * @returns {Promise<object>} 文件记录（含 id / apiURL / originalname 等）
  */
-export async function uploadFile(file, { onProgress } = {}) {
+export async function uploadFile(file, { onProgress, folderId = 0 } = {}) {
     assertUploadable(file)
     await assertCapacity(file)
 
     try {
-        const saved = await uploadByPresign(file, onProgress)
+        const saved = await uploadByPresign(file, onProgress, folderId)
         usageCache = { at: 0, value: null }
         return saved
     } catch (error) {
         if (!isPresignUnavailable(error)) {
             throw error
         }
-        const saved = await uploadByWorker(file, onProgress)
+        const saved = await uploadByWorker(file, onProgress, folderId)
         usageCache = { at: 0, value: null }
         return saved
     }
