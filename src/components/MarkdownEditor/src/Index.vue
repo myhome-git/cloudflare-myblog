@@ -2,8 +2,8 @@
     <div
         ref="containerRef"
         class="markdown-container"
-        :class="{ 'is-focus': focusMode, 'is-catalog-open': catalogOpen, 'is-view': isView }"
-        :style="{ height: props.height ? props.height.toString() : '100%' }"
+        :class="{ 'is-focus': focusMode, 'is-catalog-open': catalogOpen, 'is-view': isView, 'is-no-scroll': noScroll }"
+        :style="{ height: noScroll ? 'auto' : (props.height ? props.height.toString() : '100%') }"
         @keydown="onKeydown"
         @click.capture="onContainerClickCapture"
     >
@@ -29,6 +29,7 @@
                 :scroll-element-offset-top="catalogScrollProps.scrollElementOffsetTop"
                 :storage-key="isView ? 'markdown-catalog-width-view' : 'markdown-catalog-width'"
                 :default-width="isView ? 200 : 220"
+                :fixed="catalogFixed"
                 @click="onCatalogClick"
             />
 
@@ -118,10 +119,24 @@ const props = defineProps({
     scrollElementOffsetTop: {
         type: Number,
         default: 0
+    },
+    /**
+     * 不滚动条模式：容器高度随内容自适应，不出现内部滚动条，
+     * 由外层页面（如前台文章详情）统一滚动。
+     */
+    noScroll: {
+        type: Boolean,
+        default: false
+    },
+    /** 目录 fixed 定位：页面滚动时目录固定在视口内 */
+    catalogFixed: {
+        type: Boolean,
+        default: false
     }
 })
 
 const isView = computed(() => props.type === 'view')
+const noScroll = computed(() => props.noScroll)
 
 const markdownValue = ref(props.value)
 watch(() => props.value, (newValue) => {
@@ -191,6 +206,13 @@ function syncEditScroller() {
 
 const catalogScrollProps = computed(() => {
     if (isView.value) {
+        if (noScroll.value) {
+            // 不滚动条模式：由外层滚动容器负责滚动，目录跟随外层
+            return {
+                scrollElement: props.scrollElement,
+                scrollElementOffsetTop: props.scrollElementOffsetTop
+            }
+        }
         // 阅读模式滚动条在 markdown 内部，目录跟随内部容器
         return {
             scrollElement: `#${uuid}-main`,
@@ -450,6 +472,53 @@ defineExpose({ setValue, getValue, clearValue, getHtml, getPreviewer, exportToFi
     position: relative;
     overflow-y: auto;
     min-height: 0;
+}
+
+/* 不滚动条模式：高度随内容撑开，内部不滚动，交给外层页面滚动 */
+.markdown-container.is-no-scroll {
+    height: auto;
+}
+
+.markdown-container.is-no-scroll .markdown-body {
+    flex: none;
+    min-height: 0;
+}
+
+/* 主区域保持 flex:1 + min-width:0，宽度贴合容器，避免 flex:none 被内容撑宽导致横向错位 */
+.markdown-container.is-no-scroll .markdown-main {
+    flex: 1;
+    min-width: 0;
+}
+
+.markdown-container.is-no-scroll .markdown-main-scroll {
+    overflow-y: visible;
+    overflow-x: hidden;
+    min-height: 0;
+}
+
+/* 长内容自动换行，避免撑出横向滚动条 */
+.markdown-container.is-no-scroll :deep(.md-editor-preview) {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+/* 全屏查看时容器固定视口高度，需要恢复内部纵向滚动 */
+.markdown-container.is-focus.is-no-scroll {
+    height: 100vh !important;
+}
+
+.markdown-container.is-focus.is-no-scroll .markdown-body {
+    flex: 1;
+    min-height: 0;
+}
+
+.markdown-container.is-focus.is-no-scroll .markdown-main {
+    flex: 1;
+    min-height: 0;
+}
+
+.markdown-container.is-focus.is-no-scroll .markdown-main-scroll {
+    overflow-y: auto;
 }
 
 /* 隐藏编辑器内置目录面板，统一由独立目录列渲染 */

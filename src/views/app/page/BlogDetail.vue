@@ -33,8 +33,9 @@
                 <c-markdown
                     type="view"
                     :value="article.content || ''"
-                    :height="'calc(100vh - 320px)'"
+                    no-scroll
                     catalog
+                    catalog-fixed
                     :scroll-element="'.front-main'"
                 />
             </div>

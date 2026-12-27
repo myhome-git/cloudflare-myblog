@@ -1,35 +1,38 @@
 <template>
-    <CardShell
-        class="markdown-catalog"
-        :style="{ width: `${width}px` }"
-        padding="none"
-        :scrollable="false"
-    >
-        <div class="markdown-catalog-head">
-            文档目录
-        </div>
-        <div ref="innerRef" class="markdown-catalog-inner">
-            <MdCatalog
-                :editor-id="editorId"
-                :theme="theme"
-                :catalog-max-depth="maxDepth"
-                :sync-with="syncWith"
-                :scroll-element="scrollElement"
-                :scroll-element-offset-top="scrollElementOffsetTop"
-                :on-active="onCatalogActive"
-                :on-click="onCatalogClick"
+    <div ref="slotRef" class="markdown-catalog-slot" :style="{ width: `${width}px` }">
+        <CardShell
+            class="markdown-catalog"
+            :class="{ 'is-fixed': props.fixed }"
+            :style="catalogStyle"
+            padding="none"
+            :scrollable="false"
+        >
+            <div class="markdown-catalog-head">
+                文档目录
+            </div>
+            <div ref="innerRef" class="markdown-catalog-inner">
+                <MdCatalog
+                    :editor-id="editorId"
+                    :theme="theme"
+                    :catalog-max-depth="maxDepth"
+                    :sync-with="syncWith"
+                    :scroll-element="scrollElement"
+                    :scroll-element-offset-top="scrollElementOffsetTop"
+                    :on-active="onCatalogActive"
+                    :on-click="onCatalogClick"
+                />
+            </div>
+            <div
+                class="markdown-catalog-resizer"
+                title="拖动调整目录宽度"
+                @pointerdown="onResizeStart"
             />
-        </div>
-        <div
-            class="markdown-catalog-resizer"
-            title="拖动调整目录宽度"
-            @pointerdown="onResizeStart"
-        />
-    </CardShell>
+        </CardShell>
+    </div>
 </template>
 
 <script lang="ts" setup>
-import { ref, nextTick, watch, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, nextTick, watch, onMounted, onBeforeUnmount } from 'vue'
 import { MdCatalog } from 'md-editor-v3'
 import CardShell from '@/components/CardShell/src/index.vue'
 
@@ -90,6 +93,11 @@ const props = defineProps({
         type: Number,
         default: 420
     },
+    /** 是否使用 fixed 定位：页面滚动时目录停留在视口内 */
+    fixed: {
+        type: Boolean,
+        default: false
+    },
 })
 
 const emit = defineEmits<{
@@ -97,7 +105,70 @@ const emit = defineEmits<{
 }>()
 
 const innerRef = ref<HTMLElement | null>(null)
+const slotRef = ref<HTMLElement | null>(null)
 const width = ref(readStoredWidth())
+
+/* ---------------- fixed 定位 ---------------- */
+const FIXED_TOP = 16
+const FIXED_BOTTOM = 16
+const fixedTop = ref(FIXED_TOP)
+const fixedLeft = ref(0)
+const fixedHeight = ref(0)
+
+/** fixed 时按占位元素的实时位置定位，保持与内容区对齐 */
+function updateFixedPosition() {
+    const slot = slotRef.value
+    if (!slot) {
+        return
+    }
+    const rect = slot.getBoundingClientRect()
+    // 全屏模式铺满视口，直接以窗口为边界；否则以实际滚动容器为边界（如前台 .front-main）
+    const inFocus = !!slot.closest('.markdown-container.is-focus')
+    const scroller = inFocus ? null : resolveScrollElement()
+    const viewport = scroller
+        ? scroller.getBoundingClientRect()
+        : { top: 0, bottom: window.innerHeight }
+    const top = Math.max(viewport.top + FIXED_TOP, rect.top)
+    const viewportHeight = viewport.bottom - top - FIXED_BOTTOM
+    const contentHeight = rect.bottom - top
+    const height = Math.max(160, Math.min(viewportHeight, contentHeight))
+    fixedHeight.value = height
+    fixedLeft.value = rect.left
+    // 容器底部滚出视口时目录跟着一起滚出，避免悬浮在页脚上
+    fixedTop.value = Math.min(top, rect.bottom - height)
+}
+
+const catalogStyle = computed(() => {
+    if (!props.fixed) {
+        return { width: `${width.value}px` }
+    }
+    return {
+        position: 'fixed',
+        top: `${fixedTop.value}px`,
+        left: `${fixedLeft.value}px`,
+        width: `${width.value}px`,
+        height: `${fixedHeight.value}px`,
+        zIndex: 20
+    }
+})
+
+function onViewportChange() {
+    if (props.fixed) {
+        updateFixedPosition()
+    }
+}
+
+watch(() => props.fixed, (value) => {
+    if (value) {
+        nextTick(updateFixedPosition)
+    }
+})
+
+watch(width, () => {
+    if (props.fixed) {
+        updateFixedPosition()
+    }
+})
 let resizeStartX = 0
 let resizeStartWidth = 0
 
@@ -112,6 +183,8 @@ function readStoredWidth() {
  */
 let activeReady = false
 let followTimer: ReturnType<typeof setTimeout> | undefined
+/** 监听占位元素尺寸/位置变化（全屏切换、目录展开等）后校正 fixed 位置 */
+let slotObserver: ResizeObserver | null = null
 /** 当前已绑定 scroll 的容器，切换视图时可能变化 */
 let boundScroller: HTMLElement | null = null
 
@@ -221,10 +294,22 @@ watch(() => props.scrollElement, () => {
 
 onMounted(async () => {
     await nextTick()
+    window.addEventListener('scroll', onViewportChange, true)
+    window.addEventListener('resize', onViewportChange)
+    if (slotRef.value) {
+        slotObserver = new ResizeObserver(onViewportChange)
+        slotObserver.observe(slotRef.value)
+    }
+    if (props.fixed) {
+        updateFixedPosition()
+    }
     requestAnimationFrame(() => {
         requestAnimationFrame(() => {
             if (!innerRef.value) {
                 return
+            }
+            if (props.fixed) {
+                updateFixedPosition()
             }
             activeReady = true
             bindScroller()
@@ -273,16 +358,32 @@ function onResizeEnd() {
 onBeforeUnmount(() => {
     stopResize()
     clearTimeout(followTimer)
+    window.removeEventListener('scroll', onViewportChange, true)
+    window.removeEventListener('resize', onViewportChange)
+    slotObserver?.disconnect()
+    slotObserver = null
     boundScroller?.removeEventListener('scroll', scheduleSync)
     boundScroller = null
 })
 </script>
 
 <style scoped>
+/* 占位元素：固定宽度撑住布局，目录 fixed 时正文位置不跳动 */
+.markdown-catalog-slot {
+    flex: none;
+    align-self: stretch;
+    min-width: 0;
+}
+
 /* 作为 flex 子项不参与拉伸，宽度由组件控制 */
 .markdown-catalog {
     flex: none;
+    width: 100%;
     height: 100%;
+}
+
+.markdown-catalog.is-fixed {
+    box-shadow: var(--el-box-shadow-light, 0 4px 16px rgba(0, 0, 0, 0.08));
 }
 
 .markdown-catalog-head {

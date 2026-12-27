@@ -67,6 +67,7 @@
                 <el-tooltip content="进入后台" placement="bottom">
                     <el-button
                         text
+                        class="admin-entry"
                         :icon="Monitor"
                         @click="goAdmin"
                     >
@@ -250,6 +251,7 @@ function goAdmin() {
 
 .theme-toggle-label {
     margin-right: 4px;
+    white-space: nowrap;
 }
 
 .theme-more {
@@ -272,15 +274,45 @@ function goAdmin() {
         gap: 8px;
     }
 
-    .nav {
-        order: 3;
-        width: 100%;
-        margin-left: 0;
-        overflow-x: auto;
+    .brand {
+        order: 0;
+    }
+
+    /* 操作区子项直接参与头部换行：第一行放主题与后台，第二行搜索框整行铺满 */
+    .header-actions {
+        display: contents;
+    }
+
+    .theme-setting {
+        order: 1;
+        margin-left: auto;
+        padding: 0 4px;
+        font-size: 13px;
+        white-space: nowrap;
+    }
+
+    .admin-entry {
+        order: 2;
+        padding: 4px 6px;
+        font-size: 13px;
+        white-space: nowrap;
+    }
+
+    .action-divider {
+        display: none;
     }
 
     .search-input {
-        width: 130px;
+        order: 3;
+        flex: 1 1 100%;
+        width: 100%;
+    }
+
+    .nav {
+        order: 4;
+        width: 100%;
+        margin-left: 0;
+        overflow-x: auto;
     }
 }
 </style>
