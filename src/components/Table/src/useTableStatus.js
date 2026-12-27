@@ -8,6 +8,7 @@ export default function useTableStatus() {
     const emptyTop = ref('40px')
     const refPointEl = ref(null)
     const containerHeight = ref(0)
+    const containerWidth = ref(0)
     const tableLoadingMask = ref(true)
     const data = ref([])
     const loaded = ref(false)
@@ -25,8 +26,9 @@ export default function useTableStatus() {
     })
 
     let resizeObserver = null
+    let lastWidth = 0
 
-    // 容器尺寸变化时短暂显示遮罩，并将新高度同步给 vxe-grid
+    // 容器尺寸变化时短暂显示遮罩，并将新高度/宽度同步给表格
     function initRefPointObserver() {
         const el = refPointEl.value
         if (!el || resizeObserver) { return }
@@ -40,6 +42,11 @@ export default function useTableStatus() {
                         setTimeout(() => tableLoadingMask.value = false, 100)
                     }, 100)
                 }
+                const w = Math.trunc(entry.contentRect.width)
+                if (w > 0 && w !== lastWidth) {
+                    lastWidth = w
+                    containerWidth.value = w
+                }
             }
         })
         resizeObserver.observe(el)
@@ -48,12 +55,14 @@ export default function useTableStatus() {
     function disconnectRefPointObserver() {
         resizeObserver?.disconnect()
         resizeObserver = null
+        lastWidth = 0
     }
 
     return {
         emptyTop,
         refPointEl,
         containerHeight,
+        containerWidth,
         tableLoadingMask,
         data,
         loaded,

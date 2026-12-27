@@ -1,23 +1,38 @@
 import { reactive, h, resolveComponent } from 'vue'
+
 export default function(config = {}) {
-    const { permission, actions = [], columnWidth, textShow } = config
+    const {
+        permission,
+        actions = [],
+        columnWidth,
+        width,
+        minWidth,
+        fixed = 'right',
+        align = 'center',
+        autoWidth = true,
+        textShow,
+        ...rest
+    } = config
 
-    // 列默认宽度
-    const defaultWidth = columnWidth > 0 ? columnWidth : 150
+    // 兜底宽度：显式 columnWidth / width 优先，否则默认 150
+    const explicitWidth = columnWidth > 0 ? columnWidth : width
+    const fallbackWidth = 150
+    const initialWidth = explicitWidth ?? fallbackWidth
+    const initialMinWidth = minWidth ?? initialWidth
 
-    // 是否锁定宽度
-    const isLockWidth = columnWidth > 0
+    // 是否锁定宽度：显式指定宽度或关闭自动测量时，不再回写列宽
+    const isLockWidth = explicitWidth !== undefined || minWidth !== undefined || autoWidth === false
 
     // 单元格左右内边距补偿
     const offsetWidth = 20
     const column = reactive({
         title: '操作',
         field: '_action',
-        fixed: 'right',
-        width: defaultWidth,
-        minWidth: defaultWidth,
+        fixed: fixed === false ? undefined : fixed,
+        align,
+        width: initialWidth,
+        minWidth: initialMinWidth,
         show: true,
-        isLockWidth,
         showOverflow: false,
         slots: {
             default({ row, rowIndex }) {
@@ -29,7 +44,7 @@ export default function(config = {}) {
                         actions,
                         textShow,
                         onWidthChange(width) {
-                            if(isLockWidth){
+                            if (isLockWidth) {
                                 return
                             }
                             if (!width) {
@@ -47,8 +62,6 @@ export default function(config = {}) {
         }
     })
 
-        ;['permission', 'actions', 'columnWidth', 'textShow'].forEach(key => delete config[key])
-
-    Object.assign(column, config)
+    Object.assign(column, rest)
     return column
 }

@@ -19,6 +19,7 @@ export default function useTableOption({ size, props, model, containerHeight, to
         round: true,
         size,
         align: 'left',
+        columnAutoWidth: true,
         showOverflow: true,
         scrollX: { enabled: true },
         scrollY: { enabled: true },
@@ -71,6 +72,12 @@ export default function useTableOption({ size, props, model, containerHeight, to
 
     const showFooter = computed(() => (unref(model).footerData || []).length > 0)
 
+    // 列宽自适应配置：页面可覆盖默认值
+    const columnAutoWidth = computed(() => {
+        const value = unref(model).columnAutoWidth
+        return value === undefined ? defaultOption.columnAutoWidth : value
+    })
+
     const computedGridOption = computed(() => {
         const option = Object.assign({
             ...defaultOption,
@@ -89,12 +96,15 @@ export default function useTableOption({ size, props, model, containerHeight, to
             }
         }
         delete option.title
+        // columnAutoWidth 为自定义配置项，不传给 vxe-grid
+        delete option.columnAutoWidth
         return option
     })
 
     return {
         defaultOption,
         showFooter,
+        columnAutoWidth,
         computedGridOption
     }
 }

@@ -42,7 +42,7 @@
     </div>
 </template>
 <script lang="ts" setup>
-import { computed, ref, unref, onMounted, onUnmounted, onDeactivated } from 'vue'
+import { computed, ref, unref, watch, onMounted, onUnmounted, onDeactivated } from 'vue'
 import { useVModel } from '@/hooks/useVModel'
 import useTableStatus from './useTableStatus'
 import useTableActions from './useTableActions'
@@ -69,6 +69,7 @@ const {
     emptyTop,
     refPointEl,
     containerHeight,
+    containerWidth,
     tableLoadingMask,
     data,
     loaded,
@@ -115,7 +116,7 @@ const { processData, handleReload, handlePageChange } = useTableData({
     defaultOption: option.defaultOption,
     getGridOption
 })
-const columns = useTableColumns({ data, getGridOption })
+const columns = useTableColumns({ data, getGridOption, columnAutoWidth: option.columnAutoWidth })
 // 回填延迟绑定（模板渲染必然发生在挂载之后，此时已全部就绪）
 lateBindings.computedGridOption = option.computedGridOption
 lateBindings.handleReload = handleReload
@@ -146,7 +147,29 @@ function closeCellTooltip() {
 }
 onDeactivated(closeCellTooltip)
 
+/**
+ * 列宽自适应开启时，容器宽度变化（窗口缩放、侧栏折叠）后重算列宽
+ * 用 rAF 节流，避免拖拽/动画过程中每帧都触发重排
+ */
+let widthRecalcFrame = 0
+watch(containerWidth, () => {
+    if (option.columnAutoWidth.value === false) {
+        return
+    }
+    if (widthRecalcFrame) {
+        return
+    }
+    widthRecalcFrame = requestAnimationFrame(() => {
+        widthRecalcFrame = 0
+        xGrid.value?.recalculate?.()
+    })
+})
+
 onUnmounted(() => {
+    if (widthRecalcFrame) {
+        cancelAnimationFrame(widthRecalcFrame)
+        widthRecalcFrame = 0
+    }
     disconnectRefPointObserver()
     closeCellTooltip()
 })
