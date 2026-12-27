@@ -96,7 +96,7 @@ npm run preview
 >
 > **`release/` 现在只是占位**：产物落在 `dist/`（`/dist` 已被 gitignore），仓库里的 `release/` 只剩 `.gitkeep`。
 > 历史上曾把构建产物贴进 `release/` 入库，**现在不再这么做** —— 对外分发用的是把 `dist/` 打包好的
-> `dist.rar`（放在 `D:\projects\cloudflare-blog部署包\前端`）。
+> `dist.zip`（放在 `D:\projects\cloudflare-blog部署包\前端`）。
 
 ### 包管理器与实测版本
 
@@ -131,7 +131,7 @@ npm run preview
 | `src/utils/` | 工具：`utils.ts`（加解密/类型/表单转换）、`md5.js`（**增量 MD5**，供上传去重）、`elementIcons.ts`（antd 图标名 → Element 图标映射）、`canvas.js`、`object.ts`、`postMessage.js` | 改前必读 |
 | `public/` | 静态资源（favicon、`web.loader.hook.insert.before.js` / `web.loader.hook.insert.after.js` 构建期注入脚本）；遗留 jQuery / zTree / `web.loader.*.js` 已清理 | 可直接加，**不改既有** |
 | `docs/` | `部署手册.md` | **需授权** |
-| `release/` | **占位目录**：只剩 `.gitkeep`。产物落在 `dist/`（gitignore），分发用打包好的 `dist.rar`（部署包内），不要把产物贴回 `release/` | 不需要动 |
+| `release/` | **占位目录**：只剩 `.gitkeep`。产物落在 `dist/`（gitignore），分发用打包好的 `dist.zip`（部署包内），不要把产物贴回 `release/` | 不需要动 |
 
 ---
 
@@ -282,7 +282,7 @@ src/views/admin/page/<模块>/
 ## 7. 构建要点
 
 - **产物目录**：`build` 走 Vite 默认 `dist/`（`emptyOutDir: true` 只清空 `dist/`，`.gitignore` 已忽略）；多页插件按解析后的 `build.outDir` 把 `index.html` 复制到各路由目录
-- **发布目录**：`release/` 现在只是占位（`.gitkeep`），产物统一在 `dist/`（gitignore），分发用打包好的 `dist.rar`（见 §5 红线）
+- **发布目录**：`release/` 现在只是占位（`.gitkeep`），产物统一在 `dist/`（gitignore），分发用打包好的 `dist.zip`（见 §5 红线）
 - **env 替换**：`vite.plugins/envReplace.ts` 只在应用代码里替换 `process.env.*`，跳过 `node_modules`
 - **多页产物**：`vite.plugins/multipage.ts` 在 `build` 后按 `index.config.ts` 为每个静态路由复制一份 `index.html`（跳过含 `:` 的动态路由）
 - **分包**：`chunk-vue` / `chunk-element` / `chunk-vxe` / `chunk-md` / `chunk-echarts` / `chunk-vendor`
@@ -300,7 +300,7 @@ src/views/admin/page/<模块>/
 | 基线分支 | `main` |
 | 远程 | `origin` → `https://github.com/myhome-git/cloudflare-myblog.git` |
 | 集成分支 / MR 目标 | `main`（2026-11-29 已用 `--no-ff` 合入并推送，`origin/main` = 合并提交） |
-| `release/` | **占位**：只剩 `.gitkeep`；产物在 `dist/`（gitignore），对外分发用 `dist.rar` |
+| `release/` | **占位**：只剩 `.gitkeep`；产物在 `dist/`（gitignore），对外分发用 `dist.zip` |
 
 > 通用流程见 `D:\ai-worker-docs\git工作流.md`。**没有明确集成分支前，不要自行假设 MR 目标。**
 
@@ -321,7 +321,7 @@ src/views/admin/page/<模块>/
 
 **改前三件事**
 
-1. `git status --porcelain` —— 确认工作区状态（`dist/` 被忽略；改完源码要重新 `npm run build` 并把 `dist/` 重新打包成分发的 `dist.rar`）
+1. `git status --porcelain` —— 确认工作区状态（`dist/` 被忽略；改完源码要重新 `npm run build` 并把 `dist/` 重新打包成分发的 `dist.zip`）
 2. `git log --oneline -5` —— 看最近在改什么
 3. `npm run lint` —— 拿基线
 

@@ -2,6 +2,7 @@
 
 - 如果遇到问题需要可以入群1020935359，管理员有时间会在第一时间解答
 - **部署请看完整文档：[部署手册](docs/部署手册.md)**（含 Pages 上传、自定义域名、`/api/*` 路由、常见问题）
+- **日常使用请看：[使用手册](docs/使用手册.md)**（前台浏览、登录退出、后台各模块操作、主题与多标签、常见问题）
 - 前端比后台部署是非常简单的
 - 这个只是前端页面，配套后台在下方的地址
 - 选择前后端分离的原因是前台可以部署在任何地方，然后调用我们线上的接口和数据库，比如你搭建在自己的路由器上，可以达到最快的访问速度
@@ -10,7 +11,7 @@ https://blog.myhome1985.dpdns.org
 
 ### 重要说明
 - **必须先部署 api**，链接地址：https://github.com/myhome-git/cloudflare-myblog-api
-- 如果想快速部署的话，直接用构建好的产物（部署包里的 `前端/dist.rar`，解压即 `dist/`），上传到cloudflare的pages就行（推荐），具体：首页->计算(workers)->workers和pages->创建->pages->使用直接上传->开始使用->创建项目（名称为pages-myblog）->部署站点
+- 如果想快速部署的话，直接用构建好的产物（部署包里的 `前端/dist.zip`，解压即 `dist/`），上传到cloudflare的pages就行（推荐），具体：首页->计算(workers)->workers和pages->创建->pages->使用直接上传->开始使用->创建项目（名称为pages-myblog）->部署站点
 - 也可以自己构建：`npm install` → `npm run build`，产物在 `dist/`（**产物不进仓库**：`/dist` 已被忽略，`release/` 只留 `.gitkeep` 占位）
 - 上传产物后绑定自己的域名，用自己的域名访问，例如：blog.xxx.com，具体：首页->计算(workers)->workers和pages->pages-myblog->自定义域->设置自定义域
 - 进入自己的域名菜单，找到workers路由，添加一条规则，例如：blog.xxx.com/api/*，选择自己的worker-myblog，这里应该首先部署api，链接地址：https://github.com/myhome-git/cloudflare-myblog-api
