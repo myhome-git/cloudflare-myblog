@@ -36,7 +36,7 @@
                     <el-tag
                         class="hot-rank"
                         size="small"
-                        type="info"
+                        :type="rankTagType(index)"
                         effect="light"
                         disable-transitions
                     >
@@ -92,6 +92,14 @@ import { handleDecodemultiple } from '@/utils/utils'
 const route = useRoute()
 // 文章列表页自带分类筛选，右侧分类卡片隐藏
 const showCategory = computed(() => route.path.replace(/\/+$/, '') !== '/app/blogs')
+
+/** 热门文章前三名用彩色标签区分，其余保持灰色 */
+function rankTagType(index: number) {
+    if (index === 0) { return 'danger' }
+    if (index === 1) { return 'warning' }
+    if (index === 2) { return 'success' }
+    return 'info'
+}
 
 const classes = ref<any[]>([])
 const hotList = ref<any[]>([])
