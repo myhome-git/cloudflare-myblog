@@ -74,6 +74,21 @@
             <span>{{ stats.lines }} 行</span>
             <span>约 {{ stats.minutes }} 分钟读完</span>
         </div>
+
+        <!-- 预览区图片灯箱：缩放、旋转、上一张 / 下一张，键盘与 Esc 由组件处理 -->
+        <ElImageViewer
+            v-if="viewerOpen"
+            :url-list="viewerUrls"
+            :initial-index="viewerIndex"
+            :infinite="true"
+            :hide-on-click-modal="true"
+            :teleported="true"
+            :show-progress="true"
+            :zoom-rate="1.25"
+            :min-scale="0.2"
+            :max-scale="5"
+            @close="closeImageViewer"
+        />
     </div>
 </template>
 
@@ -83,13 +98,14 @@ import { MdEditor, MdPreview } from 'md-editor-v3'
 import type { ExposeParam } from 'md-editor-v3'
 // @ts-ignore
 import 'md-editor-v3/lib/style.css'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElImageViewer } from 'element-plus'
 import MarkdownToolbar from './Toolbar.vue'
 import MarkdownCatalog from './Catalog.vue'
 import CardShell from '@/components/CardShell/src/index.vue'
 import { createUUID } from '@/utils/utils'
 import useTheme from '@/hooks/useTheme'
 import { uploadFile } from '@/hooks/useUploadFile'
+import { useImagePreview } from './useImagePreview'
 
 const emit = defineEmits<{
     (e: 'update:value', value: string): void
@@ -146,6 +162,15 @@ watch(() => props.value, (newValue) => {
 
 const uuid = `markdown-${createUUID()}`
 const containerRef = ref<HTMLElement | null>(null)
+
+// 预览区图片灯箱：点击预览里的图片放大查看（缩放 / 旋转 / 上一张 / 下一张）
+const {
+    open: viewerOpen,
+    urls: viewerUrls,
+    index: viewerIndex,
+    openAt: openImageViewer,
+    close: closeImageViewer
+} = useImagePreview(() => containerRef.value)
 
 /* ---------------- 高度：默认自动探测剩余高度，传入 height 时按传入值 ---------------- */
 const AUTO_MIN_HEIGHT = 200
@@ -467,9 +492,16 @@ function syncViewModeFromToolbar() {
     }
 }
 
-/** 拦截编辑器工具栏上的「目录」按钮，改为开合我们自己的独立目录列 */
+/** 拦截编辑器工具栏上的「目录」按钮，改为开合我们自己的独立目录列；预览里点击图片打开灯箱 */
 function onContainerClickCapture(event: MouseEvent) {
     const target = event.target as HTMLElement | null
+    // 预览里点击图片：打开灯箱（缩放 / 上一张 / 下一张）
+    const previewImg = target?.closest<HTMLImageElement>('.md-editor-preview img')
+    if (previewImg && openImageViewer(previewImg)) {
+        event.preventDefault()
+        event.stopPropagation()
+        return
+    }
     const button = target?.closest<HTMLElement>('.md-editor-toolbar-item')
     if (!button) {
         return
@@ -492,6 +524,38 @@ const onChange = (value: string) => {
 }
 
 /**
+ * 判断是否为粘贴产生的图片（浏览器粘贴截图/图片时文件名固定为 image.png、blob 等）
+ * @param {File} file
+ * @returns {boolean}
+ */
+function isPastedImage(file: File) {
+    const name = String(file.name || '').trim()
+    if (!name || name === 'blob') {
+        return true
+    }
+    return /^image\.(png|jpe?g|gif|webp|bmp)$/i.test(name)
+}
+
+/**
+ * 为粘贴的图片生成随机文件名：paste-年月日时分秒-6位base36随机串.后缀名
+ * @param {File} file
+ * @returns {string}
+ */
+function randomPastedFileName(file: File) {
+    const index = file.name.lastIndexOf('.')
+    let ext = index > 0 ? file.name.slice(index + 1) : ''
+    if (!ext && file.type) {
+        ext = file.type.split('/')[1] || ''
+    }
+    ext = ext.replace(/[^a-zA-Z0-9]/g, '') || 'png'
+    const now = new Date()
+    const pad = (value: number) => String(value).padStart(2, '0')
+    const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`
+    const random = Math.random().toString(36).slice(2, 8).padEnd(6, '0')
+    return `paste-${stamp}-${random}.${ext}`
+}
+
+/**
  * 编辑器插图上传
  *
  * 走 useUploadFile（优先分片直传 R2，未配置直传凭据时自动退回 Worker 中转），
@@ -501,7 +565,11 @@ async function onUploadImg(files: File[], callback: (urls: string[]) => void) {
     const urls: string[] = []
     for (const file of files) {
         try {
-            const saved = await uploadFile(file)
+            // 粘贴的图片原文件名都是 image.png，上传前换成随机文件名
+            const target = isPastedImage(file)
+                ? new File([file], randomPastedFileName(file), { type: file.type || 'image/png' })
+                : file
+            const saved = await uploadFile(target)
             const raw = saved?.apiURL || saved?.url || ''
             if (!raw) {
                 throw new Error('接口未返回文件地址')
