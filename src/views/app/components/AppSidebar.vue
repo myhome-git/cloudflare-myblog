@@ -1,7 +1,7 @@
 <template>
     <div class="side-stack">
-        <!-- 分类 -->
-        <el-card class="side-card">
+        <!-- 分类：文章列表页已有顶部分类筛选，避免重复展示 -->
+        <el-card v-if="showCategory" class="side-card">
             <template #header>
                 <span class="side-title">
                     <el-icon><Grid /></el-icon>
@@ -75,11 +75,15 @@
 </template>
 
 <script lang="ts" setup>
-import { ref, onMounted } from 'vue'
-import { RouterLink } from 'vue-router'
+import { ref, computed, onMounted } from 'vue'
+import { RouterLink, useRoute } from 'vue-router'
 import { Grid, TrendCharts, Link } from '@element-plus/icons-vue'
 import api from '../api'
 import { handleDecodemultiple } from '@/utils/utils'
+
+const route = useRoute()
+// 文章列表页自带分类筛选，右侧分类卡片隐藏
+const showCategory = computed(() => route.path.replace(/\/+$/, '') !== '/app/blogs')
 
 const classes = ref<any[]>([])
 const hotList = ref<any[]>([])

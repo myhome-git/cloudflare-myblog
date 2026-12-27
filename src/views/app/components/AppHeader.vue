@@ -34,18 +34,20 @@
                 <el-tooltip :content="isDark ? '切换浅色' : '切换深色'" placement="bottom">
                     <el-button
                         text
-                        circle
                         :icon="isDark ? Sunny : Moon"
                         @click="toggle"
-                    />
+                    >
+                        {{ isDark ? '浅色' : '深色' }}
+                    </el-button>
                 </el-tooltip>
                 <el-tooltip content="进入后台" placement="bottom">
                     <el-button
                         text
-                        circle
                         :icon="Monitor"
                         @click="goAdmin"
-                    />
+                    >
+                        后台
+                    </el-button>
                 </el-tooltip>
             </div>
         </div>

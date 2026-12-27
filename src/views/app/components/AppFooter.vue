@@ -4,18 +4,12 @@
             <span>© {{ year }} {{ systemName }} · All rights reserved.</span>
             <span class="footer-links">
                 <a href="mailto:admin@myhome.top">admin@myhome.top</a>
-                <span class="sep">·</span>
-                <RouterLink to="/app/welcome">博客首页</RouterLink>
-                <span class="sep">·</span>
-                <a href="/admin">管理后台</a>
             </span>
         </div>
     </footer>
 </template>
 
 <script lang="ts" setup>
-import { RouterLink } from 'vue-router'
-
 const systemName = typeof process !== 'undefined'
     ? String(process.env.SYSTEM_NAME || 'MyBlog')
     : 'MyBlog'
@@ -57,10 +51,6 @@ const year = new Date().getFullYear()
 
 .footer-inner a:hover {
     color: var(--app-primary);
-}
-
-.sep {
-    color: var(--app-border);
 }
 
 @media (max-width: 767px) {
