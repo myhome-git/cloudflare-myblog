@@ -159,7 +159,6 @@ export default function({ permission, pageData, gridRef }) {
             title: '文件名',
             field: 'originalname',
             align: 'left',
-            minWidth: 240,
             slots: {
                 default: ({ row }) => {
                     const url = usableUrl(row)
@@ -190,7 +189,6 @@ export default function({ permission, pageData, gridRef }) {
             title: 'MD5',
             field: 'md5',
             align: 'left',
-            minWidth: 260,
             showOverflow: 'tooltip'
         },
         {

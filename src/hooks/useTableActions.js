@@ -8,7 +8,7 @@ export default function(config = {}) {
         width,
         minWidth,
         fixed = 'right',
-        align = 'center',
+        align = 'left',
         autoWidth = true,
         textShow,
         ...rest

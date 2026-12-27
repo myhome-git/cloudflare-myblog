@@ -51,8 +51,7 @@ export default function({ permission, pageData, gridRef }) {
         {
             title: '内容摘要',
             field: 'jianshu',
-            align: 'left',
-            minWidth: 320
+            align: 'left'
         },
         {
             title: '创建时间',

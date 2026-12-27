@@ -50,8 +50,7 @@ export default function({ permission, pageData, gridRef }) {
         {
             title: '名称',
             field: 'name',
-            align: 'left',
-            minWidth: 160
+            align: 'left'
         },
         {
             title: '排序',

@@ -57,14 +57,12 @@ export default function({ permission, pageData, gridRef }) {
         {
             title: '名称',
             field: 'name',
-            align: 'left',
-            minWidth: 140
+            align: 'left'
         },
         {
             title: '地址',
             field: 'link_url',
             align: 'left',
-            minWidth: 240,
             slots: {
                 default: ({ row }) => {
                     if (!row.link_url) {

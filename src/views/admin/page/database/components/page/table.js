@@ -44,8 +44,7 @@ export default function({ permission, pageData, gridRef }) {
         {
             title: '备份名称',
             field: 'name',
-            align: 'left',
-            minWidth: 180
+            align: 'left'
         },
         {
             title: '大小',
@@ -54,8 +53,7 @@ export default function({ permission, pageData, gridRef }) {
         {
             title: 'MD5',
             field: 'md5',
-            align: 'left',
-            minWidth: 240
+            align: 'left'
         },
         {
             title: '备份时间',

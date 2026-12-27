@@ -62,7 +62,6 @@ export default function({ permission, pageData, gridRef }) {
             title: '标题',
             field: 'title',
             align: 'left',
-            minWidth: 260,
             slots: {
                 default({ row }) {
                     // 与旧后台一致：点标题在新窗口打开前台文章详情
