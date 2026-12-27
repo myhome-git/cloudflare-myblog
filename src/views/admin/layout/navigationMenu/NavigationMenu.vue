@@ -1,6 +1,11 @@
 <template>
     <div class="nav-menu">
-        <el-button class="nav-front" text :icon="House" @click="goFront">
+        <el-button
+            class="nav-front"
+            text
+            :icon="House"
+            @click="goFront"
+        >
             跳转到前台
         </el-button>
         <ThemeSetting />

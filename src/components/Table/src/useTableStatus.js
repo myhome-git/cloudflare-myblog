@@ -21,7 +21,7 @@ export default function useTableStatus() {
     const pager = reactive({
         total: 0,
         pageIndex: 1,
-        pageSize: 100
+        pageSize: 50
     })
 
     let resizeObserver = null
