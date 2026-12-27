@@ -89,7 +89,7 @@
         v-bind="item.options"
         :field="item.prop"
         :value="modelValue"
-        :height="item.height || '300px'"
+        :height="item.height || ''"
         @update:value="update"
     />
 

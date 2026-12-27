@@ -20,7 +20,7 @@ export default function({ permission, pageData, gridRef }) {
                     return showModal(
                         ModalAdd,
                         { data: row },
-                        { status: 'edit', title: '编辑日记', width: 1000, height: 768 }
+                        { status: 'edit', title: '编辑日记', width: 1000, height: 'auto', fullscreen: true }
                     ).then(() => {
                         reload()
                     })
@@ -77,7 +77,7 @@ export default function({ permission, pageData, gridRef }) {
                     return showModal(
                         ModalAdd,
                         { data: {} },
-                        { status: 'add', title: '新增日记', width: 1000, height: 768 }
+                        { status: 'add', title: '新增日记', width: 1000, height: 'auto', fullscreen: true }
                     ).then(() => {
                         reload()
                     })

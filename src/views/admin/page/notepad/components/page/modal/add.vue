@@ -34,7 +34,6 @@ const formOptions = {
             label: () => '内容',
             prop: 'content',
             type: 'content',
-            height: 'calc(100vh - 320px)',
             span: 24,
             options: {
                 required: true

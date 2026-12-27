@@ -3,7 +3,7 @@
         ref="containerRef"
         class="markdown-container"
         :class="{ 'is-focus': focusMode, 'is-catalog-open': catalogOpen, 'is-view': isView, 'is-no-scroll': noScroll }"
-        :style="{ height: noScroll ? 'auto' : (props.height ? props.height.toString() : '100%') }"
+        :style="containerStyle"
         @keydown="onKeydown"
         @click.capture="onContainerClickCapture"
     >
@@ -78,7 +78,7 @@
 </template>
 
 <script lang="ts" setup>
-import { ref, computed, watch, onMounted, nextTick } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { MdEditor, MdPreview } from 'md-editor-v3'
 import type { ExposeParam } from 'md-editor-v3'
 // @ts-ignore
@@ -104,9 +104,10 @@ const props = defineProps({
         type: String,
         default: ''
     },
+    /** 显式高度；不传时自动探测剩余高度 */
     height: {
         type: String,
-        default: '100%'
+        default: ''
     },
     catalog: {
         type: Boolean,
@@ -145,6 +146,144 @@ watch(() => props.value, (newValue) => {
 
 const uuid = `markdown-${createUUID()}`
 const containerRef = ref<HTMLElement | null>(null)
+
+/* ---------------- 高度：默认自动探测剩余高度，传入 height 时按传入值 ---------------- */
+const AUTO_MIN_HEIGHT = 200
+const AUTO_GAP = 2
+const autoHeight = ref<number | null>(null)
+let autoObserver: ResizeObserver | null = null
+let autoObservedEl: HTMLElement | null = null
+let autoToken = 0
+
+const containerStyle = computed(() => {
+    if (noScroll.value) {
+        return { height: 'auto' }
+    }
+    if (props.height) {
+        return { height: String(props.height) }
+    }
+    return { height: autoHeight.value ? `${autoHeight.value}px` : '100%' }
+})
+
+/**
+ * 测量编辑器可用高度：
+ * 从容器向上找裁剪/滚动祖先，取其底边作为下边界（找不到则用视口底部）。
+ * - 高度受外部约束的祖先（固定高度/弹性占位/滚动区）：直接取内容区底边；
+ * - 内容撑高的祖先（如居中弹窗）：按 max-height 估算最大底边，并扣除其底边到编辑器底边的固定占用。
+ */
+function measureAvailableHeight(el: HTMLElement): { height: number; boundary: HTMLElement | null } {
+    const containerRect = el.getBoundingClientRect()
+    const prevInlineHeight = el.style.height
+
+    interface Candidate {
+        node: HTMLElement
+        rect: DOMRect
+        style: CSSStyleDeclaration
+        clientHeight: number
+        zeroBottom: number
+        constrained: boolean
+    }
+
+    // 试探：临时把编辑器压到 0 和撑到很高，对比祖先高度是否变化，
+    // 高度不随内容变化的祖先即为受限容器（同一帧内完成，不会闪烁）
+    el.style.height = '0px'
+    const zeroRect = el.getBoundingClientRect()
+    const candidates: Candidate[] = []
+    let node = el.parentElement
+    while (node && node !== document.body && node !== document.documentElement) {
+        const style = getComputedStyle(node)
+        if (style.overflowY !== 'visible' || style.overflowX !== 'visible') {
+            const rect = node.getBoundingClientRect()
+            candidates.push({
+                node,
+                rect,
+                style,
+                clientHeight: node.clientHeight,
+                zeroBottom: rect.bottom,
+                constrained: false
+            })
+        }
+        node = node.parentElement
+    }
+    el.style.height = '10000px'
+    candidates.forEach((item) => {
+        item.constrained = Math.abs(item.node.clientHeight - item.clientHeight) < 1
+    })
+    el.style.height = prevInlineHeight
+
+    let limit = window.innerHeight
+    let boundary: HTMLElement | null = null
+    candidates.forEach((item) => {
+        const style = item.style
+        const rect = item.rect
+        const paddingBottom = parseFloat(style.paddingBottom) || 0
+        const borderBottom = parseFloat(style.borderBottomWidth) || 0
+        let candidate: number | null = null
+        if (item.constrained) {
+            candidate = rect.bottom - borderBottom - paddingBottom
+        } else {
+            const maxHeight = parseFloat(style.maxHeight)
+            const parentRect = item.node.parentElement?.getBoundingClientRect()
+            if (Number.isFinite(maxHeight) && parentRect) {
+                const maxBottom = parentRect.top + (parentRect.height + maxHeight) / 2
+                candidate = maxBottom - (item.zeroBottom - zeroRect.bottom)
+            }
+        }
+        if (candidate !== null && candidate < limit) {
+            limit = candidate
+            boundary = item.node
+        }
+    })
+    const height = Math.max(AUTO_MIN_HEIGHT, Math.floor(limit - containerRect.top - AUTO_GAP))
+    return { height, boundary }
+}
+
+function observeAutoBoundary(boundary: HTMLElement | null) {
+    if (!autoObserver) {
+        autoObserver = new ResizeObserver(() => {
+            updateAutoHeight()
+        })
+    }
+    if (autoObservedEl === boundary) {
+        return
+    }
+    if (autoObservedEl) {
+        autoObserver.unobserve(autoObservedEl)
+    }
+    autoObservedEl = boundary
+    if (boundary) {
+        autoObserver.observe(boundary)
+    }
+}
+
+async function updateAutoHeight() {
+    const token = ++autoToken
+    const el = containerRef.value
+    if (!el || noScroll.value || props.height) {
+        autoHeight.value = null
+        observeAutoBoundary(null)
+        return
+    }
+    // 居中弹窗改变高度时容器会跟着上移，多测几轮让高度收敛
+    let boundary: HTMLElement | null = null
+    for (let i = 0; i < 8; i++) {
+        const measured = measureAvailableHeight(el)
+        boundary = measured.boundary
+        if (autoHeight.value === measured.height) {
+            break
+        }
+        autoHeight.value = measured.height
+        await nextTick()
+        if (token !== autoToken) {
+            return
+        }
+    }
+    observeAutoBoundary(boundary)
+}
+
+watch(() => [props.height, noScroll.value], () => {
+    nextTick(updateAutoHeight)
+})
 const editorRef = ref<ExposeParam | null>(null)
 
 // 跟随站点明暗主题：原来写死 light，深色主题下编辑器整片发白
@@ -407,6 +546,8 @@ const exportToFile = () => {
 
 onMounted(() => {
     requestAnimationFrame(syncEditScroller)
+    window.addEventListener('resize', updateAutoHeight)
+    updateAutoHeight()
     if (isView.value) {
         return
     }
@@ -414,6 +555,13 @@ onMounted(() => {
     nextTick(() => {
         window.setTimeout(syncViewModeFromToolbar, 0)
     })
+})
+
+onBeforeUnmount(() => {
+    window.removeEventListener('resize', updateAutoHeight)
+    autoObserver?.disconnect()
+    autoObserver = null
+    autoObservedEl = null
 })
 
 // 暴露给父组件的方法

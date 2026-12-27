@@ -93,8 +93,6 @@ const formOptions = {
             label: () => '内容',
             prop: 'content',
             type: 'content',
-            // 弹窗高度自适应（不再写死 768），编辑器按视口留出头部/底部/其他行的空间
-            height: 'max(260px, calc(100vh - 430px))',
             span: 24,
             options: {
                 required: true

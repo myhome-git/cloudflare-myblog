@@ -18,7 +18,7 @@
                     <span class="c-modal-head-text">{{ titleText }}</span>
                     <div class="title-button">
                         <el-button
-                            v-if="props.fullscreen"
+                            v-if="props.fullscreen || props.allowFullscreen"
                             text
                             :class="{ 'is-restore': fullscreen }"
                             :title="fullscreen ? '恢复' : '全屏'"
@@ -81,6 +81,11 @@ const props = defineProps({
         type: Boolean
     },
     fullscreen: {
+        type: Boolean,
+        default: false
+    },
+    /** 是否允许全屏：显示标题栏全屏/恢复按钮（初始是否全屏仍由 fullscreen 决定） */
+    allowFullscreen: {
         type: Boolean,
         default: false
     },

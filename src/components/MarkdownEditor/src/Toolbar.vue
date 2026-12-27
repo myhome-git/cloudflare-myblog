@@ -1,6 +1,7 @@
 <template>
     <div v-if="props.enabled" class="markdown-toolbar">
-        <el-radio-group v-if="props.showModeSwitch" v-model="mode" size="small">
+        <!-- 视图模式切换不是表单字段，关闭校验事件避免触发外层 c-form 的字段校验 -->
+        <el-radio-group v-if="props.showModeSwitch" v-model="mode" size="small" :validate-event="false">
             <el-radio-button value="edit">编辑</el-radio-button>
             <el-radio-button value="split">编辑+预览</el-radio-button>
             <el-radio-button value="preview">预览</el-radio-button>
@@ -15,17 +16,6 @@
             >
                 {{ props.catalogOpen ? '收起目录' : '目录' }}
             </el-button>
-            <el-tooltip :content="props.focusMode ? '退出全屏（Esc）' : '全屏查看'" placement="top">
-                <el-button
-                    text
-                    size="small"
-                    :icon="FullScreen"
-                    :class="{ 'is-active': props.focusMode }"
-                    @click="emit('toggle-focus')"
-                >
-                    {{ props.focusMode ? '退出全屏' : '全屏' }}
-                </el-button>
-            </el-tooltip>
             <el-button
                 text
                 size="small"
@@ -49,6 +39,17 @@
                     </el-dropdown-menu>
                 </template>
             </el-dropdown>
+            <el-tooltip :content="props.focusMode ? '退出全屏（Esc）' : '全屏查看'" placement="top">
+                <el-button
+                    text
+                    size="small"
+                    :icon="FullScreen"
+                    :class="{ 'is-active': props.focusMode }"
+                    @click="emit('toggle-focus')"
+                >
+                    {{ props.focusMode ? '退出全屏' : '全屏' }}
+                </el-button>
+            </el-tooltip>
         </div>
     </div>
 </template>
