@@ -178,15 +178,13 @@ export default function({ permission, pageData, gridRef }) {
         {
             title: '类型',
             field: 'expname',
-            width: '100px',
             slots: {
                 default: ({ row }) => (row.expname ? String(row.expname).toUpperCase() : '-')
             }
         },
         {
             title: '大小',
-            field: 'size_format',
-            width: '110px'
+            field: 'size_format'
         },
         {
             title: 'MD5',
@@ -197,8 +195,7 @@ export default function({ permission, pageData, gridRef }) {
         },
         {
             title: '上传时间',
-            field: 'create_time',
-            width: '160px'
+            field: 'create_time'
         }
     ]
 

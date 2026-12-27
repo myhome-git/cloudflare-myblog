@@ -49,8 +49,7 @@ export default function({ permission, pageData, gridRef }) {
         },
         {
             title: '大小',
-            field: 'size',
-            width: '110px'
+            field: 'size'
         },
         {
             title: 'MD5',
@@ -60,8 +59,7 @@ export default function({ permission, pageData, gridRef }) {
         },
         {
             title: '备份时间',
-            field: 'create_time',
-            width: '160px'
+            field: 'create_time'
         }
     ]
 

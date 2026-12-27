@@ -46,13 +46,7 @@ export default function({ permission, pageData, gridRef }) {
         {
             type: 'seq',
             title: '序号',
-            fixed: 'left',
-            width: '70px'
-        },
-        {
-            title: 'ID',
-            field: 'id',
-            width: '80px'
+            fixed: 'left'
         },
         {
             title: '内容摘要',
@@ -62,8 +56,7 @@ export default function({ permission, pageData, gridRef }) {
         },
         {
             title: '创建时间',
-            field: 'create_time',
-            width: '160px'
+            field: 'create_time'
         }
     ]
 

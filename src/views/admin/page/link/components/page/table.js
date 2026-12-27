@@ -55,11 +55,6 @@ export default function({ permission, pageData, gridRef }) {
             fixed: 'left'
         },
         {
-            title: 'ID',
-            field: 'id',
-            width: '80px'
-        },
-        {
             title: '名称',
             field: 'name',
             align: 'left',
@@ -86,7 +81,6 @@ export default function({ permission, pageData, gridRef }) {
         {
             title: '打开方式',
             field: 'target',
-            width: '110px',
             slots: {
                 default: ({ row }) => {
                     const matched = TARGET_OPTIONS.find((item) => item.value === row.target)
@@ -96,13 +90,11 @@ export default function({ permission, pageData, gridRef }) {
         },
         {
             title: '排序',
-            field: 'sort',
-            width: '90px'
+            field: 'sort'
         },
         {
             title: '创建时间',
-            field: 'create_time',
-            width: '160px'
+            field: 'create_time'
         }
     ]
 

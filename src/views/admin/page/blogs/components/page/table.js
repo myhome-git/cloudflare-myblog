@@ -47,18 +47,11 @@ export default function({ permission, pageData, gridRef }) {
         {
             type: 'seq',
             title: '序号',
-            fixed: 'left',
-            width: '70px'
-        },
-        {
-            title: 'ID',
-            field: 'id',
-            width: '80px'
+            fixed: 'left'
         },
         {
             title: '分类',
             field: 'className',
-            width: '140px',
             slots: {
                 default({ row }) {
                     return row.className || '未分类'
@@ -83,15 +76,8 @@ export default function({ permission, pageData, gridRef }) {
             }
         },
         {
-            title: '标签',
-            field: 'tags',
-            align: 'left',
-            minWidth: 140
-        },
-        {
             title: '置顶',
             field: 'readTop',
-            width: '80px',
             slots: {
                 default({ row }) {
                     const active = row.readTop === true || row.readTop === 'true' || row.readTop === 1 || row.readTop === '1'
@@ -104,8 +90,7 @@ export default function({ permission, pageData, gridRef }) {
         },
         {
             title: '创建时间',
-            field: 'create_time',
-            width: '160px'
+            field: 'create_time'
         }
     ]
 
