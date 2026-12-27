@@ -10,8 +10,8 @@
                     <AppSidebar />
                 </aside>
             </div>
+            <AppFooter />
         </div>
-        <AppFooter />
     </div>
 </template>
 

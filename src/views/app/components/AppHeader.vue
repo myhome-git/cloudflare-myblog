@@ -139,6 +139,9 @@ function goAdmin() {
 <style scoped>
 .front-header {
     flex: none;
+    /* 层级高于目录等 fixed 浮层（目录 z-index: 20），避免被盖住 */
+    position: relative;
+    z-index: 30;
     background: var(--app-header);
     border-bottom: 1px solid var(--app-border);
 }

@@ -131,11 +131,12 @@ function updateFixedPosition() {
     const top = Math.max(viewport.top + FIXED_TOP, rect.top)
     const viewportHeight = viewport.bottom - top - FIXED_BOTTOM
     const contentHeight = rect.bottom - top
-    const height = Math.max(160, Math.min(viewportHeight, contentHeight))
+    // 高度取「视口剩余」与「容器剩余」的较小值：容器底部滚出时目录跟着缩短滚出；
+    // 不强制最小高度，否则剩余空间不足时目录会被顶到页头上面
+    const height = Math.max(0, Math.min(viewportHeight, contentHeight))
     fixedHeight.value = height
     fixedLeft.value = rect.left
-    // 容器底部滚出视口时目录跟着一起滚出，避免悬浮在页脚上
-    fixedTop.value = Math.min(top, rect.bottom - height)
+    fixedTop.value = top
 }
 
 const catalogStyle = computed(() => {
@@ -148,7 +149,9 @@ const catalogStyle = computed(() => {
         left: `${fixedLeft.value}px`,
         width: `${width.value}px`,
         height: `${fixedHeight.value}px`,
-        zIndex: 20
+        zIndex: 20,
+        // 容器剩余高度为 0（已完全滚出）时隐藏，避免只留一条边框
+        display: fixedHeight.value > 0 ? undefined : 'none'
     }
 })
 
@@ -380,6 +383,7 @@ onBeforeUnmount(() => {
     flex: none;
     width: 100%;
     height: 100%;
+    overflow: hidden;
 }
 
 .markdown-catalog.is-fixed {
