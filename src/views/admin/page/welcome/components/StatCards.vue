@@ -5,7 +5,7 @@
             :key="item.key"
             class="stats-item"
         >
-            <el-card class="stat-card" shadow="hover" @click="handleClick(item)">
+            <el-card class="stat-card" shadow="always" @click="handleClick(item)">
                 <el-statistic :title="item.label" :value="item.value">
                     <template #prefix>
                         <component :is="item.icon" class="stat-icon" :style="{ color: item.colorVar }" />

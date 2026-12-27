@@ -1,5 +1,8 @@
 <template>
     <div class="nav-menu">
+        <el-button class="nav-front" text :icon="House" @click="goFront">
+            跳转到前台
+        </el-button>
         <ThemeSetting />
         <el-dropdown trigger="click" @command="onDropdownClick">
             <span class="nav-user">
@@ -32,7 +35,7 @@
 </template>
 
 <script lang="ts" setup>
-import { User, Key, SwitchButton, ArrowDown } from '@element-plus/icons-vue';
+import { User, Key, SwitchButton, ArrowDown, House } from '@element-plus/icons-vue';
 import { ElMessage } from 'element-plus';
 import ThemeSetting from './ThemeSetting.vue';
 import { showModal } from '@/hooks/useModal';
@@ -83,6 +86,10 @@ const onChangePassword = () => {
 const onOut = () => {
     top.location.href = '/logout'
 };
+
+const goFront = () => {
+    window.open('/app', '_blank')
+};
 </script>
 <style scoped>
 /* 顶栏右侧：主题开关 + 用户菜单，整体右对齐 */
@@ -107,6 +114,16 @@ const onOut = () => {
 
 .nav-user:hover {
     color: var(--app-text);
+}
+
+.nav-menu :deep(.nav-front.el-button.is-text) {
+    height: 100%;
+    padding: 0 12px;
+    color: var(--app-text-dim);
+}
+
+.nav-menu :deep(.nav-front.el-button.is-text:hover) {
+    color: var(--app-primary);
 }
 
 :deep(.el-dropdown-menu__item) {

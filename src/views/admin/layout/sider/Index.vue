@@ -16,6 +16,7 @@
             :default-openeds="openKeys"
             :collapse="collapsedComputed"
             :collapse-transition="false"
+            unique-opened
             @select="handleSelect"
         >
             <MenuNode v-for="item in items" :key="item.key" :item="item" />
@@ -51,17 +52,28 @@ const logoIcon = resolveElementIcon('BookOutlined')
 const menuKey = computed(() => (collapsedComputed.value ? 'collapsed' : 'expanded'))
 
 const menuRef = ref()
-let prevOpenedKeys: string[] = []
+
+/** 收集所有可展开的子菜单 key（含用户手动展开、未记录在 openKeys 中的项） */
+function collectSubMenuKeys(list: any[], out: string[] = []): string[] {
+    list.forEach((item) => {
+        if (item.children?.length) {
+            out.push(item.key)
+            collectSubMenuKeys(item.children, out)
+        }
+    })
+    return out
+}
+const allSubMenuKeys = collectSubMenuKeys(items)
 
 watch(openKeys, (keys) => {
     nextTick(() => {
         const menu = menuRef.value
         if (menu) {
             const next = new Set(keys)
-            prevOpenedKeys.forEach((key) => { if (!next.has(key)) { menu.close(key) } })
+            // 先关闭所有不在目标展开列表中的子菜单，避免手动展开的菜单残留
+            allSubMenuKeys.forEach((key) => { if (!next.has(key)) { menu.close(key) } })
             keys.forEach((key) => menu.open(key))
         }
-        prevOpenedKeys = [...keys]
     })
 }, { immediate: true, flush: 'post' })
 

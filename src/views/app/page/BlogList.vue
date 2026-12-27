@@ -80,7 +80,6 @@
                     :page-sizes="[10, 20]"
                     :total="pagination.total"
                     layout="total, sizes, prev, pager, next, jumper"
-                    background
                     @current-change="onPageChange"
                     @size-change="onSizeChange"
                 />
@@ -348,5 +347,10 @@ onMounted(() => {
     display: flex;
     justify-content: center;
     padding: 10px 14px;
+}
+
+.pager :deep(.el-pager li.is-active) {
+    color: var(--app-text);
+    font-weight: 600;
 }
 </style>

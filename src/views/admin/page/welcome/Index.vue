@@ -2,7 +2,7 @@
     <div class="welcome-page">
         <section class="welcome-container">
             <!-- 顶部欢迎区域 -->
-            <el-card class="welcome-header">
+            <el-card class="welcome-header" shadow="always">
                 <div class="welcome-header-inner">
                     <div class="welcome-info">
                         <h1 class="welcome-title">
@@ -23,17 +23,14 @@
                 </div>
             </el-card>
 
+            <!-- 趋势图：近一周 / 近一个月 / 近一年 -->
+            <TrendCharts :times="blogTimes" class="section-gap" />
+
             <!-- 统计卡片 -->
             <StatCards :stats="stats" />
 
             <!-- 功能模块入口（与侧边栏菜单同源） -->
             <ModuleGrid :groups="moduleGroups" :loading="moduleLoading" class="section-gap" />
-
-            <!-- 图表：发文趋势 + 分类分布 -->
-            <ChartsPanel :trend="trend" :classes="classPie" class="section-gap" />
-
-            <!-- 最近文章 -->
-            <RecentBlogs :blogs="recentBlogs" :loading="blogLoading" class="section-gap" />
         </section>
     </div>
 </template>
@@ -43,10 +40,8 @@ import { ref, computed, onMounted, onUnmounted } from 'vue'
 import api from './api'
 import StatCards from './components/StatCards.vue'
 import ModuleGrid from './components/ModuleGrid.vue'
-import ChartsPanel from './components/ChartsPanel.vue'
-import RecentBlogs from './components/RecentBlogs.vue'
+import TrendCharts from './components/TrendCharts.vue'
 import { useModuleEntries } from './hooks/useModuleEntries'
-import { handleDecodemultiple } from '@/utils/utils'
 
 const systemName = typeof process !== 'undefined'
     ? String(process.env.SYSTEM_NAME || 'MyBlog')
@@ -72,21 +67,19 @@ function updateTime() {
     })
 }
 
-// ========== 统计 / 图表 ==========
+// ========== 统计 ==========
 const stats = ref({
     articleCount: 0,
     classCount: 0,
     notepadCount: 0,
     linkCount: 0
 })
-const trend = ref({ date: [], data: [] })
-const classPie = ref([])
 
 /**
  * 加载统计
  *
  * blog-api 的 GET /api/admin/welcome 返回 { status, message, result: {...} }，
- * 这里把 result 里的原始字段映射成页面用的四个统计与两组图表数据。
+ * 这里把 result 里的原始字段映射成页面用的四个统计。
  */
 function loadStats() {
     api.stats(null, { _isShowMessage: false }).then((res) => {
@@ -97,44 +90,34 @@ function loadStats() {
             notepadCount: result.notepadTotal || 0,
             linkCount: result.linkTotal || 0
         }
-        trend.value = {
-            date: (result.blogAddDateCount || []).map((item) => item.publish_date),
-            data: (result.blogAddDateCount || []).map((item) => item.publish_count)
-        }
-        classPie.value = (result.blogClassCount || []).map((item) => ({
-            name: item.class_name,
-            value: item.blog_count
-        }))
     }).catch(() => {
         // 静默处理：首页统计失败不阻断其它区块
     })
 }
 
-// ========== 最近文章 ==========
-const recentBlogs = ref([])
-const blogLoading = ref(false)
+// ========== 趋势图数据（全部文章发布时间） ==========
+const blogTimes = ref([])
 
-/**
- * 加载最近 5 篇文章
- *
- * 标题在库里是加扰存储的，必须用每行的 key 解码后才能显示。
- */
-function loadRecentBlogs() {
-    blogLoading.value = true
-    api.blogs({ pageIndex: 1, pageSize: 5 }).then((res) => {
-        const rows = res?.content || res?.result || []
-        recentBlogs.value = rows.map((item) => {
-            try {
-                return handleDecodemultiple(item, item.key, ['title'])
-            } catch {
-                return item
-            }
-        })
-    }).catch(() => {
-        recentBlogs.value = []
-    }).finally(() => {
-        blogLoading.value = false
-    })
+async function loadBlogTimes() {
+    const pageSize = 100
+    const times = []
+    try {
+        let pageIndex = 1
+        // 分页拉取全部文章，最多 50 页（5000 篇），避免异常数据导致死循环
+        while (pageIndex <= 50) {
+            const res = await api.blogs({ pageIndex, pageSize }, { _isShowMessage: false })
+            const rows = res?.content || res?.result || []
+            rows.forEach((item) => {
+                if (item?.create_time) times.push(item.create_time)
+            })
+            const total = Number(res?.total ?? res?.page?.total ?? 0)
+            if (rows.length < pageSize || (total > 0 && times.length >= total)) break
+            pageIndex += 1
+        }
+    } catch {
+        // 静默处理：趋势图失败不阻断其它区块
+    }
+    blogTimes.value = times
 }
 
 // ========== 生命周期 ==========
@@ -142,7 +125,7 @@ onMounted(() => {
     updateTime()
     timer = setInterval(updateTime, 1000)
     loadStats()
-    loadRecentBlogs()
+    loadBlogTimes()
 })
 
 onUnmounted(() => {

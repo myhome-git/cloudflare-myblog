@@ -33,7 +33,15 @@
             </template>
             <ol v-if="hotList.length" class="hot-list">
                 <li v-for="(item, index) in hotList" :key="item.id" class="hot-item">
-                    <span class="hot-rank" :class="{ 'is-top': index < 3 }">{{ index + 1 }}</span>
+                    <el-tag
+                        class="hot-rank"
+                        size="small"
+                        type="info"
+                        effect="light"
+                        disable-transitions
+                    >
+                        {{ index + 1 }}
+                    </el-tag>
                     <RouterLink :to="{ path: '/app/blog', query: { id: String(item.id) } }" class="hot-title">
                         {{ item.title }}
                     </RouterLink>
@@ -158,7 +166,7 @@ onMounted(() => {
 }
 
 .side-title .el-icon {
-    color: var(--app-primary);
+    color: var(--app-text-dim);
 }
 
 .side-empty {
@@ -199,22 +207,18 @@ onMounted(() => {
 
 .hot-item {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     gap: 8px;
     min-width: 0;
 }
 
 .hot-rank {
     flex: none;
-    width: 18px;
+    min-width: 20px;
+    justify-content: center;
+    padding: 0 5px;
     font-size: 12px;
-    font-weight: 700;
-    color: var(--app-text-dim);
     font-variant-numeric: tabular-nums;
-}
-
-.hot-rank.is-top {
-    color: var(--app-primary);
 }
 
 .hot-title {
@@ -260,6 +264,6 @@ onMounted(() => {
     margin-top: 10px;
     font-size: 12px;
     color: var(--app-primary);
-    text-decoration: none;
+    text-decoration: underline;
 }
 </style>

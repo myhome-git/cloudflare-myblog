@@ -6,6 +6,8 @@
     border-right: 1px solid rgba(var(--appwin--border-color-rgb), var(--appwin--border-color-opacity));
     transition: width 0.2s ease;
     overflow: hidden;
+    /* 隔离侧栏布局与绘制，子菜单展开动画不触发整页重绘（规避冷启动整窗闪白） */
+    contain: layout paint;
 }
 
 /* logo 区：与侧栏同色（中性底），用一条细线分隔，而不是色块 */

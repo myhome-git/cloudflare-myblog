@@ -197,7 +197,7 @@ onMounted(() => {
 .stat-num {
     font-size: 24px;
     font-weight: 700;
-    color: var(--app-primary);
+    color: var(--app-text);
     font-variant-numeric: tabular-nums;
     line-height: 1.2;
 }
@@ -235,7 +235,7 @@ onMounted(() => {
 .section-more {
     font-size: 13px;
     color: var(--app-primary);
-    text-decoration: none;
+    text-decoration: underline;
 }
 
 .article-grid {

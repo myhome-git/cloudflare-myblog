@@ -32,15 +32,25 @@
                     @clear="onSearch"
                 />
                 <span class="action-divider" aria-hidden="true"></span>
-                <el-tooltip :content="isDark ? '切换浅色' : '切换深色'" placement="bottom">
-                    <el-button
-                        text
-                        :icon="isDark ? Sunny : Moon"
-                        @click="toggle"
-                    >
-                        系统主题
+                <el-dropdown trigger="click" @command="setMode">
+                    <el-button text :icon="isDark ? Sunny : Moon">
+                        {{ currentThemeLabel }}
+                        <el-icon class="el-icon--right"><ArrowDown /></el-icon>
                     </el-button>
-                </el-tooltip>
+                    <template #dropdown>
+                        <el-dropdown-menu>
+                            <el-dropdown-item
+                                v-for="item in themeOptions"
+                                :key="item.value"
+                                :command="item.value"
+                                :class="{ 'is-active': mode === item.value }"
+                            >
+                                <el-icon><component :is="item.icon" /></el-icon>
+                                {{ item.label }}
+                            </el-dropdown-item>
+                        </el-dropdown-menu>
+                    </template>
+                </el-dropdown>
                 <el-tooltip content="进入后台" placement="bottom">
                     <el-button
                         text
@@ -56,9 +66,9 @@
 </template>
 
 <script lang="ts" setup>
-import { ref, watch } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useRoute, useRouter, RouterLink } from 'vue-router'
-import { Notebook, Search, Moon, Sunny, Monitor, House, Document, Link as LinkIcon } from '@element-plus/icons-vue'
+import { Notebook, Search, Moon, Sunny, Monitor, House, Document, Link as LinkIcon, ArrowDown } from '@element-plus/icons-vue'
 import useTheme from '@/hooks/useTheme'
 
 const systemName = typeof process !== 'undefined'
@@ -73,7 +83,17 @@ const navs = [
 
 const route = useRoute()
 const router = useRouter()
-const { isDark, toggle } = useTheme()
+const { isDark, mode, setMode } = useTheme()
+
+const themeOptions = [
+    { value: 'light', label: '浅色', icon: Sunny },
+    { value: 'dark', label: '深色', icon: Moon },
+    { value: 'auto', label: '跟随系统', icon: Monitor }
+]
+
+const currentThemeLabel = computed(() => {
+    return themeOptions.find((item) => item.value === mode.value)?.label || '浅色'
+})
 
 const keyword = ref('')
 
