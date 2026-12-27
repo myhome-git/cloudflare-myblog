@@ -93,7 +93,7 @@
 </template>
 
 <script lang="ts" setup>
-import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
+import { h, ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { MdEditor, MdPreview } from 'md-editor-v3'
 import type { ExposeParam } from 'md-editor-v3'
 // @ts-ignore
@@ -563,13 +563,43 @@ function randomPastedFileName(file: File) {
  */
 async function onUploadImg(files: File[], callback: (urls: string[]) => void) {
     const urls: string[] = []
-    for (const file of files) {
+    // 进度提示全程只保留一条：ElMessage 不支持按 key 原地更新内容，
+    // 把文案放进响应式 ref，用渲染函数渲染，进度变化时同一条消息会就地刷新；
+    // 上传结束后必须手动 close，否则 duration: 0 的消息会一直残留在页面上
+    const progressText = ref('')
+    let progressMessage: any = null
+
+    function updateProgress(text: string) {
+        progressText.value = text
+        if (!progressMessage) {
+            progressMessage = ElMessage({
+                message: () => h('span', {}, progressText.value),
+                type: 'info',
+                duration: 0
+            })
+        }
+    }
+
+    function closeProgress() {
+        if (progressMessage) {
+            progressMessage.close()
+            progressMessage = null
+        }
+    }
+
+    for (let index = 0; index < files.length; index++) {
+        const file = files[index]
+        const prefix = files.length > 1 ? `${index + 1}/${files.length} ` : ''
         try {
             // 粘贴的图片原文件名都是 image.png，上传前换成随机文件名
             const target = isPastedImage(file)
                 ? new File([file], randomPastedFileName(file), { type: file.type || 'image/png' })
                 : file
-            const saved = await uploadFile(target)
+            const saved = await uploadFile(target, {
+                onProgress({ percent }: { percent: number }) {
+                    updateProgress(`${prefix}正在上传图片 ${percent}%`)
+                }
+            })
             const raw = saved?.apiURL || saved?.url || ''
             if (!raw) {
                 throw new Error('接口未返回文件地址')
@@ -579,6 +609,7 @@ async function onUploadImg(files: File[], callback: (urls: string[]) => void) {
             ElMessage.error(`「${file.name}」上传失败：${error?.data?.message || error?.message || '未知错误'}`)
         }
     }
+    closeProgress()
     callback(urls)
 }
 
