@@ -38,15 +38,15 @@
                         <el-icon><Document /></el-icon>
                         最新文章
                     </h2>
-                    <RouterLink to="/app/blogs" class="section-more">
+                    <a :href="pageHref('/app/blogs')" class="section-more">
                         查看更多 →
-                    </RouterLink>
+                    </a>
                 </div>
             </c-card-shell>
 
             <div v-loading="loading" class="article-grid">
                 <article v-for="item in articles" :key="item.id" class="article-card">
-                    <RouterLink :to="{ path: '/app/blog', query: { id: String(item.id) } }" class="article-title">
+                    <a :href="blogHref(item.id)" class="article-title">
                         <el-tag
                             v-if="isTop(item)"
                             size="small"
@@ -56,7 +56,7 @@
                             置顶
                         </el-tag>
                         <span>{{ item.title }}</span>
-                    </RouterLink>
+                    </a>
                     <p class="article-excerpt">
                         {{ item.jianshu || '暂无摘要' }}
                     </p>
@@ -76,7 +76,7 @@
 
 <script lang="ts" setup>
 import { ref, onMounted } from 'vue'
-import { useRouter, RouterLink } from 'vue-router'
+import { useRouter } from 'vue-router'
 import { Document, Link } from '@element-plus/icons-vue'
 import api from '../api'
 import { handleDecodemultiple } from '@/utils/utils'
@@ -89,6 +89,16 @@ const classes = ref<any[]>([])
 
 function isTop(item: any) {
     return item?.readTop === true || item?.readTop === 'true' || item?.readTop === 1 || item?.readTop === '1'
+}
+
+/** 文章链接用原生 a 标签整页跳转，避免 SPA 跳转保留上一页滚动位置 */
+function blogHref(id: any) {
+    return router.resolve({ path: '/app/blog', query: { id: String(id) } }).href
+}
+
+/** 页面链接同样走整页跳转 */
+function pageHref(path: string) {
+    return router.resolve(path).href
 }
 
 function decodeArticles(rows: any[]) {
@@ -124,11 +134,11 @@ async function loadClasses() {
 }
 
 function goBlogs() {
-    router.push('/app/blogs')
+    location.href = pageHref('/app/blogs')
 }
 
 function goLink() {
-    router.push('/app/link')
+    location.href = pageHref('/app/link')
 }
 
 onMounted(() => {

@@ -16,8 +16,8 @@
 </template>
 
 <script lang="ts" setup>
-import { ref } from 'vue'
-import { RouterView } from 'vue-router'
+import { ref, watch, nextTick } from 'vue'
+import { RouterView, useRoute } from 'vue-router'
 import AppHeader from './components/AppHeader.vue'
 import AppSidebar from './components/AppSidebar.vue'
 import AppFooter from './components/AppFooter.vue'
@@ -28,6 +28,18 @@ import themeCss from '@/views/admin/layout/layout-theme.css?raw'
 useStyle(themeCss, 'front-layout-theme', true)
 
 const mainRef = ref<HTMLElement | null>(null)
+const route = useRoute()
+
+// 前台滚动发生在 .front-main 内，路由切换（如从热门文章/列表进入文章详情）时回到顶部
+async function scrollMainToTop() {
+    await nextTick()
+    if (mainRef.value) {
+        mainRef.value.scrollTop = 0
+    }
+    window.scrollTo({ top: 0 })
+}
+
+watch(() => route.fullPath, scrollMainToTop, { flush: 'post' })
 </script>
 
 <style scoped>

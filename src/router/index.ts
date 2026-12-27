@@ -7,6 +7,10 @@ const newResultRouter = baseRouterBuild(indexConf)
 const router = createRouter({
     history: createWebHistory(import.meta.env.BASE_URL),
     routes: newResultRouter,
+    // 页面切换后回到顶部，避免保留上一页滚动位置
+    scrollBehavior() {
+        return { top: 0 }
+    },
 })
 // 全局前置守卫：
 // 1. 去掉末尾斜杠（Cloudflare Pages 会把目录入口 /app/blogs 308 重定向到 /app/blogs/）

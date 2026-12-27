@@ -1,24 +1,24 @@
 <template>
     <header class="front-header">
         <div class="header-inner">
-            <RouterLink to="/app/welcome" class="brand">
+            <a :href="navHref('/app/welcome')" class="brand">
                 <span class="brand-mark">
                     <el-icon><Notebook /></el-icon>
                 </span>
                 <span class="brand-name">{{ systemName }}</span>
-            </RouterLink>
+            </a>
 
             <nav class="nav">
-                <RouterLink
+                <a
                     v-for="item in navs"
                     :key="item.path"
-                    :to="item.path"
+                    :href="navHref(item.path)"
                     class="nav-item"
                     :class="{ 'is-active': isActive(item.path) }"
                 >
                     <el-icon><component :is="item.icon" /></el-icon>
                     {{ item.label }}
-                </RouterLink>
+                </a>
             </nav>
 
             <div class="header-actions">
@@ -81,7 +81,7 @@
 
 <script lang="ts" setup>
 import { ref, watch } from 'vue'
-import { useRoute, useRouter, RouterLink } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { Notebook, Search, Moon, Sunny, Monitor, More, House, Document, Link as LinkIcon } from '@element-plus/icons-vue'
 import useTheme from '@/hooks/useTheme'
 
@@ -115,6 +115,11 @@ function isActive(path: string) {
         return route.path === '/app/blogs' || route.path === '/app/blog'
     }
     return route.path === path
+}
+
+/** 顶栏导航用原生 a 标签整页跳转，避免 SPA 跳转保留上一页滚动位置 */
+function navHref(path: string) {
+    return router.resolve(path).href
 }
 
 function onSearch() {

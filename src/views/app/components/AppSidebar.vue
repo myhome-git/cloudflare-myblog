@@ -9,14 +9,14 @@
                 </span>
             </template>
             <div v-if="classes.length" class="chip-list">
-                <RouterLink
+                <a
                     v-for="item in classes"
                     :key="item.id"
-                    :to="{ path: '/app/blogs', query: { classId: String(item.id), index: '1' } }"
+                    :href="classHref(item.id)"
                     class="chip"
                 >
                     {{ item.name }}
-                </RouterLink>
+                </a>
             </div>
             <div v-else class="side-empty">
                 暂无分类
@@ -42,9 +42,9 @@
                     >
                         {{ index + 1 }}
                     </el-tag>
-                    <RouterLink :to="{ path: '/app/blog', query: { id: String(item.id) } }" class="hot-title">
+                    <a :href="blogHref(item.id)" class="hot-title">
                         {{ item.title }}
-                    </RouterLink>
+                    </a>
                 </li>
             </ol>
             <div v-else class="side-empty">
@@ -75,23 +75,39 @@
             <div v-else class="side-empty">
                 暂无友链
             </div>
-            <RouterLink to="/app/link" class="side-more">
+            <a :href="pageHref('/app/link')" class="side-more">
                 查看全部友链 →
-            </RouterLink>
+            </a>
         </el-card>
     </div>
 </template>
 
 <script lang="ts" setup>
 import { ref, computed, onMounted } from 'vue'
-import { RouterLink, useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { Grid, TrendCharts, Link } from '@element-plus/icons-vue'
 import api from '../api'
 import { handleDecodemultiple } from '@/utils/utils'
 
 const route = useRoute()
+const router = useRouter()
 // 文章列表页自带分类筛选，右侧分类卡片隐藏
 const showCategory = computed(() => route.path.replace(/\/+$/, '') !== '/app/blogs')
+
+/** 文章链接用原生 a 标签整页跳转，避免 SPA 跳转保留上一页滚动位置 */
+function blogHref(id: any) {
+    return router.resolve({ path: '/app/blog', query: { id: String(id) } }).href
+}
+
+/** 页面链接同样走整页跳转 */
+function pageHref(path: string) {
+    return router.resolve(path).href
+}
+
+/** 分类标签跳到文章列表对应分类 */
+function classHref(id: any) {
+    return router.resolve({ path: '/app/blogs', query: { classId: String(id), index: '1' } }).href
+}
 
 /** 热门文章前三名用彩色标签区分，其余保持灰色 */
 function rankTagType(index: number) {

@@ -37,8 +37,8 @@
         <div v-loading="loading" class="list-body">
             <article v-for="item in list" :key="item.id" class="blog-card">
                 <div class="blog-main">
-                    <RouterLink
-                        :to="{ path: '/app/blog', query: { id: String(item.id) } }"
+                    <a
+                        :href="blogHref(item.id)"
                         class="blog-title"
                     >
                         <el-tag
@@ -50,7 +50,7 @@
                             置顶
                         </el-tag>
                         <span>{{ item.title }}</span>
-                    </RouterLink>
+                    </a>
                     <p class="blog-excerpt">
                         {{ item.jianshu || '暂无摘要' }}
                     </p>
@@ -90,7 +90,7 @@
 
 <script lang="ts" setup>
 import { ref, computed, watch, onMounted } from 'vue'
-import { useRoute, useRouter, RouterLink } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import api from '../api'
 import { handleDecodemultiple, isValidValue } from '@/utils/utils'
 
@@ -121,6 +121,11 @@ const searchAlertText = computed(() => {
 
 function isTop(item: any) {
     return item?.readTop === true || item?.readTop === 'true' || item?.readTop === 1 || item?.readTop === '1'
+}
+
+/** 文章链接用原生 a 标签整页跳转，避免 SPA 跳转保留上一页滚动位置 */
+function blogHref(id: any) {
+    return router.resolve({ path: '/app/blog', query: { id: String(id) } }).href
 }
 
 function readQuery() {
@@ -175,7 +180,7 @@ async function loadClasses() {
     }
 }
 
-/** 合并写入 query（空值移除），列表由 route 监听统一刷新 */
+/** 合并写入 query（空值移除）；翻页/筛选走整页跳转，避免保留上一页滚动位置 */
 function pushQuery(patch: Record<string, string>) {
     const next: Record<string, string> = {}
     Object.keys(route.query).forEach((key) => {
@@ -190,7 +195,7 @@ function pushQuery(patch: Record<string, string>) {
             delete next[key]
         }
     })
-    router.push({ path: '/app/blogs', query: next })
+    location.href = router.resolve({ path: '/app/blogs', query: next }).href
 }
 
 function onPageChange(page: number) {

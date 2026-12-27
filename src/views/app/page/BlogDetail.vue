@@ -98,7 +98,7 @@ async function loadDetail() {
 }
 
 function goBack() {
-    router.push('/app/blogs')
+    location.href = router.resolve('/app/blogs').href
 }
 
 // 从侧栏热门文章点进来只改 query.id，不会重建组件，需要监听后重新拉取
