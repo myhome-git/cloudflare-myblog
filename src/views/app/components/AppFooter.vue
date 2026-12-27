@@ -3,6 +3,7 @@
         <div class="footer-inner">
             <span>© {{ year }} {{ systemName }} · All rights reserved.</span>
             <span class="footer-links">
+                <span>联系方式：</span>
                 <a href="mailto:admin@myhome.top">admin@myhome.top</a>
             </span>
         </div>

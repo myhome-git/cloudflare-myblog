@@ -31,13 +31,14 @@
                     @keyup.enter="onSearch"
                     @clear="onSearch"
                 />
+                <span class="action-divider" aria-hidden="true"></span>
                 <el-tooltip :content="isDark ? '切换浅色' : '切换深色'" placement="bottom">
                     <el-button
                         text
                         :icon="isDark ? Sunny : Moon"
                         @click="toggle"
                     >
-                        {{ isDark ? '浅色' : '深色' }}
+                        系统主题
                     </el-button>
                 </el-tooltip>
                 <el-tooltip content="进入后台" placement="bottom">
@@ -46,7 +47,7 @@
                         :icon="Monitor"
                         @click="goAdmin"
                     >
-                        后台
+                        管理后台
                     </el-button>
                 </el-tooltip>
             </div>
@@ -179,12 +180,24 @@ function goAdmin() {
 .header-actions {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 2px;
     margin-left: auto;
+}
+
+.header-actions :deep(.el-button + .el-button) {
+    margin-left: 0;
 }
 
 .search-input {
     width: 200px;
+}
+
+.action-divider {
+    flex: none;
+    width: 1px;
+    height: 18px;
+    margin: 0 14px;
+    background: var(--app-border);
 }
 
 @media (max-width: 767px) {
