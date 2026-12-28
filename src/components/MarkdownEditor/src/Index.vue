@@ -89,16 +89,27 @@
             :max-scale="5"
             @close="closeImageViewer"
         />
+
+        <!-- 上传遮罩：盖住编辑器所在的 CardShell 卡片，提示上传进度 -->
+        <Teleport v-if="uploading && overlayTarget" :to="overlayTarget">
+            <div class="markdown-upload-mask">
+                <div class="markdown-upload-mask__inner">
+                    <Loading class="markdown-upload-mask__icon" />
+                    <span class="markdown-upload-mask__text">{{ uploadText }}</span>
+                </div>
+            </div>
+        </Teleport>
     </div>
 </template>
 
 <script lang="ts" setup>
-import { h, ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { MdEditor, MdPreview } from 'md-editor-v3'
 import type { ExposeParam } from 'md-editor-v3'
 // @ts-ignore
 import 'md-editor-v3/lib/style.css'
 import { ElMessage, ElImageViewer } from 'element-plus'
+import { Loading } from '@element-plus/icons-vue'
 import MarkdownToolbar from './Toolbar.vue'
 import MarkdownCatalog from './Catalog.vue'
 import CardShell from '@/components/CardShell/src/index.vue'
@@ -561,31 +572,17 @@ function randomPastedFileName(file: File) {
  * 走 useUploadFile（优先分片直传 R2，未配置直传凭据时自动退回 Worker 中转），
  * 上传完成后把公开地址回填到 Markdown 里。
  */
+/** 上传遮罩状态：粘贴/选择图片开始上传时盖住编辑器所在的卡片 */
+const uploading = ref(false)
+const uploadText = ref('')
+const overlayTarget = ref<HTMLElement | null>(null)
+
 async function onUploadImg(files: File[], callback: (urls: string[]) => void) {
     const urls: string[] = []
-    // 进度提示全程只保留一条：ElMessage 不支持按 key 原地更新内容，
-    // 把文案放进响应式 ref，用渲染函数渲染，进度变化时同一条消息会就地刷新；
-    // 上传结束后必须手动 close，否则 duration: 0 的消息会一直残留在页面上
-    const progressText = ref('')
-    let progressMessage: any = null
-
-    function updateProgress(text: string) {
-        progressText.value = text
-        if (!progressMessage) {
-            progressMessage = ElMessage({
-                message: () => h('span', {}, progressText.value),
-                type: 'info',
-                duration: 0
-            })
-        }
-    }
-
-    function closeProgress() {
-        if (progressMessage) {
-            progressMessage.close()
-            progressMessage = null
-        }
-    }
+    // 遮罩挂到编辑器所在的 CardShell（弹窗/表单卡片）上，找不到时退回编辑器自身容器
+    overlayTarget.value = containerRef.value?.closest<HTMLElement>('.c-card-shell.style-enabled') || containerRef.value || null
+    uploading.value = true
+    uploadText.value = '正在上传图片 0%'
 
     for (let index = 0; index < files.length; index++) {
         const file = files[index]
@@ -597,7 +594,7 @@ async function onUploadImg(files: File[], callback: (urls: string[]) => void) {
                 : file
             const saved = await uploadFile(target, {
                 onProgress({ percent }: { percent: number }) {
-                    updateProgress(`${prefix}正在上传图片 ${percent}%`)
+                    uploadText.value = `${prefix}正在上传图片 ${percent}%`
                 }
             })
             const raw = saved?.apiURL || saved?.url || ''
@@ -609,7 +606,7 @@ async function onUploadImg(files: File[], callback: (urls: string[]) => void) {
             ElMessage.error(`「${file.name}」上传失败：${error?.data?.message || error?.message || '未知错误'}`)
         }
     }
-    closeProgress()
+    uploading.value = false
     callback(urls)
 }
 
@@ -838,5 +835,47 @@ defineExpose({ setValue, getValue, clearValue, getHtml, getPreviewer, exportToFi
     font-variant-numeric: tabular-nums;
 }
 
+/* ---------------- 上传遮罩 ---------------- */
+/* 盖住编辑器所在的卡片外壳（CardShell），文字居中，使用主题主色而非灰色 */
+.markdown-upload-mask {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: inherit;
+    background-color: rgba(255, 255, 255, 0.82);
+    background-color: color-mix(in srgb, var(--app-surface, #ffffff) 82%, transparent);
+    cursor: progress;
+}
+
+.markdown-upload-mask__inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    color: var(--el-color-primary, #409eff);
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+}
+
+.markdown-upload-mask__icon {
+    width: 30px;
+    height: 30px;
+    color: var(--el-color-primary, #409eff);
+    animation: markdown-upload-spin 1s linear infinite;
+}
+
+@keyframes markdown-upload-spin {
+    from {
+        transform: rotate(0deg);
+    }
+    to {
+        transform: rotate(360deg);
+    }
+}
 
 </style>
