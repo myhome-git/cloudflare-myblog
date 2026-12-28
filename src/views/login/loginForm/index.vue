@@ -18,12 +18,16 @@
             ref="formRef"
             :model="formState"
             :rules="rules"
+            label-position="top"
             name="loginForm"
             autocomplete="off"
             class="login-card__body"
             @submit.prevent="onFinish"
         >
-            <el-form-item prop="username">
+            <el-form-item
+                prop="username"
+                label="用户名"
+            >
                 <el-input
                     v-model="formState.username"
                     size="large"
@@ -35,7 +39,10 @@
                 </el-input>
             </el-form-item>
 
-            <el-form-item prop="password">
+            <el-form-item
+                prop="password"
+                label="密码"
+            >
                 <el-input
                     v-model="formState.password"
                     type="password"
