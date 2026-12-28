@@ -1,23 +1,24 @@
 /* ==================================================================
-   登录页配色：两套，取值对齐 system-admin-child
+   登录页配色：两套
    ==================================================================
-   浅色（VS Code Light Modern）：rgb(24, 144, 255) 主色 / #ffffff 面板 / #cecece 描边 / #3b3b3b 文字
-   深色（GitHub Dark）：#1f6feb 主色 / #161b22 面板 / #30363d 描边 / #c9d1d9 文字
+   浅色：rgb(24, 144, 255) 主色 / #ffffff 卡片 / #e5e8ef 描边 / #1f2329 文字
+   深色（GitHub Dark）：#1f6feb 主色 / #161b22 卡片 / #30363d 描边 / #c9d1d9 文字
 
    深色由【主题栈】触发：stores/theme.ts 在 body 上挂 dark，
-   下面的选择器写成 body.dark .login-page —— 与后台同一套明暗状态，
-   所以在后台选「浅色」时，登录页不会跟着系统偏好变黑。
+   选择器写成 body.dark .login-page，与后台同一套明暗状态。
 
    只在 .login-page 作用域内定义，不污染全局。
    ================================================================== */
 
 .login-page {
-  /* ---- 右侧表单区（VS Code Light Modern） ---- */
-  --login-form-bg: #ffffff;
+  --login-page-bg: #f5f7fa;
+  --login-card-bg: #ffffff;
+  --login-card-border: #e5e8ef;
+  --login-card-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
   --login-input-bg: #ffffff;
-  --login-text: #3b3b3b;
-  --login-text-dim: #717171;
-  --login-border: #cecece;
+  --login-text: #1f2329;
+  --login-text-dim: #8a9099;
+  --login-border: #d9dee7;
   --login-primary: rgb(24, 144, 255);
   /* 聚焦圈：与主色同源的低透明度，靠透明度而不是换色来表达"轻" */
   --login-focus-ring: rgba(24, 144, 255, 0.14);
@@ -26,44 +27,25 @@
   /* 主按钮文字：品牌蓝上用白字 */
   --login-on-primary: #ffffff;
   --login-btn-shadow: 0 4px 12px rgba(24, 144, 255, 0.22);
-
-  /* ---- 左侧品牌墙 ----
-     浅色下它是深色块（VS Code 炭灰底 + 蓝色光斑，与白色表单形成强对比）；
-     深色下与表单同处暗色体系，靠描边与光斑分层。 */
-  --login-wall-bg: linear-gradient(160deg, #1f1f1f 0%, #181818 52%, #0a2d4d 100%);
-  --login-wall-text: #cccccc;
-  --login-wall-dim: #9d9d9d;
-  --login-wall-accent: rgb(24, 144, 255);
-  --login-wall-grid: rgba(255, 255, 255, 0.055);
-  --login-wall-glow-1: rgba(24, 144, 255, 0.2);
-  --login-wall-glow-2: rgba(24, 144, 255, 0.16);
-  /* 浅色下白/深两色本身就有分界，不需要线 */
-  --login-wall-divider: transparent;
+  --login-mark-bg: rgba(24, 144, 255, 0.1);
+  --login-mark-color: rgb(24, 144, 255);
 }
 
-/* 深色：由主题栈在 body 上挂 dark（与后台同一套明暗状态），
-   不再用 prefers-color-scheme —— 否则用户在后台手动选了浅色、
-   系统偏好却是深色时，登录页会突然变黑。 */
 body.dark .login-page {
-    --login-form-bg: #161b22;
-    /* 输入框用 GitHub Dark 窗口底色，靠描边区分 */
-    --login-input-bg: #0d1117;
-    --login-text: #c9d1d9;
-    --login-text-dim: #8b949e;
-    --login-border: #30363d;
-    --login-primary: #1f6feb;
-    --login-focus-ring: rgba(88, 166, 255, 0.25);
-    --login-primary-hover: #388bfd;
-    --login-on-primary: #ffffff;
-    --login-btn-shadow: 0 4px 14px rgba(31, 111, 235, 0.35);
-
-    --login-wall-bg: #0d1117;
-    --login-wall-text: #c9d1d9;
-    --login-wall-dim: #8b949e;
-    --login-wall-accent: #58a6ff;
-    --login-wall-grid: rgba(240, 246, 252, 0.05);
-    /* 深色下光斑压得更低：两块同底色，太亮就不像"一块面板"了 */
-    --login-wall-glow-1: rgba(88, 166, 255, 0.16);
-    --login-wall-glow-2: rgba(88, 166, 255, 0.1);
-    --login-wall-divider: #30363d;
+  --login-page-bg: #0d1117;
+  --login-card-bg: #161b22;
+  --login-card-border: #30363d;
+  --login-card-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  /* 输入框用 GitHub Dark 窗口底色，靠描边区分 */
+  --login-input-bg: #0d1117;
+  --login-text: #c9d1d9;
+  --login-text-dim: #8b949e;
+  --login-border: #30363d;
+  --login-primary: #1f6feb;
+  --login-focus-ring: rgba(88, 166, 255, 0.25);
+  --login-primary-hover: #388bfd;
+  --login-on-primary: #ffffff;
+  --login-btn-shadow: 0 4px 14px rgba(31, 111, 235, 0.35);
+  --login-mark-bg: rgba(31, 111, 235, 0.2);
+  --login-mark-color: #58a6ff;
 }

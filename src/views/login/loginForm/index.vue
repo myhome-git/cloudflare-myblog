@@ -1,91 +1,97 @@
 <template>
-    <section class="login-form">
-        <div class="login-form__top">
-            <span>遇到问题？</span>
-            <span class="login-form__muted">联系管理员</span>
-        </div>
+    <section class="login-card">
+        <header class="login-card__head">
+            <span class="login-card__mark">
+                <el-icon><Notebook /></el-icon>
+            </span>
+            <div class="login-card__text">
+                <h1 class="login-card__title">
+                    {{ systemName }}
+                </h1>
+                <p class="login-card__sub">
+                    登录到博客管理后台
+                </p>
+            </div>
+        </header>
 
-        <div class="login-form__wrap">
-            <h2 class="login-form__title">
-                登录
-            </h2>
-            <p class="login-form__sub">
-                使用管理员分配的账号进入博客后台
-            </p>
-
-            <el-form
-                ref="formRef"
-                :model="formState"
-                :rules="rules"
-                name="loginForm"
-                label-position="top"
-                autocomplete="off"
-                class="login-form__body"
-                @submit.prevent="onFinish"
-            >
-                <el-form-item prop="username">
-                    <template #label>
-                        <span class="login-form__label">用户名</span>
-                    </template>
-                    <el-input
-                        v-model="formState.username"
-                        size="large"
-                        placeholder="请输入用户名"
-                    >
-                        <template #prefix>
-                            <el-icon><User /></el-icon>
-                        </template>
-                    </el-input>
-                </el-form-item>
-
-                <el-form-item prop="password">
-                    <template #label>
-                        <span class="login-form__label">密码</span>
-                    </template>
-                    <el-input
-                        v-model="formState.password"
-                        type="password"
-                        show-password
-                        size="large"
-                        placeholder="请输入密码"
-                    >
-                        <template #prefix>
-                            <el-icon><Lock /></el-icon>
-                        </template>
-                    </el-input>
-                </el-form-item>
-
-                <div class="login-form__row">
-                    <el-checkbox v-model="formState.remember">
-                        记住用户名
-                    </el-checkbox>
-                    <a class="login-form__forgot" href="/app">
-                        回到博客首页
-                    </a>
-                </div>
-
-                <el-button
-                    type="primary"
-                    native-type="submit"
+        <el-form
+            ref="formRef"
+            :model="formState"
+            :rules="rules"
+            name="loginForm"
+            autocomplete="off"
+            class="login-card__body"
+            @submit.prevent="onFinish"
+        >
+            <el-form-item prop="username">
+                <el-input
+                    v-model="formState.username"
                     size="large"
-                    :loading="loading"
-                    class="login-form__submit"
+                    placeholder="请输入用户名"
                 >
-                    {{ loading ? '登录中...' : '登 录' }}
-                </el-button>
-            </el-form>
-        </div>
+                    <template #prefix>
+                        <el-icon><User /></el-icon>
+                    </template>
+                </el-input>
+            </el-form-item>
 
-        <div class="login-form__foot">
-            <span>博客管理后台 · 管理员登录</span>
+            <el-form-item prop="password">
+                <el-input
+                    v-model="formState.password"
+                    type="password"
+                    show-password
+                    size="large"
+                    placeholder="请输入密码"
+                >
+                    <template #prefix>
+                        <el-icon><Lock /></el-icon>
+                    </template>
+                </el-input>
+            </el-form-item>
+
+            <div class="login-card__row">
+                <el-checkbox v-model="formState.remember">
+                    记住用户名
+                </el-checkbox>
+                <a class="login-card__link" href="/app">
+                    回到博客首页
+                </a>
+            </div>
+
+            <el-button
+                type="primary"
+                native-type="submit"
+                size="large"
+                :loading="loading"
+                class="login-card__submit"
+            >
+                {{ loading ? '登录中...' : '登 录' }}
+            </el-button>
+        </el-form>
+
+        <footer class="login-card__foot">
+            <span>遇到问题？联系管理员</span>
             <span>v{{ version }}</span>
-        </div>
+        </footer>
     </section>
 </template>
 
 <script lang="ts" setup>
 import { reactive, ref } from 'vue'
-import { User, Lock } from '@element-plus/icons-vue'
+import { User, Lock, Notebook } from '@element-plus/icons-vue'
+
+/**
+ * 系统名与版本号
+ *
+ * SYSTEM_NAME 由 .env.* 在【构建期】替换（vite.plugins/envReplace.ts）；
+ * 开发态不替换时浏览器里没有 process，故必须先判断 process 是否存在，
+ * 否则开发环境会直接抛 ReferenceError。
+ */
+const systemName = typeof process !== 'undefined'
+    ? String(process.env.SYSTEM_NAME || 'MyBlog')
+    : 'MyBlog'
+
+const version = String(import.meta.env.VITE_APP_VERSION || '0.0.1')
 
 interface FormState {
     username: string;
@@ -109,8 +115,6 @@ const rules = {
 
 const formRef = ref()
 const loading = ref(false)
-
-const version = String(import.meta.env.VITE_APP_VERSION || '0.0.1')
 
 const emit = defineEmits<{
     submit: [payload: FormState];

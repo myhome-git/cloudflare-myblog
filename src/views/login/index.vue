@@ -1,6 +1,5 @@
 <template>
     <div class="login-page">
-        <BrandWall />
         <LoginForm
             ref="formRef"
             @submit="onFinish"
@@ -12,7 +11,6 @@
 <script lang="ts" setup>
 import { ref } from 'vue'
 import useStorage from '@/hooks/useStorage'
-import BrandWall from './brandWall/index.vue'
 import LoginForm from './loginForm/index.vue'
 import { useStyle } from '@/hooks/useStyle'
 import themeCss from './theme.less?raw'
