@@ -87,3 +87,11 @@ watch(() => route.fullPath, scrollMainToTop, { flush: 'post' })
     }
 }
 </style>
+
+<style>
+/* 全屏阅读时正文层要高于页头（.front-header z-index:30），
+   否则 markdown 全屏浮层被限制在 .front-main 的层叠上下文里，顶部工具栏会被页头遮住 */
+.front-main:has(.markdown-container.is-focus) {
+    z-index: 31;
+}
+</style>

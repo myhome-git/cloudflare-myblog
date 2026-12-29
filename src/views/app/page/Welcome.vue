@@ -30,6 +30,34 @@
             </div>
         </section>
 
+        <!-- 分类 -->
+        <section class="section">
+            <c-card-shell class="section-head-shell" padding="none">
+                <div class="section-head">
+                    <h2 class="section-title">
+                        <el-icon><Grid /></el-icon>
+                        分类
+                    </h2>
+                </div>
+            </c-card-shell>
+
+            <div class="class-box">
+                <div v-if="classes.length" class="chip-list">
+                    <a
+                        v-for="item in classes"
+                        :key="item.id"
+                        :href="classHref(item.id)"
+                        class="chip"
+                    >
+                        {{ item.name }}
+                    </a>
+                </div>
+                <div v-else class="class-empty">
+                    暂无分类
+                </div>
+            </div>
+        </section>
+
         <!-- 最新文章 -->
         <section class="section">
             <c-card-shell class="section-head-shell" padding="none">
@@ -77,7 +105,7 @@
 <script lang="ts" setup>
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { Document, Link } from '@element-plus/icons-vue'
+import { Document, Link, Grid } from '@element-plus/icons-vue'
 import api from '../api'
 import { handleDecodemultiple } from '@/utils/utils'
 
@@ -99,6 +127,11 @@ function blogHref(id: any) {
 /** 页面链接同样走整页跳转 */
 function pageHref(path: string) {
     return router.resolve(path).href
+}
+
+/** 分类标签跳到文章列表对应分类 */
+function classHref(id: any) {
+    return router.resolve({ path: '/app/blogs', query: { classId: String(id), index: '1' } }).href
 }
 
 function decodeArticles(rows: any[]) {
@@ -246,6 +279,40 @@ onMounted(() => {
     font-size: 13px;
     color: var(--app-primary);
     text-decoration: underline;
+}
+
+.class-box {
+    padding: 16px;
+    border-radius: var(--app-radius);
+    border: 1px solid var(--app-border);
+    background: var(--app-surface);
+}
+
+.chip-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.chip {
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--app-hover);
+    color: var(--app-text-dim);
+    font-size: 12px;
+    text-decoration: none;
+    transition: all 0.2s;
+}
+
+.chip:hover {
+    background: var(--app-active);
+    color: var(--app-primary);
+}
+
+.class-empty {
+    font-size: 13px;
+    color: var(--app-text-dim);
+    padding: 6px 0;
 }
 
 .article-grid {

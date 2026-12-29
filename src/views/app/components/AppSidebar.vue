@@ -1,28 +1,5 @@
 <template>
     <div class="side-stack">
-        <!-- 分类：文章列表页已有顶部分类筛选，避免重复展示 -->
-        <el-card v-if="showCategory" class="side-card">
-            <template #header>
-                <span class="side-title">
-                    <el-icon><Grid /></el-icon>
-                    分类
-                </span>
-            </template>
-            <div v-if="classes.length" class="chip-list">
-                <a
-                    v-for="item in classes"
-                    :key="item.id"
-                    :href="classHref(item.id)"
-                    class="chip"
-                >
-                    {{ item.name }}
-                </a>
-            </div>
-            <div v-else class="side-empty">
-                暂无分类
-            </div>
-        </el-card>
-
         <!-- 热门文章 -->
         <el-card class="side-card">
             <template #header>
@@ -83,16 +60,13 @@
 </template>
 
 <script lang="ts" setup>
-import { ref, computed, onMounted } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import { Grid, TrendCharts, Link } from '@element-plus/icons-vue'
+import { ref, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
+import { TrendCharts, Link } from '@element-plus/icons-vue'
 import api from '../api'
 import { handleDecodemultiple } from '@/utils/utils'
 
-const route = useRoute()
 const router = useRouter()
-// 文章列表页自带分类筛选，右侧分类卡片隐藏
-const showCategory = computed(() => route.path.replace(/\/+$/, '') !== '/app/blogs')
 
 /** 文章链接用原生 a 标签整页跳转，避免 SPA 跳转保留上一页滚动位置 */
 function blogHref(id: any) {
@@ -104,11 +78,6 @@ function pageHref(path: string) {
     return router.resolve(path).href
 }
 
-/** 分类标签跳到文章列表对应分类 */
-function classHref(id: any) {
-    return router.resolve({ path: '/app/blogs', query: { classId: String(id), index: '1' } }).href
-}
-
 /** 热门文章前三名用彩色标签区分，其余保持灰色 */
 function rankTagType(index: number) {
     if (index === 0) { return 'danger' }
@@ -117,7 +86,6 @@ function rankTagType(index: number) {
     return 'info'
 }
 
-const classes = ref<any[]>([])
 const hotList = ref<any[]>([])
 const linkList = ref<any[]>([])
 
@@ -129,15 +97,6 @@ function decodeRows(rows: any[], fields: string[]) {
             return item
         }
     })
-}
-
-async function loadClasses() {
-    try {
-        const res: any = await api.classes({ pageSize: 100, pageIndex: 1 }, { _isShowMessage: false })
-        classes.value = res?.result || []
-    } catch {
-        classes.value = []
-    }
 }
 
 async function loadHot() {
@@ -159,7 +118,6 @@ async function loadLinks() {
 }
 
 onMounted(() => {
-    loadClasses()
     loadHot()
     loadLinks()
 })
@@ -197,27 +155,6 @@ onMounted(() => {
     font-size: 13px;
     color: var(--app-text-dim);
     padding: 6px 0;
-}
-
-.chip-list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-}
-
-.chip {
-    padding: 3px 10px;
-    border-radius: 999px;
-    background: var(--app-hover);
-    color: var(--app-text-dim);
-    font-size: 12px;
-    text-decoration: none;
-    transition: all 0.2s;
-}
-
-.chip:hover {
-    background: var(--app-active);
-    color: var(--app-primary);
 }
 
 .hot-list {
