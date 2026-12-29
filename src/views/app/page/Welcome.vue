@@ -32,16 +32,11 @@
 
         <!-- 分类 -->
         <section class="section">
-            <c-card-shell class="section-head-shell" padding="none">
-                <div class="section-head">
-                    <h2 class="section-title">
-                        <el-icon><Grid /></el-icon>
-                        分类
-                    </h2>
-                </div>
-            </c-card-shell>
-
             <div class="class-box">
+                <span class="class-label">
+                    <el-icon><Grid /></el-icon>
+                    分类
+                </span>
                 <div v-if="classes.length" class="chip-list">
                     <a
                         v-for="item in classes"
@@ -52,9 +47,9 @@
                         {{ item.name }}
                     </a>
                 </div>
-                <div v-else class="class-empty">
+                <span v-else class="class-empty">
                     暂无分类
-                </div>
+                </span>
             </div>
         </section>
 
@@ -282,16 +277,35 @@ onMounted(() => {
 }
 
 .class-box {
-    padding: 16px;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+    padding: 12px 16px;
     border-radius: var(--app-radius);
     border: 1px solid var(--app-border);
     background: var(--app-surface);
+}
+
+.class-label {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--app-text);
+}
+
+.class-label .el-icon {
+    color: var(--app-primary);
 }
 
 .chip-list {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
+    min-width: 0;
 }
 
 .chip {
@@ -312,7 +326,6 @@ onMounted(() => {
 .class-empty {
     font-size: 13px;
     color: var(--app-text-dim);
-    padding: 6px 0;
 }
 
 .article-grid {
