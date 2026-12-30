@@ -273,6 +273,20 @@ function goAdmin() {
     opacity: 1;
 }
 
+/* 管理后台入口与导航、浅色模式等其它按钮同色（默认次要文字色，悬停变正文色） */
+.admin-entry {
+    --el-button-text-color: var(--app-text-dim);
+    --el-button-hover-text-color: var(--app-text);
+    --el-button-hover-bg-color: var(--app-hover);
+    color: var(--app-text-dim);
+}
+
+.admin-entry:hover,
+.admin-entry:focus {
+    color: var(--app-text);
+    background: var(--app-hover);
+}
+
 @media (max-width: 767px) {
     .header-inner {
         height: auto;
