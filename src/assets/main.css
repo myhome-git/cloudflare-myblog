@@ -31,6 +31,10 @@ body{
 .vxe-grid .vxe-toolbar {
     background-color: transparent;
 }
+.vxe-grid .toolbar-refresh-link:hover {
+    opacity: 0.8;
+    text-decoration: underline;
+}
 .vxe-grid .vxe-toolbar--title {
     display: none;
 }

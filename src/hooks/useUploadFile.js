@@ -91,9 +91,10 @@ function isPresignUnavailable(error) {
  * @param {Function} [onProgress] ({ percent }) => void
  * @param {number} [folderId] 目标文件夹 id（>0 时按该文件夹）
  * @param {boolean} [shared] 是否允许落 shared，默认 true；传 false 表示不落 shared（按 folderId，0 为根目录）
+ * @param {AbortSignal} [signal] 中止上传信号
  * @returns {Promise<object>} 服务端返回的文件记录
  */
-async function uploadByPresign(file, onProgress, folderId, shared) {
+async function uploadByPresign(file, onProgress, folderId, shared, signal) {
     const md5 = await md5OfFile(file, {
         onProgress: (percent) => onProgress?.({ percent: Math.round(percent * 0.3) })
     })
@@ -114,7 +115,7 @@ async function uploadByPresign(file, onProgress, folderId, shared) {
         ...targetFields,
         originalname: file.name,
         type: file.type
-    })
+    }, { _isShowMessage: false, signal })
     if (!init.needUpload) {
         onProgress?.({ percent: 100 })
         return init
@@ -129,10 +130,10 @@ async function uploadByPresign(file, onProgress, folderId, shared) {
             objectKey: init.objectKey,
             uploadId: init.uploadId,
             partNumber: index + 1
-        })
+        }, { _isShowMessage: false, signal })
 
         // 分片直接 PUT 到 R2 的预签名地址：签名只签了 host，不要加业务请求头
-        const resp = await fetch(url, { method: 'PUT', body: file.slice(start, end) })
+        const resp = await fetch(url, { method: 'PUT', body: file.slice(start, end), signal })
         if (!resp.ok) {
             throw new Error(`第 ${index + 1} 个分片上传失败（HTTP ${resp.status}），请检查桶的 CORS 是否放行 PUT`)
         }
@@ -151,7 +152,7 @@ async function uploadByPresign(file, onProgress, folderId, shared) {
         originalname: file.name,
         type: file.type,
         ...targetFields
-    })
+    }, { _isShowMessage: false, signal })
     onProgress?.({ percent: 100 })
     return saved
 }
@@ -162,9 +163,10 @@ async function uploadByPresign(file, onProgress, folderId, shared) {
  * @param {Function} [onProgress]
  * @param {number} [folderId] 目标文件夹 id（>0 时按该文件夹）
  * @param {boolean} [shared] 是否允许落 shared，默认 true；传 false 表示不落 shared（按 folderId，0 为根目录）
+ * @param {AbortSignal} [signal] 中止上传信号
  * @returns {Promise<object>}
  */
-async function uploadByWorker(file, onProgress, folderId, shared) {
+async function uploadByWorker(file, onProgress, folderId, shared, signal) {
     const formData = new FormData()
     formData.append('file', file)
     // 服务端优先用这个字段作为原始文件名（中文名不会乱码）
@@ -178,7 +180,7 @@ async function uploadByWorker(file, onProgress, folderId, shared) {
     }
 
     onProgress?.({ percent: 20 })
-    const res = await api.upload(formData)
+    const res = await api.upload(formData, { _isShowMessage: false, signal })
     onProgress?.({ percent: 100 })
     return res?.result || res
 }
@@ -272,21 +274,22 @@ async function assertCapacity(file) {
  * @param {Function} [options.onProgress] ({ percent }) => void
  * @param {number} [options.folderId] 目标文件夹 id（>0 时按该文件夹）
  * @param {boolean} [options.shared] 是否允许落 shared，默认 true；传 false 表示不落 shared（按 folderId，0 为根目录）
+ * @param {AbortSignal} [options.signal] 中止上传信号
  * @returns {Promise<object>} 文件记录（含 id / apiURL / originalname 等）
  */
-export async function uploadFile(file, { onProgress, folderId, shared } = {}) {
+export async function uploadFile(file, { onProgress, folderId, shared, signal } = {}) {
     assertUploadable(file)
     await assertCapacity(file)
 
     try {
-        const saved = await uploadByPresign(file, onProgress, folderId, shared)
+        const saved = await uploadByPresign(file, onProgress, folderId, shared, signal)
         usageCache = { at: 0, value: null }
         return saved
     } catch (error) {
         if (!isPresignUnavailable(error)) {
             throw error
         }
-        const saved = await uploadByWorker(file, onProgress, folderId, shared)
+        const saved = await uploadByWorker(file, onProgress, folderId, shared, signal)
         usageCache = { at: 0, value: null }
         return saved
     }

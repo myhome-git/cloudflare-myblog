@@ -14,6 +14,7 @@ export default createApi({
     put: '/admin/files',
     delete: '/admin/files',
     upload: '/admin/files/upload',
+    uploadConfig: { url: '/admin/files/upload-config', method: 'get' },
     presignInit: '/admin/files/presign/init',
     presignPart: '/admin/files/presign/part',
     presignComplete: '/admin/files/presign/complete',

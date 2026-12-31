@@ -2,6 +2,7 @@ import { computed, reactive, ref } from 'vue'
 import useTable from './table'
 import useForm from './form'
 import api from './api'
+import { loadUploadConfig } from './uploadTrigger'
 
 export default function({ gridRef }) {
     const permission = {
@@ -81,6 +82,8 @@ export default function({ gridRef }) {
 
     // setup 阶段就开始加载，保证表格首次取数时能等到它
     loadFolders()
+    // 页面初始化（含标签页刷新）时重新拉取一次上传配置，供后续文件类型预检测复用
+    loadUploadConfig(true)
 
     const defaultTable = useTable({
         permission,

@@ -194,3 +194,391 @@ body.dark {
   --vxe-ui-table-row-current-background-color: color-mix(in srgb, var(--app-surface) 94%, var(--el-color-primary) 6%);
   --vxe-ui-table-row-hover-current-background-color: color-mix(in srgb, var(--app-surface) 92%, var(--el-color-primary) 8%);
 }
+
+/* 文件名/文件夹名：默认与普通文字同色，鼠标悬浮在整行上时变蓝并显示下划线 */
+.files-table .vxe-body--row:hover .file-name-link {
+  color: var(--el-color-primary);
+  text-decoration: underline;
+}
+
+/* 操作列链接按钮：悬浮显示下划线 */
+.files-table .file-action-btn:hover span {
+  text-decoration: underline;
+}
+
+/* ==================================================================
+   文件管理上传遮罩（单文件）
+   ================================================================== */
+.files-upload-mask-host {
+  position: relative;
+}
+
+.files-upload-mask {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  box-sizing: border-box;
+  background: rgba(255, 255, 255, 0.85);
+}
+
+.files-upload-mask--fullscreen {
+  position: fixed;
+  z-index: 3000;
+}
+
+.files-upload-mask [hidden] {
+  display: none !important;
+}
+
+.files-upload-panel {
+  position: relative;
+  width: 100%;
+  max-width: 520px;
+  text-align: left;
+  color: var(--el-text-color-primary, #303133);
+  font-size: 13px;
+}
+
+.files-upload-panel-inner {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+}
+
+/* 上传卡片加强阴影，避免浅色遮罩下卡片边界不明显 */
+.files-upload-mask .files-upload-panel.c-card-shell.style-enabled {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+}
+
+.files-upload-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--el-text-color-secondary, #909399);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.files-upload-close:hover {
+  color: var(--el-color-primary);
+}
+
+.files-upload-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.files-upload-spinner {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--el-color-primary-light-7, #c6e2ff);
+  border-top-color: var(--el-color-primary, #409eff);
+  border-radius: 50%;
+  animation: files-upload-spin 0.8s linear infinite;
+}
+
+.files-upload-mask.is-error .files-upload-spinner {
+  animation: none;
+  border-color: var(--el-color-danger-light-7, #fab6b6);
+  border-top-color: var(--el-color-danger, #f56c6c);
+}
+
+.files-upload-mask.is-interrupted .files-upload-spinner {
+  animation: none;
+  border-color: var(--el-color-warning-light-7, #f3d19e);
+  border-top-color: var(--el-color-warning, #e6a23c);
+}
+
+.files-upload-mask.is-ready .files-upload-spinner {
+  animation: none;
+  border-color: var(--el-border-color, #dcdfe6);
+  border-top-color: var(--el-text-color-secondary, #909399);
+}
+
+.files-upload-mask.is-done .files-upload-spinner {
+  animation: none;
+  border-color: var(--el-color-success-light-7, #b3e19d);
+  border-top-color: var(--el-color-success, #67c23a);
+}
+
+@keyframes files-upload-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.files-upload-title {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.files-upload-mask.is-error .files-upload-title {
+  color: var(--el-color-danger, #f56c6c);
+}
+
+.files-upload-row {
+  display: flex;
+  align-items: center;
+  margin-bottom: 8px;
+  line-height: 1.5;
+}
+
+.files-upload-label {
+  flex: 0 0 80px;
+  color: var(--el-text-color-regular, #606266);
+  white-space: nowrap;
+}
+
+.files-upload-value {
+  flex: 1;
+  min-width: 0;
+  color: var(--el-text-color-primary, #303133);
+}
+
+.files-upload-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.files-upload-progress {
+  position: relative;
+  flex: 1;
+  height: 20px;
+  border-radius: 10px;
+  background: var(--el-fill-color-light, #f0f2f5);
+  overflow: hidden;
+}
+
+.files-upload-progress-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 0;
+  border-radius: 10px;
+  background: var(--el-color-success-light-5, #95d475);
+  transition: width 0.2s ease;
+}
+
+.files-upload-progress-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--el-color-success-dark-2, #529b2e);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.files-upload-error {
+  margin: 4px 0 0;
+  color: var(--el-color-danger, #f56c6c);
+  line-height: 1.6;
+  word-break: break-all;
+}
+
+.files-upload-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.files-upload-btn {
+  height: 28px;
+  padding: 0 14px;
+  border: 1px solid var(--el-border-color, #dcdfe6);
+  border-radius: 4px;
+  background: #fff;
+  color: var(--el-text-color-regular, #606266);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.files-upload-btn:hover {
+  border-color: var(--el-color-primary-light-5, #a0cfff);
+  color: var(--el-color-primary, #409eff);
+}
+
+.files-upload-btn--primary {
+  border-color: var(--el-color-primary, #409eff);
+  background: var(--el-color-primary, #409eff);
+  color: #fff;
+}
+
+.files-upload-btn--primary:hover {
+  border-color: var(--el-color-primary-light-3, #79bbff);
+  background: var(--el-color-primary-light-3, #79bbff);
+  color: #fff;
+}
+
+.files-upload-btn:disabled,
+.files-upload-btn:disabled:hover {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.files-upload-ready-tip {
+  margin-right: auto;
+  color: var(--el-color-warning, #e6a23c);
+  font-size: 12px;
+}
+
+/* 多文件/文件夹上传遮罩 */
+.files-upload-panel--batch {
+  max-width: 640px;
+  height: 440px;
+}
+
+.files-upload-table {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  margin-bottom: 8px;
+}
+
+.files-upload-table .c-table {
+  height: 100%;
+  background: transparent;
+}
+
+/* 上传列表不需要表格自带工具栏、加载遮罩与 loading */
+.files-upload-table .c-table-mask,
+.files-upload-table .vxe-toolbar,
+.files-upload-table .vxe-loading {
+  display: none !important;
+}
+
+.files-upload-table .vxe-table--header-wrapper {
+  background: var(--el-fill-color-light, #f5f7fa);
+}
+
+/* 仅上传列表隐藏表头筛选图标 */
+.files-upload-table .vxe-cell--filter,
+.files-upload-table .vxe-filter--btn {
+  display: none !important;
+}
+
+.files-upload-table .vxe-body--column {
+  padding: 0 !important;
+}
+
+.files-upload-table .vxe-cell {
+  padding: 0 8px;
+}
+
+.files-upload-cell-name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.files-upload-cell-state {
+  color: var(--el-text-color-secondary, #909399);
+  font-size: 12px;
+}
+
+.files-upload-cell-progress-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.files-upload-cell-progress-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.files-upload-cell-progress {
+  position: relative;
+  height: 16px;
+  border-radius: 8px;
+  background: var(--el-fill-color-light, #f0f2f5);
+  overflow: hidden;
+}
+
+.files-upload-cell-progress-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 0;
+  border-radius: 8px;
+  background: var(--el-color-success-light-5, #95d475);
+  transition: width 0.2s ease;
+}
+
+.files-upload-cell-progress-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--el-color-success-dark-2, #529b2e);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.files-upload-cell-progress.is-success {
+  background: var(--el-color-success-light-8, #e1f3d8);
+}
+
+.files-upload-cell-progress.is-success .files-upload-cell-progress-bar {
+  background: var(--el-color-success-light-5, #95d475);
+}
+
+.files-upload-cell-progress.is-success .files-upload-cell-progress-text {
+  color: var(--el-color-success-dark-2, #529b2e);
+}
+
+.files-upload-cell-actions {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.files-upload-file-failed {
+  color: var(--el-color-danger, #f56c6c);
+}
+
+.files-upload-file-retry,
+.files-upload-file-delete {
+  padding: 0;
+  border: none;
+  background: transparent;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.files-upload-file-retry,
+.files-upload-file-delete {
+  color: var(--el-color-primary, #409eff);
+}
+
+.files-upload-file-retry:hover,
+.files-upload-file-delete:hover {
+  text-decoration: underline;
+}
+
+.files-upload-actions--batch {
+  align-items: center;
+}

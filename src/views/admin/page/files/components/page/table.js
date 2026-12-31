@@ -4,12 +4,10 @@ import { Folder } from '@element-plus/icons-vue'
 import useGrid from '@/hooks/useGrid'
 import api from './api'
 import { showModal } from '@/hooks/useModal'
-import { pickAndUpload } from './uploadTrigger'
+import { pickAndUpload, pickAndUploadFolder, showConfirmTip } from './uploadTrigger'
 import ModalRename from './modal/rename.vue'
 import ModalFolder from './modal/folder.vue'
 import ModalMove from './modal/move.vue'
-import ModalConfirmDelete from '@/components/Modal/src/confirmDelete.vue'
-import ModalConfirmValue from '@/components/Modal/src/confirmValue.vue'
 import FolderBar from './FolderBar.vue'
 
 /** 能在列表里直接出缩略图的图片扩展名 */
@@ -87,11 +85,10 @@ function triggerDownload(url, filename) {
  * @param {Array} rows 待删除行
  */
 function confirmRemove(rows) {
-    return showModal(
-        ModalConfirmDelete,
-        { data: rows },
-        { status: 'confirm', width: 460, height: 60, maskClosable: true, cardShell: false }
-    )
+    const count = rows.length
+    return showConfirmTip(`您确认要删除 ${count} 条数据吗？删除后不可恢复！`, {
+        highlight: String(count)
+    })
 }
 
 /**
@@ -99,11 +96,7 @@ function confirmRemove(rows) {
  * @param {string} message 提示文案
  */
 function confirmMessage(message) {
-    return showModal(
-        ModalConfirmValue,
-        { data: message },
-        { status: 'confirm', width: 460, maskClosable: true, cardShell: false }
-    )
+    return showConfirmTip(message)
 }
 
 export default function({ permission, pageData, gridRef, folderId, folders, loadFolders, waitFoldersReady, navigate }) {
@@ -113,6 +106,11 @@ export default function({ permission, pageData, gridRef, folderId, folders, load
 
     /** 当前文件夹下的子文件夹（仅第一页、非搜索状态插入列表顶部） */
     const subFolders = computed(() => unref(folders).filter((item) => Number(item.parent_id || 0) === unref(folderId)))
+
+    /** 上传遮罩目标：表格内容区（工具栏 + 表格） */
+    function getUploadMaskTarget() {
+        return gridRef?.value?.$el?.querySelector('.table-container') || null
+    }
 
     /** 当前勾选的行 */
     function getSelectedRows() {
@@ -134,9 +132,9 @@ export default function({ permission, pageData, gridRef, folderId, folders, load
         return !row || row.isFolder
     }
 
-    /** 复制地址（仅单个文件） */
-    function handleCopy() {
-        const row = getSingleSelected()
+    /** 复制地址（可传指定行，不传则取勾选行；仅文件） */
+    function handleCopy(targetRow) {
+        const row = targetRow || getSingleSelected()
         if (!row || row.isFolder) {
             return Promise.resolve(SILENT_SUCCESS)
         }
@@ -164,9 +162,9 @@ export default function({ permission, pageData, gridRef, folderId, folders, load
         return Promise.resolve(SILENT_SUCCESS)
     }
 
-    /** 下载（仅单个文件） */
-    function handleDownload() {
-        const row = getSingleSelected()
+    /** 下载（可传指定行，不传则取勾选行；仅文件） */
+    function handleDownload(targetRow) {
+        const row = targetRow || getSingleSelected()
         if (!row || row.isFolder) {
             return Promise.resolve(SILENT_SUCCESS)
         }
@@ -286,8 +284,7 @@ export default function({ permission, pageData, gridRef, folderId, folders, load
                             style: {
                                 display: 'flex',
                                 alignItems: 'center',
-                                cursor: 'pointer',
-                                color: 'var(--el-color-primary)'
+                                cursor: 'pointer'
                             },
                             onClick: (event) => {
                                 event.stopPropagation()
@@ -298,7 +295,7 @@ export default function({ permission, pageData, gridRef, folderId, folders, load
                             h(resolveComponent('el-icon'), {
                                 style: { fontSize: '18px', marginRight: '6px', color: '#e6a23c', flexShrink: 0 }
                             }, () => [h(Folder)]),
-                            h('span', {}, row.name || '未命名文件夹')
+                            h('span', { class: 'file-name-link' }, row.name || '未命名文件夹')
                         ])
                     }
 
@@ -310,7 +307,7 @@ export default function({ permission, pageData, gridRef, folderId, folders, load
                             style: { height: '28px', width: '28px', objectFit: 'cover', marginRight: '8px', borderRadius: '4px', verticalAlign: 'middle' }
                         }))
                     }
-                    children.push(h('span', { style: { verticalAlign: 'middle' } }, row.originalname || row.name || '-'))
+                    children.push(h('span', { class: 'file-name-link', style: { verticalAlign: 'middle' } }, row.originalname || row.name || '-'))
                     return h('div', { style: { display: 'flex', alignItems: 'center' } }, children)
                 }
             }
@@ -331,6 +328,41 @@ export default function({ permission, pageData, gridRef, folderId, folders, load
         {
             title: '上传时间',
             field: 'create_time'
+        },
+        {
+            title: '操作',
+            field: '_action',
+            fixed: 'right',
+            width: 150,
+            slots: {
+                default: ({ row }) => {
+                    if (row.isFolder) {
+                        return '-'
+                    }
+                    return h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [
+                        h(resolveComponent('el-button'), {
+                            link: true,
+                            type: 'primary',
+                            size: 'small',
+                            class: 'file-action-btn',
+                            onClick: (event) => {
+                                event.stopPropagation()
+                                handleCopy(row)
+                            }
+                        }, () => '复制地址'),
+                        h(resolveComponent('el-button'), {
+                            link: true,
+                            type: 'primary',
+                            size: 'small',
+                            class: 'file-action-btn',
+                            onClick: (event) => {
+                                event.stopPropagation()
+                                handleDownload(row).catch(() => {})
+                            }
+                        }, () => '下载')
+                    ])
+                }
+            }
         }
     ]
 
@@ -380,6 +412,8 @@ export default function({ permission, pageData, gridRef, folderId, folders, load
         permission,
         // 挂到 .c-table 根节点上，用于单独弱化这个表格的选中行底色
         tableClass: 'files-table',
+        // 仅保留外框与表头分隔线，取消表格内部单元格边框线
+        border: 'outer',
         // 文件夹导航（返回上级 + 面包屑）并入表格工具栏
         toolbarPrefix() {
             return h(FolderBar, {
@@ -409,18 +443,55 @@ export default function({ permission, pageData, gridRef, folderId, folders, load
         },
         actions: [
             {
-                title: '上传文件',
-                code: 'add',
-                onClick() {
-                    // 直接弹系统文件选择框，选完即传，落到当前文件夹
-                    return pickAndUpload({ folderId: unref(folderId) }).then((count) => {
-                        if (count > 0) {
-                            reload()
+                title: '上传',
+                code: 'upload',
+                visible: true,
+                options: {
+                    // 鼠标悬浮即展开上传方式下拉
+                    trigger: 'hover'
+                },
+                children: [
+                    {
+                        title: '上传文件',
+                        code: 'uploadFile',
+                        visible: true,
+                        onClick() {
+                            // 直接弹系统文件选择框，选完即传，落到当前文件夹
+                            return pickAndUpload({
+                                folderId: unref(folderId),
+                                target: getUploadMaskTarget()
+                            }).then((count) => {
+                                // 上传成功后刷新表格
+                                if (count > 0) {
+                                    return reload().then(() => SILENT_SUCCESS)
+                                }
+                                // 上传结果由 pickAndUpload 自己提示，避免再弹一条「操作成功」
+                                return SILENT_SUCCESS
+                            })
                         }
-                        // 上传结果由 pickAndUpload 自己提示，避免再弹一条「操作成功」
-                        return { _isShowMessage: false }
-                    })
-                }
+                    },
+                    {
+                        title: '上传文件夹',
+                        code: 'uploadFolder',
+                        visible: true,
+                        onClick() {
+                            // 保留目录层级：缺失文件夹按需创建后再上传文件
+                            return pickAndUploadFolder({
+                                folderId: unref(folderId),
+                                target: getUploadMaskTarget()
+                            }).then((count) => {
+                                // 上传成功后刷新文件夹与表格
+                                if (count > 0) {
+                                    return loadFolders()
+                                        .then(() => reload())
+                                        .then(() => SILENT_SUCCESS)
+                                }
+                                // 上传结果由 pickAndUploadFolder 自己提示，避免再弹一条「操作成功」
+                                return SILENT_SUCCESS
+                            })
+                        }
+                    }
+                ]
             },
             {
                 title: '新建文件夹',

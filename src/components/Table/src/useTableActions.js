@@ -187,7 +187,7 @@ export default function useTableActions({ size, xGrid, getGridOption, getReload 
         ])
 
         return h(resolveComponent('el-dropdown'), {
-            trigger: 'click',
+            trigger: item.options?.trigger || 'click',
             popperClass: 'table-action-dropdown',
             onCommand: (command) => {
                 const child = commandMap.get(String(command))
@@ -320,6 +320,7 @@ export default function useTableActions({ size, xGrid, getGridOption, getReload 
                             size: 'small',
                             link: true,
                             type: 'primary',
+                            class: 'toolbar-refresh-link',
                             onClick: reloadAction
                         }, () => [
                             h(resolveComponent('el-icon'), { style: { marginRight: '4px' } }, () => [h(Refresh)]),

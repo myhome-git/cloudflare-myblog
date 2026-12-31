@@ -6,6 +6,9 @@
  * 组件注册与语言包设置都在组件挂载前完成，行为与静态引入一致。
  */
 let vxeReady = null
+let vxeModules = null
+// 多应用（主应用、上传遮罩等独立 createApp）分别注册一次，避免重复 use
+const registeredApps = new WeakSet()
 
 export function ensureVxe(app) {
     if (!vxeReady) {
@@ -24,13 +27,19 @@ export function ensureVxe(app) {
             // 语言包必须在组件渲染前设置，否则内置文案会回退英文
             VxeUIAll.VxeUI.setLanguage('zh-CN')
             VxeUIAll.VxeUI.setI18n('zh-CN', zhCN)
-            app.use(VxeUIAll)
-            app.use(VxeUITable)
+            vxeModules = { VxeUIAll, VxeUITable }
         })()
         // chunk 加载失败时允许下次渲染重试，避免一次网络抖动把表格永久卡死
         vxeReady.catch(() => {
             vxeReady = null
         })
     }
-    return vxeReady
+    return vxeReady.then(() => {
+        if (!app || !vxeModules || registeredApps.has(app)) {
+            return
+        }
+        registeredApps.add(app)
+        app.use(vxeModules.VxeUIAll)
+        app.use(vxeModules.VxeUITable)
+    })
 }
