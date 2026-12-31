@@ -38,6 +38,33 @@ function normalizePath(path: string): string {
     return path.replace(/\/+$/, '')
 }
 
+/** 从 localStorage 加载激活的标签路径 */
+function loadActiveTagPath(): string {
+    try {
+        const saved = storage.getValue(ACTIVE_TAG_KEY)
+        return saved ? normalizePath(saved) : getDefaultFixTag().path
+    } catch {
+        return getDefaultFixTag().path
+    }
+}
+
+/** 确保首页 fix 标签存在，并清理旧版本遗留的其他 fix 标签（如 /admin/welcome） */
+function ensureFixTag(tags: TagView[]): TagView[] {
+    const defaultFixTag = getDefaultFixTag()
+    // 移除同路径标签与已失效的旧 fix 标签，统一用当前路由的 fix 标签重建
+    const filtered = tags.filter(tag => tag.path !== defaultFixTag.path && !tag.meta?.fix)
+    return [defaultFixTag, ...filtered]
+}
+
+/** 校验激活路径仍存在于标签列表中，否则回退到首页 */
+function resolveActiveTagPath(tags: TagView[]): string {
+    const saved = loadActiveTagPath()
+    if (tags.some(tag => tag.path === saved)) {
+        return saved
+    }
+    return tags.find(tag => tag.meta?.fix)?.path || getDefaultFixTag().path
+}
+
 /** 根据路由路径生成 KeepAlive 组件缓存名（需与 router/baseRouterBuild.ts 保持一致） */
 function getCacheName(path: string): string {
     let name = path.replace(/[^a-zA-Z0-9]/g, '_')
@@ -74,8 +101,8 @@ export const useTagsViewStore = defineStore('tagsView', () => {
     // ========== 状态 ==========
     /** 当前打开的标签页列表（从 localStorage 恢复，确保首页始终存在） */
     const visitedViews = ref<TagView[]>(ensureFixTag(loadVisitedViews()))
-    /** 当前激活的标签页路径 */
-    const activeTagPath = ref<string>(loadActiveTagPath())
+    /** 当前激活的标签页路径（旧数据中已失效的路径回退到首页） */
+    const activeTagPath = ref<string>(resolveActiveTagPath(visitedViews.value))
     /** 刷新计数器 + 激活顺序栈（后者：最近点击的标签顺序，MRU，仅用户点击 tab 时记录，不持久化，F5 后为空靠点击重新积累） */
     const refreshCountMap = ref<Record<string, number>>({}), activeOrder = ref<string[]>([])
     /** 刷新时临时排除的组件缓存名，用于让 KeepAlive 清掉该标签旧 key 的缓存实例 */
@@ -124,33 +151,10 @@ export const useTagsViewStore = defineStore('tagsView', () => {
         return Array.from(map.values())
     }
 
-    /** 确保至少有一个 fix 标签页存在（兜底使用 getDefaultFixTag()） */
-    function ensureFixTag(tags: TagView[]): TagView[] {
-        const hasFixTag = tags.some(tag => tag.meta?.fix)
-        if (!hasFixTag) {
-            const defaultFixTag = getDefaultFixTag()
-            // 移除旧数据中与 fix 标签同路径的标签（兼容旧版本 localStorage 数据）
-            const filtered = tags.filter(tag => tag.path !== defaultFixTag.path)
-            return [defaultFixTag, ...filtered]
-        }
-        return tags
-    }
-
     /** 获取第一个 fix 标签的路径（用于兜底导航） */
     function getFirstFixTagPath(): string {
         const fixTag = visitedViews.value.find(t => t.meta?.fix)
         return fixTag?.path || getDefaultFixTag().path
-    }
-
-    /** 从 localStorage 加载激活的标签路径 */
-    function loadActiveTagPath(): string {
-        try {
-            const saved = storage.getValue(ACTIVE_TAG_KEY)
-            // 此时 visitedViews 还未初始化，先返回默认值
-            return saved ? normalizePath(saved) : getDefaultFixTag().path
-        } catch {
-            return getDefaultFixTag().path
-        }
     }
 
     /** 保存标签页列表到 localStorage */
