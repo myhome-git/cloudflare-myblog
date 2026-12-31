@@ -3,11 +3,11 @@
 
 <head>
   <meta charset="UTF-8">
-  <link rel="icon" href="/favicon-16x16.ico" sizes="16x16" type="image/x-icon">
-  <link rel="icon" href="/favicon-32x32.ico" sizes="32x32" type="image/x-icon">
-  <link rel="icon" href="/favicon-48x48.ico" sizes="48x48" type="image/x-icon">
-  <link rel="icon" href="/favicon-64x64.ico" sizes="64x64" type="image/x-icon">
-  <link rel="icon" href="/favicon.ico" sizes="any" type="image/x-icon">
+  <link rel="icon" href="/src/assets/ico/favicon-16x16.ico" sizes="16x16" type="image/x-icon">
+  <link rel="icon" href="/src/assets/ico/favicon-32x32.ico" sizes="32x32" type="image/x-icon">
+  <link rel="icon" href="/src/assets/ico/favicon-48x48.ico" sizes="48x48" type="image/x-icon">
+  <link rel="icon" href="/src/assets/ico/favicon-64x64.ico" sizes="64x64" type="image/x-icon">
+  <link rel="icon" href="/src/assets/ico/favicon.ico" sizes="any" type="image/x-icon">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <script>
     // 主题预置：必须在渲染前执行，否则深色模式会先闪一下白屏（FOUC）。
@@ -33,25 +33,11 @@
       } catch (e) { /* 存储不可用时按浅色处理 */ }
     })();
   </script>
-  <style>
-    /* 页面底色兜底：整页重绘/合成层重建时避免露出一帧纯白 */
-    html,
-    body {
-      background-color: #f2f3f5 !important;
-    }
-    html.dark,
-    html.dark body {
-      background-color: #0d1117 !important;
-    }
-  </style>
-  <script name="insert-before"></script>
-  <title>MyBlog</title>
 </head>
 
 <body>
   <div id="app"></div>
   <script type="module" src="/src/main.ts"></script>
-  <script name="insert-after"></script>
 </body>
 
 </html>

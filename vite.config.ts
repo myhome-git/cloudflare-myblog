@@ -19,7 +19,7 @@ export default defineConfig(({ mode }) => {
             vue(),
             vueJsx(),
             // vueDevTools(),  // 临时禁用，排查 LINE 浏览器卡死问题
-            scriptHook(),
+            scriptHook(env),
             multiPagePlugin,
             envReplacePlugin(env),
             autoImportPlugin()
