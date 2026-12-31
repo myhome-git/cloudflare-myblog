@@ -11,7 +11,7 @@ import { ElMessage } from 'element-plus'
 import { uploadFile, formatFileSize, extname } from '@/hooks/useUploadFile'
 import { ensureVxe } from '@/components/Table/ensureVxe'
 import api from './api'
-import ConfirmTip from '@/components/Modal/src/ConfirmTip.vue'
+import { showConfirmDialog } from '@/components/Modal/src/confirmDialog'
 import UploadSingleMask from './UploadSingleMask.vue'
 import UploadBatchMask from './UploadBatchMask.vue'
 
@@ -25,41 +25,6 @@ function formatDuration(ms) {
     const minutes = String(Math.floor(totalSeconds / 60)).padStart(2, '0')
     const seconds = String(totalSeconds % 60).padStart(2, '0')
     return `${minutes}:${seconds}`
-}
-
-/**
- * 打开提醒确认弹窗
- * @param {string} message 提示文案
- * @param {object} [options]
- * @param {string} [options.highlight] 需要标红高亮的文本片段
- * @returns {Promise<void>} 确认后 resolve，取消/关闭不 resolve
- */
-export function showConfirmTip(message, { highlight = '' } = {}) {
-    return new Promise((resolve) => {
-        const mountEl = document.createElement('div')
-        document.body.appendChild(mountEl)
-        let app = null
-        let resolved = false
-        function finish(confirmed) {
-            if (resolved) {
-                return
-            }
-            resolved = true
-            app?.unmount()
-            app = null
-            mountEl.remove()
-            if (confirmed) {
-                resolve()
-            }
-        }
-        app = createApp(ConfirmTip, {
-            message,
-            highlight,
-            onConfirm: () => finish(true),
-            onCancel: () => finish(false)
-        })
-        app.mount(mountEl)
-    })
 }
 
 /**
@@ -122,7 +87,7 @@ function uploadSingleFile(file, folderId, target) {
 
     /** 点击关闭/×：二次确认后中止上传并关闭遮罩 */
     function requestClose() {
-        showConfirmTip('是否确定关闭窗口？').then(() => close(0))
+        showConfirmDialog('是否确定关闭窗口？').then(() => close(0))
     }
 
     async function start() {
@@ -389,7 +354,7 @@ function uploadBatch(files, { folderId = 0, target, getRowPath, prepareTasks, in
 
     /** 点击右上角 ×：二次确认后中止全部上传并关闭遮罩 */
     function requestClose() {
-        showConfirmTip('是否确定关闭窗口？').then(() => close(countUploaded()))
+        showConfirmDialog('是否确定关闭窗口？').then(() => close(countUploaded()))
     }
 
     async function uploadTask(task) {

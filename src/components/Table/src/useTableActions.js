@@ -1,9 +1,7 @@
 import { defineComponent, h, resolveComponent, unref } from 'vue'
 import { ElMessage } from 'element-plus'
-import { ArrowDown, CopyDocument, Delete, Download, EditPen, FolderOpened, Refresh, View } from '@element-plus/icons-vue'
-import { showModal } from '@/hooks/useModal'
-import ModalConfirmDelete from '@/components/Modal/src/confirmDelete.vue'
-import ModalConfirmValue from '@/components/Modal/src/confirmValue.vue'
+import { ArrowDown, CopyDocument, Delete, Document, Download, EditPen, FolderOpened, Refresh, View } from '@element-plus/icons-vue'
+import { showConfirmDialog } from '@/components/Modal/src/confirmDialog'
 
 /**
  * 下拉菜单项图标（按 action 的 code 映射，未匹配的不显示图标）
@@ -11,6 +9,9 @@ import ModalConfirmValue from '@/components/Modal/src/confirmValue.vue'
 const ACTION_DROPDOWN_ICONS = {
     copy: CopyDocument,
     view: View,
+    preview: View,
+    detail: Document,
+    edit: EditPen,
     fileDownload: Download,
     rename: EditPen,
     move: FolderOpened,
@@ -105,11 +106,10 @@ export default function useTableActions({ size, xGrid, getGridOption, getReload 
     const resolveClickHandler = (item) => {
         if (item.code === 'remove' && !item.options?.selfConfirm) {
             return () => {
-                return showModal(
-                    ModalConfirmDelete,
-                    { data: getSelectedRows() || [] },
-                    { status: 'confirm', width: 460, height: 60, maskClosable: true, cardShell: false }
-                ).then(() => {
+                const count = (getSelectedRows() || []).length
+                return showConfirmDialog(`您确认要删除 ${count} 条数据吗？删除后不可恢复！`, {
+                    highlight: String(count)
+                }).then(() => {
                     return item.onClick()
                 })
             }
@@ -133,17 +133,9 @@ export default function useTableActions({ size, xGrid, getGridOption, getReload 
         }
         if (item.options && item.options.confirmText) {
             return () => {
-                return showModal(
-                    ModalConfirmValue,
-                    { data: item.options.confirmText },
-                    {
-                        status: 'confirm',
-                        width: 460,
-                        maskClosable: true,
-                        // 纯文案确认提示不套父层 CardShell，由弹窗正文直接展示
-                        cardShell: false,
-                        ...(item.options.confirmProps || {})
-                    }
+                return showConfirmDialog(
+                    item.options.confirmText,
+                    item.options.confirmProps || {}
                 ).then(() => {
                     return item.onClick()
                 })

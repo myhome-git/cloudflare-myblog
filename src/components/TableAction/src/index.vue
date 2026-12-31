@@ -10,8 +10,7 @@
 </template>
 <script lang="ts" setup>
 import { h, resolveComponent, computed, ref, unref, watch, onMounted, onUnmounted, nextTick } from "vue"
-import { showModal } from '@/hooks/useModal'
-import ModalConfirmDelete from "@/components/Modal/src/confirmDelete.vue"
+import { showConfirmDialog } from '@/components/Modal/src/confirmDialog'
 import { handleDownloadBlob } from '@/hooks/useDownload'
 
 const size = 'small'
@@ -86,20 +85,9 @@ const createOnClickHandler = (originalOnClick: Function | undefined) => {
 // 删除操作确认弹窗包装器
 function handleOnRemove(originalOnClick) {
     return function () {
-        return showModal(
-            ModalConfirmDelete,
-            {
-                data: [props.row]
-            },
-            {
-                status: 'confirm',
-                width: 460,
-                height: 60,
-                maskClosable: true,
-                // 确认提示不套父层 CardShell，避免弹窗正文出现灰色背景
-                cardShell: false
-            }
-        ).then(() => {
+        return showConfirmDialog('您确认要删除 1 条数据吗？删除后不可恢复！', {
+            highlight: '1'
+        }).then(() => {
             if (originalOnClick) {
                 return originalOnClick(props.row)
             }

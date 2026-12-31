@@ -28,7 +28,7 @@ service.interceptors.response.use((response) => {
 }, (error) => {
     const status = error.response?.status || error.status
     if (status === 401) {
-        location.href = `/login?timestamp=${Date.now()}`
+        location.href = '/login'
         return Promise.reject(error)
     }
 

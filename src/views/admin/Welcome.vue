@@ -3,7 +3,7 @@
 </template>
 
 <script setup>
-import WelCome from './page/welcome/Index.vue'
+import WelCome from './page/index/Index.vue'
 </script>
 
 <style scoped></style>

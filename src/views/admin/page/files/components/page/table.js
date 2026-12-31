@@ -4,7 +4,8 @@ import { Folder } from '@element-plus/icons-vue'
 import useGrid from '@/hooks/useGrid'
 import api from './api'
 import { showModal } from '@/hooks/useModal'
-import { pickAndUpload, pickAndUploadFolder, showConfirmTip } from './uploadTrigger'
+import { showConfirmDialog } from '@/components/Modal/src/confirmDialog'
+import { pickAndUpload, pickAndUploadFolder } from './uploadTrigger'
 import ModalRename from './modal/rename.vue'
 import ModalFolder from './modal/folder.vue'
 import ModalMove from './modal/move.vue'
@@ -86,7 +87,7 @@ function triggerDownload(url, filename) {
  */
 function confirmRemove(rows) {
     const count = rows.length
-    return showConfirmTip(`您确认要删除 ${count} 条数据吗？删除后不可恢复！`, {
+    return showConfirmDialog(`您确认要删除 ${count} 条数据吗？删除后不可恢复！`, {
         highlight: String(count)
     })
 }
@@ -96,7 +97,7 @@ function confirmRemove(rows) {
  * @param {string} message 提示文案
  */
 function confirmMessage(message) {
-    return showConfirmTip(message)
+    return showConfirmDialog(message)
 }
 
 export default function({ permission, pageData, gridRef, folderId, folders, loadFolders, waitFoldersReady, navigate }) {
@@ -283,8 +284,7 @@ export default function({ permission, pageData, gridRef, folderId, folders, load
                         return h('div', {
                             style: {
                                 display: 'flex',
-                                alignItems: 'center',
-                                cursor: 'pointer'
+                                alignItems: 'center'
                             },
                             onClick: (event) => {
                                 event.stopPropagation()
@@ -583,6 +583,9 @@ export default function({ permission, pageData, gridRef, folderId, folders, load
                 ]
             }
         ],
+        filterConfig: {
+            showIcon: false
+        },
         columns,
         data: fetchList
     }

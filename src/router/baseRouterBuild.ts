@@ -82,7 +82,7 @@ function baseRouterBuild(list: any, parentPath: string = '') {
                 const tempComponent = components[componentPath]
                 if (tempComponent) {
                     // 生成唯一的组件名称（基于完整绝对路由路径），用于 KeepAlive 缓存匹配
-                    // 规则与 tagsView.cacheNames 保持一致：如 /admin/welcome → R_admin_welcome
+                    // 规则与 tagsView.cacheNames 保持一致：如 /admin/index → R_admin_index
                     // eslint-disable-next-line no-underscore-dangle
                     let name = element.__fullPath.replace(/[^a-zA-Z0-9]/g, '_')
                     if (name.startsWith('_')) {name = name.substring(1)}
@@ -91,9 +91,17 @@ function baseRouterBuild(list: any, parentPath: string = '') {
                     // 而非 defineAsyncComponent 包装，避免 Vue Router warning
                     element.component = async() => {
                         const comp: any = await tempComponent()
-                        // 给组件添加 name 属性，支持 KeepAlive include 匹配
-                        comp.default.name = componentName
-                        return comp.default
+                        const Page = comp.default
+                        // 不直接修改原组件 name（多路由复用同一组件时会互相覆盖），
+                        // 改为返回独立包装组件，用路由唯一 name 支持 KeepAlive include 匹配
+                        // eslint-disable-next-line vue/one-component-per-file
+                        return defineComponent({
+                            name: componentName,
+                            inheritAttrs: false,
+                            setup(_, { attrs, slots }) {
+                                return () => h(Page, attrs, slots)
+                            }
+                        })
                     }
                 } else {
                     console.error('未找到组件', componentPath)

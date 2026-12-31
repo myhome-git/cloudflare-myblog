@@ -4,10 +4,10 @@
         "name": "管理后台",
         "source": "/admin/Home.vue",
         "icon": "LayoutOutlined",
-        "redirect": "/admin/welcome",
+        "redirect": "/admin/index",
         "children": [
             {
-                "path": "/welcome",
+                "path": "/index",
                 "name": "首页",
                 "source": "/admin/Welcome.vue",
                 "icon": "HomeOutlined",

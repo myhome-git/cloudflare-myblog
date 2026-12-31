@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, nextTick } from 'vue'
 import type { RouteLocationNormalized } from 'vue-router'
 import router from '@/router'
 import useStorage from '@/hooks/useStorage'
@@ -38,6 +38,13 @@ function normalizePath(path: string): string {
     return path.replace(/\/+$/, '')
 }
 
+/** 根据路由路径生成 KeepAlive 组件缓存名（需与 router/baseRouterBuild.ts 保持一致） */
+function getCacheName(path: string): string {
+    let name = path.replace(/[^a-zA-Z0-9]/g, '_')
+    if (name.startsWith('_')) {name = name.substring(1)}
+    return 'R_' + name
+}
+
 // ========== 激活顺序栈纯函数（模块作用域，不依赖 store 状态） ==========
 
 /** 批量从激活顺序栈中移除路径 */
@@ -71,6 +78,8 @@ export const useTagsViewStore = defineStore('tagsView', () => {
     const activeTagPath = ref<string>(loadActiveTagPath())
     /** 刷新计数器 + 激活顺序栈（后者：最近点击的标签顺序，MRU，仅用户点击 tab 时记录，不持久化，F5 后为空靠点击重新积累） */
     const refreshCountMap = ref<Record<string, number>>({}), activeOrder = ref<string[]>([])
+    /** 刷新时临时排除的组件缓存名，用于让 KeepAlive 清掉该标签旧 key 的缓存实例 */
+    const refreshExcludeNames = ref<string[]>([])
 
     // ========== 计算属性 ==========
     /** 获取已访问的标签页列表（不含隐藏路由） */
@@ -85,11 +94,9 @@ export const useTagsViewStore = defineStore('tagsView', () => {
 
     /** 计算需要缓存的组件名称列表 */
     const cacheNames = computed(() => {
-        return visitedViewsFiltered.value.map(tag => {
-            let name = tag.path.replace(/[^a-zA-Z0-9]/g, '_')
-            if (name.startsWith('_')) {name = name.substring(1)}
-            return 'R_' + name
-        })
+        return visitedViewsFiltered.value
+            .map(tag => getCacheName(tag.path))
+            .filter(name => !refreshExcludeNames.value.includes(name))
     })
 
     // ========== 持久化 ==========
@@ -306,13 +313,23 @@ export const useTagsViewStore = defineStore('tagsView', () => {
 
     /**
      * 刷新标签页（递增该标签页的刷新计数器，通过改变 :key 强制 Vue 销毁重建组件）
+     *
+     * 先临时把组件名从 KeepAlive include 中移除，让旧 key 的缓存实例被清理，
+     * 下一个 tick 再更新 key 并恢复 include，避免刷新产生的旧实例长期留在缓存中。
      */
     function refreshTag(tag: TagView) {
         const path = tag.path
-        refreshCountMap.value = {
-            ...refreshCountMap.value,
-            [path]: (refreshCountMap.value[path] || 0) + 1
+        const name = getCacheName(path)
+        if (!refreshExcludeNames.value.includes(name)) {
+            refreshExcludeNames.value = [...refreshExcludeNames.value, name]
         }
+        nextTick(() => {
+            refreshCountMap.value = {
+                ...refreshCountMap.value,
+                [path]: (refreshCountMap.value[path] || 0) + 1
+            }
+            refreshExcludeNames.value = refreshExcludeNames.value.filter(item => item !== name)
+        })
     }
 
     /**

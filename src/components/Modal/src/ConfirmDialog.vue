@@ -2,7 +2,7 @@
     <el-dialog
         v-model="visible"
         :width="`${width}px`"
-        class="c-confirm-tip-win"
+        class="c-confirm-dialog-win"
         :show-close="false"
         :close-on-click-modal="maskClosable"
         :close-on-press-escape="true"
@@ -12,11 +12,11 @@
         @close="handleClose"
     >
         <template #header>
-            <div class="c-confirm-tip-head">
-                <span class="c-confirm-tip-title">{{ title }}</span>
+            <div class="c-confirm-dialog-head">
+                <span class="c-confirm-dialog-title">{{ title }}</span>
                 <el-button
                     text
-                    class="c-confirm-tip-close"
+                    class="c-confirm-dialog-close"
                     title="关闭"
                     @click="handleCancel"
                 >
@@ -25,9 +25,9 @@
             </div>
         </template>
         <CardShell :scrollable="false">
-            <div class="c-confirm-tip-body">
+            <div class="c-confirm-dialog-body">
                 <template v-for="(part, index) in messageParts" :key="index">
-                    <span v-if="part.highlight" class="c-confirm-tip-highlight">
+                    <span v-if="part.highlight" class="c-confirm-dialog-highlight">
                         {{ part.text }}
                     </span>
                     <template v-else>
@@ -36,12 +36,12 @@
                 </template>
             </div>
         </CardShell>
-        <template #footer>
-            <div class="c-confirm-tip-foot">
-                <el-button @click="handleCancel">
+        <template v-if="showFooter" #footer>
+            <div class="c-confirm-dialog-foot">
+                <el-button v-if="showCancel" @click="handleCancel">
                     {{ cancelText }}
                 </el-button>
-                <el-button type="primary" @click="handleConfirm">
+                <el-button v-if="showOk" type="primary" @click="handleConfirm">
                     {{ okText }}
                 </el-button>
             </div>
@@ -55,7 +55,8 @@ import { Close } from '@element-plus/icons-vue'
 import CardShell from '@/components/CardShell/src/index.vue'
 
 /**
- * 提醒确认弹窗：独立渲染，正文默认嵌套 CardShell
+ * 确认/提示弹窗：独立渲染，正文默认嵌套 CardShell
+ * 支持确定+取消、纯提醒（无底部按钮）、仅确定/仅取消等组合
  */
 const props = defineProps({
     message: {
@@ -86,12 +87,24 @@ const props = defineProps({
     maskClosable: {
         type: Boolean,
         default: true
+    },
+    /** 是否显示确定按钮 */
+    showOk: {
+        type: Boolean,
+        default: true
+    },
+    /** 是否显示取消按钮 */
+    showCancel: {
+        type: Boolean,
+        default: true
     }
 })
 const emit = defineEmits(['confirm', 'cancel'])
 
 const visible = ref(true)
 let resolved = false
+
+const showFooter = computed(() => props.showOk || props.showCancel)
 
 const messageParts = computed(() => {
     const text = String(props.message || '')
@@ -132,7 +145,7 @@ function handleClose() {
 }
 </script>
 <style scoped>
-:global(.c-confirm-tip-win.el-dialog) {
+:global(.c-confirm-dialog-win.el-dialog) {
     margin: auto;
     padding: 0;
     display: flex;
@@ -142,12 +155,12 @@ function handleClose() {
     border-radius: var(--app-radius);
 }
 
-:global(.c-confirm-tip-win .el-dialog__header) {
+:global(.c-confirm-dialog-win .el-dialog__header) {
     padding: 0;
     margin: 0;
 }
 
-:global(.c-confirm-tip-win .el-dialog__body) {
+:global(.c-confirm-dialog-win .el-dialog__body) {
     padding: 0;
     border-radius: inherit;
     overflow: hidden;
@@ -159,29 +172,30 @@ function handleClose() {
 }
 
 /* 提示文字 CardShell 紧贴 body，并继承父层圆角/直角 */
-:global(.c-confirm-tip-win .el-dialog__body .c-card-shell.style-enabled) {
+:global(.c-confirm-dialog-win .el-dialog__body .c-card-shell.style-enabled) {
     border: none;
     border-radius: inherit;
     box-shadow: none;
 }
 
-:global(.c-confirm-tip-win .el-dialog__footer) {
+:global(.c-confirm-dialog-win .el-dialog__footer) {
     padding: 16px 24px;
+    border-top: 1px solid rgba(238, 238, 238, 0.5);
 }
 
-.c-confirm-tip-head {
+.c-confirm-dialog-head {
     display: flex;
     align-items: center;
     padding: 16px 24px 12px;
     border-bottom: 1px solid var(--app-border, #eee);
 }
 
-.c-confirm-tip-title {
+.c-confirm-dialog-title {
     font-weight: 600;
     color: var(--app-text, #303133);
 }
 
-.c-confirm-tip-close {
+.c-confirm-dialog-close {
     margin-left: auto;
     padding: 5px;
     height: auto;
@@ -189,19 +203,23 @@ function handleClose() {
     color: var(--app-text-dim, #606266);
 }
 
-.c-confirm-tip-body {
+.c-confirm-dialog-body {
     line-height: 1.6;
     color: var(--el-text-color-primary, #303133);
 }
 
-.c-confirm-tip-highlight {
+.c-confirm-dialog-highlight {
     color: var(--el-color-danger, #f56c6c);
     font-size: 18px;
 }
 
-.c-confirm-tip-foot {
+.c-confirm-dialog-foot {
     display: flex;
     justify-content: flex-end;
     gap: 8px;
+}
+
+.c-confirm-dialog-foot :deep(.el-button + .el-button) {
+    margin-left: 0;
 }
 </style>

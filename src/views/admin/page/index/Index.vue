@@ -1,18 +1,18 @@
 <template>
-    <div class="welcome-page">
-        <section class="welcome-container">
+    <div class="index-page">
+        <section class="index-container">
             <!-- 顶部欢迎区域 -->
-            <el-card class="welcome-header" shadow="always">
-                <div class="welcome-header-inner">
-                    <div class="welcome-info">
-                        <h1 class="welcome-title">
+            <el-card class="index-header" shadow="always">
+                <div class="index-header-inner">
+                    <div class="index-info">
+                        <h1 class="index-title">
                             欢迎回来
                         </h1>
-                        <div class="welcome-subtitle">
+                        <div class="index-subtitle">
                             {{ systemName }} · 内容运营概览
                         </div>
                     </div>
-                    <div class="welcome-time">
+                    <div class="index-time">
                         <div class="time-display">
                             {{ currentTime }}
                         </div>
@@ -78,7 +78,7 @@ const stats = ref({
 /**
  * 加载统计
  *
- * blog-api 的 GET /api/admin/welcome 返回 { status, message, result: {...} }，
+ * blog-api 的 GET /api/admin/index 返回 { status, message, result: {...} }，
  * 这里把 result 里的原始字段映射成页面用的四个统计。
  */
 function loadStats() {
@@ -136,38 +136,38 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-.welcome-page {
+.index-page {
     width: 100%;
     height: 100%;
     overflow-y: auto;
     background: transparent;
 }
 
-.welcome-container {
+.index-container {
     padding: 16px;
 }
 
-.welcome-header {
+.index-header {
     margin-bottom: 16px;
 }
 
-.welcome-header :deep(.el-card__body) {
+.index-header :deep(.el-card__body) {
     padding: 20px 24px;
 }
 
-.welcome-header-inner {
+.index-header-inner {
     display: flex;
     justify-content: space-between;
     align-items: center;
     gap: 16px;
 }
 
-.welcome-info {
+.index-info {
     flex: 1;
     min-width: 0;
 }
 
-.welcome-title {
+.index-title {
     margin: 0 0 6px 0;
     font-size: 22px;
     font-weight: 600;
@@ -175,13 +175,13 @@ onUnmounted(() => {
     line-height: 1.4;
 }
 
-.welcome-subtitle {
+.index-subtitle {
     font-size: 14px;
     color: var(--app-text-dim, rgba(0, 0, 0, 0.45));
     line-height: 1.5;
 }
 
-.welcome-time {
+.index-time {
     text-align: right;
     flex-shrink: 0;
 }
@@ -205,12 +205,12 @@ onUnmounted(() => {
 }
 
 @media (max-width: 768px) {
-    .welcome-header-inner {
+    .index-header-inner {
         flex-direction: column;
         align-items: flex-start;
     }
 
-    .welcome-time {
+    .index-time {
         text-align: left;
         width: 100%;
     }
@@ -219,7 +219,7 @@ onUnmounted(() => {
         font-size: 26px;
     }
 
-    .welcome-title {
+    .index-title {
         font-size: 20px;
     }
 }

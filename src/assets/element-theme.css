@@ -16,6 +16,23 @@
      body.dark 是 (0,1,0)+元素 = (0,1,1)，可稳定覆盖，不依赖样式加载顺序。
    ================================================================== */
 
+/* 根画布底色跟随应用主题：重绘/合成期间露出的底层画布与主题同色，避免白闪 */
+html {
+  background-color: #ffffff;
+}
+
+html.dark {
+  background-color: #0d1117;
+}
+
+body.light {
+  background-color: #ffffff;
+}
+
+body.dark {
+  background-color: #0d1117;
+}
+
 body.light,
 body.dark {
   --el-font-family: "Microsoft YaHei", "Helvetica Neue", "Hiragino Sans GB", "黑体", Arial, sans-serif;
@@ -204,6 +221,18 @@ body.dark {
 /* 操作列链接按钮：悬浮显示下划线 */
 .files-table .file-action-btn:hover span {
   text-decoration: underline;
+}
+
+/* 点击后保持焦点时恢复为主色，避免一直显示悬停色 */
+.files-table .el-button.is-link:not(.is-disabled):focus,
+.folder-bar .el-button.is-link:not(.is-disabled):focus {
+  color: var(--el-color-primary);
+}
+
+/* 文件管理页的链接按钮（返回上一级 / 刷新 / 复制地址 / 下载）：悬浮颜色统一，且写在 focus 之后确保悬浮时生效 */
+.files-table .el-button.is-link:not(.is-disabled):hover,
+.folder-bar .el-button.is-link:not(.is-disabled):hover {
+  color: #005cbb;
 }
 
 /* ==================================================================

@@ -155,7 +155,7 @@ function navigateFromPopover(id) {
 }
 
 .folder-back:not(.is-disabled):hover {
-    opacity: 0.8;
+    color: #005cbb;
     text-decoration: underline;
 }
 
@@ -171,7 +171,7 @@ function navigateFromPopover(id) {
 }
 
 .folder-link:hover {
-    opacity: 0.8;
+    color: #005cbb;
     text-decoration: underline;
 }
 

@@ -20,7 +20,7 @@ import { useRouter } from 'vue-router'
 const router = useRouter()
 
 function goHome() {
-    router.replace('/admin/welcome')
+    router.replace('/admin/index')
 }
 </script>
 

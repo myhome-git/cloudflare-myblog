@@ -67,7 +67,7 @@ const generateSubstrings = (str: String) => {
  */
 const findNodeById: any = (tree: any, targetId: String) => {
     for (const node of tree) {
-        // 使用 __fullPath（绝对路径）匹配路由，因为子路由的 path 是相对路径（如 welcome）
+        // 使用 __fullPath（绝对路径）匹配路由，因为子路由的 path 是相对路径（如 index）
         const nodePath = node.__fullPath || node.path
         if (nodePath === targetId) {
             return node;

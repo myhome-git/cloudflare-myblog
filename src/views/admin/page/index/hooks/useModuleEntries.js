@@ -13,7 +13,7 @@ import { resolveElementIcon } from '@/utils/elementIcons'
  * 模块描述文案表（按路由末段匹配）
  */
 const DESCRIPTION_MAP = {
-    welcome: '系统概览与快捷入口',
+    index: '系统概览与快捷入口',
     blogs: '文章发布、编辑与置顶管理',
     notepad: '日常记事与随手记录',
     blogClass: '文章分类与排序维护',
