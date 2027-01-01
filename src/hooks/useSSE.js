@@ -16,7 +16,8 @@ export function useSSE(url, options = {}) {
         onMessage,
         reconnectDelay = 30000,
         maxReconnectDelay = 30000,
-        idleTimeout = 30000
+        // 服务端每 30 秒推送一次心跳/版本，空闲超时放宽到 5 分钟，避免网络抖动误判断线
+        idleTimeout = 300000
     } = options
 
     const connected = ref(false)
