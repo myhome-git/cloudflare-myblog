@@ -22,6 +22,8 @@ export default function({ gridRef }) {
         query: true,
         formConfig,
         createLoad: true,
+        // 位于系统配置页内 TAB 中，保留外层页面级 CardShell（白底卡片与分段标签同一容器）
+        keepPageShell: true,
         actions: [],
         tableConfig: [defaultTable]
     }
