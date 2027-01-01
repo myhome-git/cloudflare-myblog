@@ -9,6 +9,7 @@ import { pickAndUpload, pickAndUploadFolder } from './uploadTrigger'
 import ModalRename from './modal/rename.vue'
 import ModalFolder from './modal/folder.vue'
 import ModalMove from './modal/move.vue'
+import ModalAdd from './modal/add.vue'
 import FolderBar from './FolderBar.vue'
 import { renderTileCard, useFileViewMode } from './tileView'
 
@@ -196,6 +197,19 @@ export default function({ permission, pageData, gridRef, folderId, folders, load
         }
         triggerDownload(url, row.originalname || row.name)
         return Promise.resolve(SILENT_SUCCESS)
+    }
+
+    /** 查看文件属性（只读弹窗） */
+    function handleDetail() {
+        const row = getSingleSelected()
+        if (!row || row.isFolder) {
+            return Promise.resolve(SILENT_SUCCESS)
+        }
+        return showModal(
+            ModalAdd,
+            { data: row, canEdit: false },
+            { status: 'view', title: '查看', width: 600, height: 400 }
+        ).then(() => SILENT_SUCCESS)
     }
 
     /** 重命名（单个文件改原始文件名，单个文件夹改名） */
@@ -401,6 +415,7 @@ export default function({ permission, pageData, gridRef, folderId, folders, load
                 // 行 key 带类型前缀，避免文件夹与文件 id 相同导致勾选状态串行
                 const fileRows = (res.content || []).map((item) => ({
                     ...item,
+                    folder_id: Number(item.folder_id) || 0,
                     _rowKey: `file-${item.id}`
                 }))
                 if (isSearching || Number(params.pageIndex) > 1) {
@@ -610,6 +625,19 @@ export default function({ permission, pageData, gridRef, folderId, folders, load
                             }
                         },
                         onClick: handleDownload
+                    },
+                    {
+                        title: '查看',
+                        code: 'detail',
+                        options: {
+                            visible() {
+                                return !hasFolderSelected()
+                            },
+                            disabled() {
+                                return disableUnlessSingleFile()
+                            }
+                        },
+                        onClick: handleDetail
                     },
                     {
                         title: '重命名',

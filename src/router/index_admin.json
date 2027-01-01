@@ -2,14 +2,14 @@
     {
         "path": "/admin",
         "name": "管理后台",
-        "source": "/admin/Home.vue",
+        "source": "/admin/Index.vue",
         "icon": "LayoutOutlined",
         "redirect": "/admin/index",
         "children": [
             {
                 "path": "/index",
                 "name": "首页",
-                "source": "/admin/Welcome.vue",
+                "source": "/admin/page/index/Index.vue",
                 "icon": "HomeOutlined",
                 "meta": {
                     "fix": true
