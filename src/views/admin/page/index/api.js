@@ -4,5 +4,9 @@ export default createApi({
         url: '/admin/index',
         method: 'get'
     },
-    blogs: '/admin/blogs/page'
+    blogs: '/admin/blogs/page',
+    trend: {
+        url: '/admin/blogs/trend',
+        method: 'get'
+    }
 })

@@ -24,7 +24,7 @@
             </el-card>
 
             <!-- 趋势图：近一周 / 近一个月 / 近一年 -->
-            <TrendCharts :times="blogTimes" class="section-gap" />
+            <TrendCharts :trend="blogTrend" class="section-gap" />
 
             <!-- 统计卡片 -->
             <StatCards :stats="stats" />
@@ -95,29 +95,19 @@ function loadStats() {
     })
 }
 
-// ========== 趋势图数据（全部文章发布时间） ==========
-const blogTimes = ref([])
+// ========== 趋势图数据（后端聚合：近 30 天按天 + 近 12 个月按月） ==========
+const blogTrend = ref({ daily: [], monthly: [] })
 
-async function loadBlogTimes() {
-    const pageSize = 100
-    const times = []
-    try {
-        let pageIndex = 1
-        // 分页拉取全部文章，最多 50 页（5000 篇），避免异常数据导致死循环
-        while (pageIndex <= 50) {
-            const res = await api.blogs({ pageIndex, pageSize }, { _isShowMessage: false })
-            const rows = res?.content || res?.result || []
-            rows.forEach((item) => {
-                if (item?.create_time) times.push(item.create_time)
-            })
-            const total = Number(res?.total ?? res?.page?.total ?? 0)
-            if (rows.length < pageSize || (total > 0 && times.length >= total)) break
-            pageIndex += 1
+function loadBlogTrend() {
+    api.trend(null, { _isShowMessage: false }).then((res) => {
+        const result = res?.result || {}
+        blogTrend.value = {
+            daily: Array.isArray(result.daily) ? result.daily : [],
+            monthly: Array.isArray(result.monthly) ? result.monthly : []
         }
-    } catch {
+    }).catch(() => {
         // 静默处理：趋势图失败不阻断其它区块
-    }
-    blogTimes.value = times
+    })
 }
 
 // ========== 生命周期 ==========
@@ -125,7 +115,7 @@ onMounted(() => {
     updateTime()
     timer = setInterval(updateTime, 1000)
     loadStats()
-    loadBlogTimes()
+    loadBlogTrend()
 })
 
 onUnmounted(() => {

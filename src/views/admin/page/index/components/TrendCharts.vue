@@ -26,12 +26,14 @@ import useTheme from '@/hooks/useTheme'
 /**
  * 首页「趋势图」版块：近一周 / 近一个月 / 近一年 发文量
  *
- * 数据来源：文章列表各行的 create_time（YYYY-MM-DD HH:mm:ss），在前端按天 / 按月聚合。
+ * 数据来源：GET /api/admin/blogs/trend 后端聚合结果
+ *   daily   近 30 天 [{ date: 'YYYY-MM-DD', count }]
+ *   monthly 近 12 个月 [{ month: 'YYYY-MM', count }]
  */
 const props = defineProps({
-    times: {
-        type: Array,
-        default: () => []
+    trend: {
+        type: Object,
+        default: () => ({ daily: [], monthly: [] })
     }
 })
 
@@ -43,7 +45,14 @@ const charts = [
     { key: 'year', label: '近一年' }
 ]
 
-const hasAny = computed(() => (props.times?.length || 0) > 0)
+const dailyList = computed(() => (Array.isArray(props.trend?.daily) ? props.trend.daily : []))
+const monthlyList = computed(() => (Array.isArray(props.trend?.monthly) ? props.trend.monthly : []))
+
+const hasAny = computed(() => {
+    const hasDaily = dailyList.value.some((item: any) => Number(item?.count) > 0)
+    const hasMonthly = monthlyList.value.some((item: any) => Number(item?.count) > 0)
+    return hasDaily || hasMonthly
+})
 
 const chartRefs: Record<string, HTMLElement | null> = {}
 const chartInstances: Record<string, echarts.ECharts | null> = {}
@@ -52,62 +61,22 @@ function setChartRef(key: string, el: any) {
     chartRefs[key] = el as HTMLElement | null
 }
 
-function pad(value: number) {
-    return String(value).padStart(2, '0')
-}
-
-function dateKey(date: Date) {
-    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
-}
-
-/** 统计每天的发布数量 */
-const dayCountMap = computed(() => {
-    const map: Record<string, number> = {}
-    props.times.forEach((time: string) => {
-        const key = String(time || '').slice(0, 10)
-        if (key) map[key] = (map[key] || 0) + 1
-    })
-    return map
-})
-
-/** 统计每月的发布数量 */
-const monthCountMap = computed(() => {
-    const map: Record<string, number> = {}
-    props.times.forEach((time: string) => {
-        const key = String(time || '').slice(0, 7)
-        if (key) map[key] = (map[key] || 0) + 1
-    })
-    return map
-})
-
-/** 近 N 天的日期与数量 */
+/** 取近 N 天的日期与数量（后端已按日期升序补 0） */
 function buildDays(days: number) {
-    const labels: string[] = []
-    const data: number[] = []
-    const today = new Date()
-    today.setHours(0, 0, 0, 0)
-    for (let i = days - 1; i >= 0; i--) {
-        const date = new Date(today)
-        date.setDate(today.getDate() - i)
-        const key = dateKey(date)
-        labels.push(`${pad(date.getMonth() + 1)}-${pad(date.getDate())}`)
-        data.push(dayCountMap.value[key] || 0)
+    const list = dailyList.value.slice(-days)
+    return {
+        date: list.map((item: any) => String(item?.date || '').slice(5)),
+        data: list.map((item: any) => Number(item?.count) || 0)
     }
-    return { date: labels, data }
 }
 
-/** 近 12 个月的月份与数量 */
+/** 取近 N 个月的月份与数量（后端已按月份升序补 0） */
 function buildMonths(months: number) {
-    const labels: string[] = []
-    const data: number[] = []
-    const now = new Date()
-    for (let i = months - 1; i >= 0; i--) {
-        const date = new Date(now.getFullYear(), now.getMonth() - i, 1)
-        const key = `${date.getFullYear()}-${pad(date.getMonth() + 1)}`
-        labels.push(key)
-        data.push(monthCountMap.value[key] || 0)
+    const list = monthlyList.value.slice(-months)
+    return {
+        date: list.map((item: any) => String(item?.month || '')),
+        data: list.map((item: any) => Number(item?.count) || 0)
     }
-    return { date: labels, data }
 }
 
 const trendData = computed<Record<string, { date: string[]; data: number[] }>>(() => ({
@@ -197,7 +166,7 @@ onMounted(async () => {
 })
 
 watch(resolved, () => render())
-watch(() => props.times, () => render(), { deep: true })
+watch(() => props.trend, () => render(), { deep: true })
 
 onUnmounted(() => {
     window.removeEventListener('resize', resizeCharts)
