@@ -9,18 +9,44 @@ import useSSE from '@/hooks/useSSE'
 
 const UPDATE_MODE_KEY = 'update_mode'
 
-function getUpdateMode() {
-    if (!import.meta.env.PROD) { return 'none' }
-    const mode = (localStorage.getItem(UPDATE_MODE_KEY) || '').trim().toLowerCase()
+function normalizeUpdateMode(raw: string) {
+    const mode = (raw || '').trim().toLowerCase()
     if (mode === 'sse') { return 'sse' }
     if (mode === 'poll' || mode === 'polling') { return 'poll' }
     return 'none'
+}
+
+function getLocalUpdateMode() {
+    return normalizeUpdateMode(localStorage.getItem(UPDATE_MODE_KEY) || '')
+}
+
+/**
+ * 读取后端公开配置中的 update_mode（tb_system SYSTEM_APP），
+ * 对应源系统通过 /api/sso/sys-conf 下发 systemConfig 的流程。
+ */
+async function fetchRemoteUpdateMode(configUrl: string) {
+    try {
+        const response = await fetch(configUrl, { cache: 'no-store' })
+        if (!response.ok) { return { ok: false, mode: 'none' } }
+        const payload = await response.json()
+        const systemConfig = payload?.result?.systemConfig
+        if (!systemConfig || typeof systemConfig !== 'object') {
+            return { ok: false, mode: 'none' }
+        }
+        return { ok: true, mode: normalizeUpdateMode(String(systemConfig.update_mode || '')) }
+    } catch {
+        return { ok: false, mode: 'none' }
+    }
 }
 
 const props = defineProps({
     url: {
         type: String,
         default: () => `${process.env.API_PATH || '/api'}/system/update-stream`
+    },
+    configUrl: {
+        type: String,
+        default: () => `${process.env.API_PATH || '/api'}/system/config`
     },
     versionUrl: {
         type: String,
@@ -37,7 +63,6 @@ const props = defineProps({
 })
 
 const currentVersion = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : ''
-const updateMode = getUpdateMode()
 let snoozeUntil = 0
 let pollingTimer: ReturnType<typeof setTimeout> | null = null
 let pollingActive = false
@@ -128,16 +153,37 @@ function startPolling() {
     pollLoop()
 }
 
-const { connected, error, reconnect } = useSSE(props.url, {
-    immediate: updateMode === 'sse',
+const { connected, error, connect, reconnect } = useSSE(props.url, {
+    immediate: false,
     events: {
         version: handleEvent,
         update: handleEvent
     }
 })
 
-onMounted(() => {
-    if (updateMode === 'poll') {
+async function resolveUpdateMode() {
+    if (!import.meta.env.PROD) { return 'none' }
+    // 后端可访问时以后端 tb_system 配置为准，并同步到 localStorage；
+    // 接口不可用（如旧版后端）时回退本地已保存的 update_mode。
+    const remote = await fetchRemoteUpdateMode(props.configUrl)
+    if (remote.ok) {
+        const mode = remote.mode
+        if (mode === 'none') {
+            localStorage.removeItem(UPDATE_MODE_KEY)
+        } else {
+            localStorage.setItem(UPDATE_MODE_KEY, mode)
+        }
+        return mode
+    }
+    return getLocalUpdateMode()
+}
+
+onMounted(async () => {
+    const mode = await resolveUpdateMode()
+    if (unmounted || mode === 'none') { return }
+    if (mode === 'sse') {
+        connect()
+    } else if (mode === 'poll') {
         startPolling()
     }
 })
