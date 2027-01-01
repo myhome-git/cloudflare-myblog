@@ -429,6 +429,8 @@ export default function({ permission, pageData, gridRef, folderId, folders, load
         tableClass: 'files-table',
         // 仅保留外框与表头分隔线，取消表格内部单元格边框线
         border: 'outer',
+        // 关闭工具栏右侧的列设置按钮
+        toolbarCustom: false,
         // 文件夹导航（返回上级 + 面包屑）并入表格工具栏
         toolbarPrefix() {
             return h(FolderBar, {

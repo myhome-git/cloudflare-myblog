@@ -96,6 +96,11 @@ export default function useTableOption({ size, props, model, containerHeight, to
             }
         }
         delete option.title
+        // 页面可通过 toolbarCustom:false 关闭工具栏右侧的列设置按钮
+        if (option.toolbarCustom === false) {
+            option.toolbarConfig = { ...option.toolbarConfig, custom: false }
+        }
+        delete option.toolbarCustom
         // columnAutoWidth / tableClass / viewMode / tileRender / tileDblclick 为自定义配置项，不传给 vxe-grid
         delete option.columnAutoWidth
         delete option.tableClass
