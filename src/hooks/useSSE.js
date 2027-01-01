@@ -100,6 +100,8 @@ export function useSSE(url, options = {}) {
             resetIdleTimer()
             if (typeof onMessage === 'function') { onMessage(event.data, event) }
         }
+        // 后端心跳 ping 事件也视为有效通讯，重置空闲计时
+        es.addEventListener('ping', resetIdleTimer)
         Object.entries(events).forEach(([name, handler]) => {
             if (typeof handler === 'function') {
                 es.addEventListener(name, (event) => {
