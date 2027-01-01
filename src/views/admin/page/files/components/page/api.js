@@ -21,5 +21,6 @@ export default createApi({
     folders: { url: '/admin/fileFolder', method: 'get' },
     folderAdd: '/admin/fileFolder',
     folderRename: { url: '/admin/fileFolder', method: 'put' },
+    folderMove: '/admin/fileFolder/move',
     folderDelete: { url: '/admin/fileFolder', method: 'delete' }
 })

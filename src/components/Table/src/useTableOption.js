@@ -96,9 +96,12 @@ export default function useTableOption({ size, props, model, containerHeight, to
             }
         }
         delete option.title
-        // columnAutoWidth / tableClass 为自定义配置项，不传给 vxe-grid
+        // columnAutoWidth / tableClass / viewMode / tileRender / tileDblclick 为自定义配置项，不传给 vxe-grid
         delete option.columnAutoWidth
         delete option.tableClass
+        delete option.viewMode
+        delete option.tileRender
+        delete option.tileDblclick
         return option
     })
 

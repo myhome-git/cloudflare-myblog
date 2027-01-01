@@ -1,6 +1,6 @@
 import { defineComponent, h, resolveComponent, unref } from 'vue'
 import { ElMessage } from 'element-plus'
-import { ArrowDown, CopyDocument, Delete, Document, Download, EditPen, FolderOpened, Refresh, View } from '@element-plus/icons-vue'
+import { ArrowDown, Check, CopyDocument, Delete, Document, Download, EditPen, FolderOpened, Refresh, View } from '@element-plus/icons-vue'
 import { showConfirmDialog } from '@/components/Modal/src/confirmDialog'
 
 /**
@@ -39,13 +39,25 @@ const ActionDropdownItem = defineComponent({
     setup(props) {
         return () => {
             const options = props.item.options || {}
+            // 支持 options.visible 为函数：按当前勾选行动态决定菜单项是否显示
+            const visible = typeof options.visible === 'function' ? options.visible() : options.visible !== false
+            if (!visible) {
+                return null
+            }
             const disabled = typeof options.disabled === 'function' ? options.disabled() : !!options.disabled
+            // 支持 options.active 为函数：菜单项右侧显示勾选标记，用于单选类下拉
+            const active = typeof options.active === 'function' ? !!options.active() : !!options.active
             const icon = ACTION_DROPDOWN_ICONS[props.item.code]
             const content = []
             if (icon) {
                 content.push(h(resolveComponent('el-icon'), {}, () => [h(icon)]))
             }
             content.push(h('span', {}, props.item.title))
+            if (active) {
+                content.push(h(resolveComponent('el-icon'), {
+                    style: { marginLeft: 'auto', color: 'var(--el-color-primary)' }
+                }, () => [h(Check)]))
+            }
             return h(resolveComponent('el-dropdown-item'), {
                 command: props.command,
                 disabled,

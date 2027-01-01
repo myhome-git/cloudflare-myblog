@@ -10,6 +10,7 @@ import ModalRename from './modal/rename.vue'
 import ModalFolder from './modal/folder.vue'
 import ModalMove from './modal/move.vue'
 import FolderBar from './FolderBar.vue'
+import { renderTileCard, useFileViewMode } from './tileView'
 
 /** 能在列表里直接出缩略图的图片扩展名 */
 const IMAGE_EXTS = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'bmp', 'ico']
@@ -17,7 +18,7 @@ const IMAGE_EXTS = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'bmp', 'ico']
 /** 不需要弹出「操作成功」提示的按钮返回该对象 */
 const SILENT_SUCCESS = { _isShowMessage: false }
 
-/** 顶级固定文件夹 shared：不允许重命名、删除 */
+/** 顶级固定文件夹 shared：不允许重命名、移动、删除 */
 function isSharedFolderRow(row) {
     return !!row?.isFolder && Number(row.parent_id || 0) === 0 && row.name === 'shared'
 }
@@ -104,6 +105,8 @@ export default function({ permission, pageData, gridRef, folderId, folders, load
     const tabKey = 'table'
     const { getTable } = useGrid({ ref: gridRef, tabKey })
     const { reload, checkboxData } = getTable(tabKey)
+    // 视图模式：列表模式（默认）/ 平铺模式（虚拟滚动）
+    const { viewMode, setViewMode } = useFileViewMode()
 
     /** 当前文件夹下的子文件夹（仅第一页、非搜索状态插入列表顶部） */
     const subFolders = computed(() => unref(folders).filter((item) => Number(item.parent_id || 0) === unref(folderId)))
@@ -116,6 +119,11 @@ export default function({ permission, pageData, gridRef, folderId, folders, load
     /** 当前勾选的行 */
     function getSelectedRows() {
         return unref(checkboxData) || []
+    }
+
+    /** 勾选行中是否包含文件夹（文件专属操作对文件夹不展示） */
+    function hasFolderSelected() {
+        return getSelectedRows().some((row) => row?.isFolder)
     }
 
     /** 恰好勾选一行时返回该行，否则返回 null */
@@ -148,9 +156,9 @@ export default function({ permission, pageData, gridRef, folderId, folders, load
         return Promise.resolve(SILENT_SUCCESS)
     }
 
-    /** 预览（仅单个文件） */
-    function handlePreview() {
-        const row = getSingleSelected()
+    /** 预览（可传指定行，不传则取勾选行；仅文件） */
+    function handlePreview(targetRow) {
+        const row = targetRow || getSingleSelected()
         if (!row || row.isFolder) {
             return Promise.resolve(SILENT_SUCCESS)
         }
@@ -161,6 +169,18 @@ export default function({ permission, pageData, gridRef, folderId, folders, load
         }
         window.open(url, '_blank', 'noopener')
         return Promise.resolve(SILENT_SUCCESS)
+    }
+
+    /** 平铺模式双击：文件夹进入，文件预览 */
+    function handleTileDblclick(row) {
+        if (!row) {
+            return
+        }
+        if (row.isFolder) {
+            navigate(row.id)
+            return
+        }
+        handlePreview(row).catch(() => {})
     }
 
     /** 下载（可传指定行，不传则取勾选行；仅文件） */
@@ -202,21 +222,20 @@ export default function({ permission, pageData, gridRef, folderId, folders, load
         ).then(() => reload())
     }
 
-    /** 移动到其他文件夹（仅单个文件） */
+    /** 移动到其他文件夹（支持多选，文件/文件夹均可） */
     function handleMove() {
-        const row = getSingleSelected()
-        if (!row || row.isFolder) {
+        const rows = getSelectedRows()
+        if (rows.length === 0 || rows.some(isSharedFolderRow)) {
             return Promise.resolve(SILENT_SUCCESS)
         }
         return showModal(
             ModalMove,
             {
-                data: row,
-                folders: unref(folders),
-                currentFolderId: Number(row.folder_id) || 0
+                rows,
+                folders: unref(folders)
             },
             { status: 'edit', title: '移动到…', width: 480 }
-        ).then(() => reload())
+        ).then(() => loadFolders()).then(() => reload())
     }
 
     /**
@@ -279,16 +298,12 @@ export default function({ permission, pageData, gridRef, folderId, folders, load
             align: 'left',
             slots: {
                 default: ({ row }) => {
-                    // 文件夹行：点击名称进入文件夹
+                    // 文件夹行：单击行切换选中，双击行进入文件夹
                     if (row.isFolder) {
                         return h('div', {
                             style: {
                                 display: 'flex',
                                 alignItems: 'center'
-                            },
-                            onClick: (event) => {
-                                event.stopPropagation()
-                                navigate(row.id)
                             }
                         }, [
                             // 图标必须包在 el-icon 里，否则 svg 没有 1em 尺寸约束会被撑满整行
@@ -431,8 +446,13 @@ export default function({ permission, pageData, gridRef, folderId, folders, load
             height: 36,
             isCurrent: true
         },
-        // 点击文件夹行（除勾选/序号列外）直接进入文件夹
-        onCellClick: ({ row, column }) => {
+        // 单击行切换勾选（点击选中），双击文件夹行（除勾选列外）进入文件夹
+        checkboxConfig: {
+            highlight: false,
+            range: false,
+            trigger: 'row'
+        },
+        onCellDblclick: ({ row, column }) => {
             if (!row?.isFolder) {
                 return
             }
@@ -505,7 +525,43 @@ export default function({ permission, pageData, gridRef, folderId, folders, load
                 }
             },
             {
-                // 行操作合并为一个下拉菜单，避免工具栏按钮过多
+                // 视图切换：独立按钮，自带下拉菜单
+                title: '视图',
+                code: 'viewMode',
+                visible: true,
+                children: [
+                    {
+                        title: '列表模式',
+                        code: 'viewList',
+                        visible: true,
+                        options: {
+                            active() {
+                                return viewMode.value === 'list'
+                            }
+                        },
+                        onClick() {
+                            setViewMode('list')
+                            return Promise.resolve(SILENT_SUCCESS)
+                        }
+                    },
+                    {
+                        title: '平铺模式（虚拟滚动）',
+                        code: 'viewTile',
+                        visible: true,
+                        options: {
+                            active() {
+                                return viewMode.value === 'tile'
+                            }
+                        },
+                        onClick() {
+                            setViewMode('tile')
+                            return Promise.resolve(SILENT_SUCCESS)
+                        }
+                    }
+                ]
+            },
+            {
+                // 行操作合并为一个下拉菜单，避免工具栏按钮过多（固定放在最后）
                 title: '操作',
                 visible: true,
                 options: {
@@ -518,6 +574,9 @@ export default function({ permission, pageData, gridRef, folderId, folders, load
                         title: '复制地址',
                         code: 'copy',
                         options: {
+                            visible() {
+                                return !hasFolderSelected()
+                            },
                             disabled() {
                                 return disableUnlessSingleFile()
                             }
@@ -528,6 +587,9 @@ export default function({ permission, pageData, gridRef, folderId, folders, load
                         title: '预览',
                         code: 'view',
                         options: {
+                            visible() {
+                                return !hasFolderSelected()
+                            },
                             disabled() {
                                 return disableUnlessSingleFile()
                             }
@@ -538,6 +600,9 @@ export default function({ permission, pageData, gridRef, folderId, folders, load
                         title: '下载',
                         code: 'fileDownload',
                         options: {
+                            visible() {
+                                return !hasFolderSelected()
+                            },
                             disabled() {
                                 return disableUnlessSingleFile()
                             }
@@ -560,7 +625,8 @@ export default function({ permission, pageData, gridRef, folderId, folders, load
                         code: 'move',
                         options: {
                             disabled() {
-                                return disableUnlessSingleFile()
+                                const rows = getSelectedRows()
+                                return rows.length < 1 || rows.some(isSharedFolderRow)
                             }
                         },
                         onClick: handleMove
@@ -586,6 +652,9 @@ export default function({ permission, pageData, gridRef, folderId, folders, load
         filterConfig: {
             showIcon: false
         },
+        viewMode,
+        tileRender: renderTileCard,
+        tileDblclick: handleTileDblclick,
         columns,
         data: fetchList
     }
