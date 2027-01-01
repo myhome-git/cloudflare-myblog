@@ -7,12 +7,20 @@ import scriptHook from './vite.plugins/scriptHook.js'
 import { multiPagePlugin } from './vite.plugins/multipage.js'
 import { envReplacePlugin } from './vite.plugins/envReplace.js'
 import autoImportPlugin from './vite.plugins/autoImport.js'
+import buildVersionPlugin, { computeBuildVersion } from './vite.plugins/buildVersion.js'
 import rollupOptions from './vite.plugins/build/rollupOptions.js'
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
     // 加载环境变量
     const env = loadEnv(mode, process.cwd(), '')
+
+    const versionEnv = {
+        API_PATH: env.API_PATH || '',
+        SYSTEM_NAME: env.SYSTEM_NAME || ''
+    }
+    // 构建版本号：源码输入内容哈希，注入 __APP_VERSION__ 并生成 dist/version.html
+    const buildVersion = computeBuildVersion(versionEnv)
 
     return {
         plugins: [
@@ -22,7 +30,8 @@ export default defineConfig(({ mode }) => {
             scriptHook(env),
             multiPagePlugin,
             envReplacePlugin(env),
-            autoImportPlugin()
+            autoImportPlugin(),
+            buildVersionPlugin(versionEnv, buildVersion)
         ],
         // 不使用 define 注入 process.env.*，改用自定义插件 envReplacePlugin 来避免影响 node_modules
         define: {},

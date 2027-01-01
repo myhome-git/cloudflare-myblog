@@ -14,6 +14,7 @@ import ConfirmDialog from './ConfirmDialog.vue'
  * @param {boolean} [options.visible] 兼容旧 Modal 配置：false 时为纯提醒（隐藏底部按钮）
  * @param {boolean} [options.showOk] 是否显示确定按钮
  * @param {boolean} [options.showCancel] 是否显示取消按钮
+ * @param {Function} [options.onCancel] 取消/关闭时的回调
  * @returns {Promise<void>} 确认后 resolve，取消/关闭不 resolve
  */
 export function showConfirmDialog(message, options = {}) {
@@ -26,7 +27,8 @@ export function showConfirmDialog(message, options = {}) {
         maskClosable = true,
         visible,
         showOk,
-        showCancel
+        showCancel,
+        onCancel
     } = options || {}
     const isVisible = visible !== false
     const resolvedShowOk = showOk === undefined ? isVisible : showOk
@@ -59,7 +61,12 @@ export function showConfirmDialog(message, options = {}) {
             showOk: resolvedShowOk,
             showCancel: resolvedShowCancel,
             onConfirm: () => finish(true),
-            onCancel: () => finish(false)
+            onCancel: () => {
+                finish(false)
+                if (typeof onCancel === 'function') {
+                    onCancel()
+                }
+            }
         })
         app.mount(mountEl)
     })
