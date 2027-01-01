@@ -292,7 +292,7 @@ onMounted(() => {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    font-size: 15px;
+    font-size: 17px;
     font-weight: 600;
     color: var(--app-text);
 }
