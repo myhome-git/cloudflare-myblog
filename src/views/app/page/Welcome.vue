@@ -273,6 +273,10 @@ onMounted(() => {
 .section-more {
     font-size: 13px;
     color: var(--app-primary);
+    text-decoration: none;
+}
+
+.section-more:hover {
     text-decoration: underline;
 }
 
@@ -372,6 +376,7 @@ onMounted(() => {
 
 .article-title:hover {
     color: var(--app-primary);
+    text-decoration: underline;
 }
 
 .article-excerpt {

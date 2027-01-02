@@ -197,6 +197,7 @@ onMounted(() => {
 
 .hot-title:hover {
     color: var(--app-primary);
+    text-decoration: underline;
 }
 
 .link-list {
@@ -225,6 +226,10 @@ onMounted(() => {
     margin-top: 10px;
     font-size: 12px;
     color: var(--app-primary);
+    text-decoration: none;
+}
+
+.side-more:hover {
     text-decoration: underline;
 }
 </style>
