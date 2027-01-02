@@ -19,7 +19,7 @@ export default defineConfig(({ mode }) => {
         API_PATH: env.API_PATH || '',
         SYSTEM_NAME: env.SYSTEM_NAME || ''
     }
-    // 构建版本号：源码输入内容哈希，注入 __APP_VERSION__ 并生成 dist/version.html
+    // 构建版本号：源码输入内容哈希，注入 __APP_VERSION__ 并生成 dist/version（JSON）
     const buildVersion = computeBuildVersion(versionEnv)
 
     return {

@@ -50,7 +50,7 @@ const props = defineProps({
     },
     versionUrl: {
         type: String,
-        default: () => `${import.meta.env.BASE_URL}version.html`
+        default: () => `${import.meta.env.BASE_URL}version`
     },
     pollInterval: {
         type: Number,
@@ -68,7 +68,7 @@ let pollingTimer: ReturnType<typeof setTimeout> | null = null
 let pollingActive = false
 let unmounted = false
 
-/** 解析 SSE 事件数据：{ "version": "..." } */
+/** 解析版本 JSON：{ "version": "...", "build_timestamp": ... } */
 function parseJsonVersion(rawData: string) {
     try {
         const payload = JSON.parse(rawData)
@@ -76,12 +76,6 @@ function parseJsonVersion(rawData: string) {
     } catch {
         return ''
     }
-}
-
-/** 解析 version.html 中的 build-version */
-function parseHtmlVersion(content: string) {
-    const metaMatch = content.match(/<meta\s+name=["']build-version["']\s+content=["']([^"']+)["']/i)
-    return metaMatch ? metaMatch[1].trim() : ''
 }
 
 function applyCooldown() {
@@ -126,7 +120,7 @@ async function pollVersion() {
         })
         if (!response.ok) { return }
         const content = await response.text()
-        handleVersion(parseHtmlVersion(content) || parseJsonVersion(content))
+        handleVersion(parseJsonVersion(content))
     } catch {
         // 轮询失败静默忽略，等待下次
     }
@@ -155,6 +149,8 @@ function startPolling() {
 
 const { connected, error, connect, reconnect } = useSSE(props.url, {
     immediate: false,
+    // 服务端 SSE 流约 90 秒主动关闭，缩短重连间隔，重连时服务端会重新拉取版本号
+    reconnectDelay: 3000,
     events: {
         version: handleEvent,
         update: handleEvent
