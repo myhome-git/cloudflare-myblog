@@ -13,6 +13,7 @@
 > **2026-12-13 追加：页内标签由下划线式改成分段控件**。下划线标签自带一条贯穿整屏的分割线，右边大片空白看着像「线没画完」，且与顶部页签形态太近。分段控件只在内容宽度内成条；选中项是白底药丸（`--app-surface` + 1px `--app-border` 描边 + 微阴影），轨道用 `--app-hover`，深色下才不会与页面同色。覆盖组件样式时选择器一律带 `.system-config` 前缀，权重高过运行时注入的组件规则。
 > **2026-12-25 追加：前端整体替换为 system-admin 工程栈**。UI 由 `ant-design-vue` 换成 `Element Plus 2.14.9`（`@element-plus/icons-vue`），组件 / hooks / stores / 工具 / 布局 / 登录页全部对齐 `system-admin`；后台只保留博客模块（首页 / 文章 / 记事 / 分类 / 友链 / 系统配置页内 4 个 TAB / 登录日志）；前台 `/app` 同步用 Element Plus 重做（首页 / 列表 / 详情 / 友链）。旧 `utils/request.js` 与 antd 专用文件已删除，前后台统一走 `hooks/useApi` + `hooks/useRequest`。
 > **2026-12-27 追加：登录日志**。新增顶级菜单「登录日志」（`page/loginLog`，仅账户登录日志）；接口 `POST /api/admin/loginLog/page`，登录接口每次调用（成功/失败）写入 `tb_login_log`。
+> **2027-01-02 追加：云存储节点**。接口侧新增 `tb_storage_node`（多账户 R2，统一走 S3 API），`tb_files` / `tb_database_backup` 增加 `node_id`；全局 R2 配置与 Worker R2 绑定已移除，历史配置迁移为默认文件节点与默认备份节点。前端「系统配置」新增「云存储节点」TAB（`page/storageNode`，复用节点选择弹窗 `StorageNodeDialog` / `useStorageNodePicker`）；上传前选节点（整批选一次）、跨节点按 MD5+扩展名去重；数据库备份前选开启 `allow_backup` 的节点；「系统信息」改为按节点对账（记录值 vs `ListObjects` 真实值）。
 
 ---
 
@@ -148,8 +149,8 @@ npm run preview
 | **不许把接口改成跨域调用** | 页面与接口必须同域：登录是 HttpOnly Cookie，且 `*.pages.dev` 子域无法配 `/api/*` 路由 |
 | **不要"顺手恢复" `vueDevTools()`** | `vite.config.ts` 里它是注释状态（原注释：排查 LINE 浏览器卡死），属未结兼容问题 |
 | **不许往 `release/` 贴产物、也不许给 build 加自动发布** | `release/` 现在只是占位；产物统一由 `dist/` 打包分发，混进仓库会让入库内容变成不可控的随机快照 |
-| **不许把接口侧密钥写进任何入库文件**（`APP_CONFIG` 里的 `backup.apiToken`，以及独立变量 `R2_ACCOUNT_ID` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY`） | 铁律六；真实值只放 Cloudflare 面板（R2 三项「变量」或「机密」均可，机密不回显更稳）或本机 `.dev.vars`，仓库里留空占位；缺失直传凭据时前端会自动退回 Worker 中转 |
-| **不许改接口侧的 R2 绑定名 `R2_DATABASE_BACKUP` / `R2_FILES`** | 接口代码按这两个名字取桶；改了上传与备份会同时失效（改桶请改 `bucket_name`，不要改 `binding`） |
+| **不许把接口侧密钥写进任何入库文件**（`tb_system` 的 `DATABASE_BACKUP.api_token`、`tb_storage_node` 的 `access_key_id` / `secret_access_key`） | 铁律六；真实值只放 D1 数据库（后台「系统配置 → 基础配置 / 云存储节点」维护），仓库里留空占位；节点凭据不完整时接口报「配置不完整」，前端自动退回 Worker 中转 |
+| **不再使用 Worker 的 R2 绑定** | 上传与备份统一走云存储节点（`tb_storage_node` + S3 API 预签名）；`wrangler.jsonc` 只保留 `D1_DATABASE` 绑定，不要重新加回 `r2_buckets` |
 
 ---
 
@@ -165,7 +166,7 @@ npm run preview
 **二级菜单 / 页内 TAB**
 
 现状：`/admin` 下 7 个平铺页（首页 / 文章 / 记事 / 分类 / 友链 / 系统配置 / 登录日志），**没有二级菜单**。
-「系统配置」是普通叶子页（`page/systemConfig/index.vue`），页内用 `el-segmented` 分段控件承载系统信息 / 修改密码 / 文件管理 / 数据管理——四个子页仍是原来的独立文件，由容器直接 `import` 后用 `<component :is>` 渲染，**不走子路由**。「系统信息」排第一位并作为默认页（进来先看空间够不够）。
+「系统配置」是普通叶子页（`page/systemConfig/index.vue`），页内用 `el-segmented` 分段控件承载系统信息 / 修改密码 / 基础配置 / 云存储节点 / 文件管理 / 数据管理——各子页仍是独立文件，由容器直接 `import` 后用 `<component :is>` 渲染，**不走子路由**。「系统信息」排第一位并作为默认页（进来先看空间够不够）。
 
 页内 TAB 的三条约定：
 
@@ -204,23 +205,26 @@ npm run preview
 |---|---|---|
 | `/admin/files/page` | POST | 列表 `{ content, total }`；`searchText` 同时匹配 `name` 与 `originalname` |
 | `/admin/files/detail` | POST | 详情 `{ result }` |
-| `/admin/files/upload` | POST | 中转上传（`multipart/form-data`，字段 `file` + `name`），受 Worker 请求体上限约束 |
-| `/admin/files/presign/init` `/part` `/complete` | POST | 分片直传三步；`init` 返回 `needUpload` / `uploadId` / `objectKey` / `partSize` / `totalParts`，**平铺返回**（不包 `result`） |
+| `/admin/files/upload` | POST | 中转上传（`multipart/form-data`，字段 `file` + `name` + `nodeId`），受 Worker 请求体上限约束 |
+| `/admin/files/presign/init` `/part` `/complete` | POST | 分片直传三步；`init` 返回 `needUpload` / `nodeId` / `uploadId` / `objectKey` / `partSize` / `totalParts`，**平铺返回**（不包 `result`） |
+| `/admin/storageNode/*` | GET/POST/PUT/DELETE | 云存储节点管理（`page` / `detail` / `options` / `test` / `usage` / `reconcile`） |
 | `/admin/files` | PUT | 改原始文件名（`id` + `originalname`），不动对象键 |
-| `/admin/files` `/multiple` | DELETE | 删除；请求体为数组时按批量。对象按 `apiURL` **引用计数**决定是否删 R2 对象 |
+| `/admin/files` `/multiple` | DELETE | 删除；请求体为数组时按批量。对象按 `node_id` + `apiURL` **引用计数**决定是否删节点对象 |
 
 > 这三个 presign 端点**保留平铺返回**，不要再套 `{ result }`：前端 `uploadFile` 直接读 `needUpload` / `uploadId`。
-> 返回里的 `apiURL` 是相对路径（`/{md5}.{ext}`），接口按接口侧 `APP_CONFIG.file.baseUrl` 补域名；**该字段没配时前端拿到的仍是相对路径**，页面会提示「未配置公开域名」。
+> 返回里的 `apiURL` 是相对路径（`/{md5}.{ext}`），接口按文件节点 `base_url` 补域名；**节点未配置公开访问域名时前端拿到的仍是相对路径**，页面会提示「未配置公开访问域名」。
+> 上传前由 `pickStorageNode()` 弹出节点选择框（`uploadTrigger` 整批选一次）；内容已存在时跨节点按 MD5+扩展名复用，不再上传。
 
 **数据库备份（`/admin/database`）**：
 
 | 端点 | 方法 | 说明 |
 |---|---|---|
-| `/admin/database` | POST | 立即备份；接口侧调 **Cloudflare 官方 D1 导出接口**（不再是 Worker 拼 SQL），产物存 R2 |
-| `/admin/database/download` | GET | 下载备份，参数 `id`；从私有桶取流转发，响应带 `Content-Disposition: <备份名>.sql` |
-| `/admin/database` `/multiple` | DELETE | 删除备份（同时删 R2 对象） |
+| `/admin/database` | POST | 立即备份；请求体带 `nodeId` 指定 `allow_backup=1` 的节点，接口侧调 **Cloudflare 官方 D1 导出接口**，产物存节点桶 |
+| `/admin/database/download` | GET | 下载备份，参数 `id`；Worker 经节点 S3 API 取流转发，响应带 `Content-Disposition: <备份名>.sql` |
+| `/admin/database` `/multiple` | DELETE | 删除备份（同时删节点对象） |
 
-> 备份失败会明确报「未配置数据库导出配置…」，需要接口侧 `APP_CONFIG` 的 `backup` 段（apiToken / accountId / databaseId）。
+> 备份前由 `pickStorageNode({ backupOnly: true })` 选择备份节点；备份失败会明确报「数据库备份配置缺失…」，需要 `tb_system` 的 `DATABASE_BACKUP` 配置（api_token / account_id / database_id）。
+> 列表含 `node_name`；`size` 新记录为数值（字节），旧记录可能是格式化字符串，前端展示做兼容。
 > **导出期间该 D1 会阻塞其他查询**（Cloudflare 官方限制），备份时前台可能短暂不可用。
 > 前端行按钮用 `code:'download'` + `options.api`，由 `c-table-action` 取 blob 并触发保存（详见 §6.3）。
 

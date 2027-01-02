@@ -150,7 +150,7 @@ export default function({ permission, pageData, gridRef, folderId, folders, load
         }
         const url = usableUrl(row)
         if (!url) {
-            ElMessage.warning('尚未配置 FILE_BASE_URL，接口只返回了相对路径')
+            ElMessage.warning('节点未配置公开访问域名，接口只返回了相对路径')
             return Promise.resolve(SILENT_SUCCESS)
         }
         copyText(url)
@@ -165,7 +165,7 @@ export default function({ permission, pageData, gridRef, folderId, folders, load
         }
         const url = usableUrl(row)
         if (!url) {
-            ElMessage.warning('尚未配置 FILE_BASE_URL，无法预览')
+            ElMessage.warning('节点未配置公开访问域名，无法预览')
             return Promise.resolve(SILENT_SUCCESS)
         }
         window.open(url, '_blank', 'noopener')
@@ -192,7 +192,7 @@ export default function({ permission, pageData, gridRef, folderId, folders, load
         }
         const url = usableUrl(row)
         if (!url) {
-            ElMessage.warning('尚未配置 FILE_BASE_URL，无法下载')
+            ElMessage.warning('节点未配置公开访问域名，无法下载')
             return Promise.resolve(SILENT_SUCCESS)
         }
         triggerDownload(url, row.originalname || row.name)
@@ -351,6 +351,18 @@ export default function({ permission, pageData, gridRef, folderId, folders, load
                     }
                     // 数据库里的 size_format 形如 10.08KB，数字与单位之间补一个空格更易读
                     return String(row.size_format || '').replace(/^([\d.]+)\s*([A-Za-z]+)$/, '$1 $2') || '-'
+                }
+            }
+        },
+        {
+            title: '存储节点',
+            field: 'node_name',
+            slots: {
+                default: ({ row }) => {
+                    if (row.isFolder) {
+                        return '-'
+                    }
+                    return row.node_name || '-'
                 }
             }
         },

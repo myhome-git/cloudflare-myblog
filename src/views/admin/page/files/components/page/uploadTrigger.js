@@ -9,6 +9,7 @@
 import { reactive, createApp } from 'vue'
 import { ElMessage } from 'element-plus'
 import { uploadFile, formatFileSize, extname } from '@/hooks/useUploadFile'
+import { pickStorageNode } from '@/hooks/useStorageNodePicker'
 import { ensureVxe } from '@/components/Table/ensureVxe'
 import api from './api'
 import { showConfirmDialog } from '@/components/Modal/src/confirmDialog'
@@ -32,9 +33,10 @@ function formatDuration(ms) {
  * @param {File} file 待上传文件
  * @param {number} folderId 目标文件夹 id
  * @param {HTMLElement|null} target 遮罩挂载容器
+ * @param {number} nodeId 云存储节点 id
  * @returns {Promise<number>} 成功上传返回 1，取消或关闭返回 0
  */
-function uploadSingleFile(file, folderId, target) {
+function uploadSingleFile(file, folderId, target, nodeId) {
     const totalBytes = file.size || 0
     const uiState = reactive({
         status: 'uploading',
@@ -102,6 +104,7 @@ function uploadSingleFile(file, folderId, target) {
         state.timer = setInterval(render, 500)
         try {
             await uploadFile(file, {
+                nodeId,
                 folderId,
                 shared: false,
                 signal: state.controller.signal,
@@ -226,9 +229,10 @@ export async function pickFolderFiles() {
  * @param {HTMLElement} [options.target] 上传遮罩的目标容器
  * @param {Function} [options.getRowPath] 列表行展示的相对路径
  * @param {Function} [options.prepareTasks] 可选准备阶段：返回带 folderId 的任务列表
+ * @param {number} [options.nodeId] 云存储节点 id
  * @returns {Promise<number>} 已成功上传的文件个数
  */
-function uploadBatch(files, { folderId = 0, target, getRowPath, prepareTasks, invalidMap, manualStart = false } = {}) {
+function uploadBatch(files, { folderId = 0, target, getRowPath, prepareTasks, invalidMap, manualStart = false, nodeId } = {}) {
     const uiState = reactive({
         phase: manualStart ? 'ready' : (prepareTasks ? 'preparing' : 'uploading'),
         rows: files.map((file, index) => {
@@ -370,6 +374,7 @@ function uploadBatch(files, { folderId = 0, target, getRowPath, prepareTasks, in
         state.controller = new AbortController()
         try {
             await uploadFile(task.file, {
+                nodeId,
                 folderId: task.folderId,
                 // 文件管理页上传不落 shared：按当前所在文件夹落点（根目录为 0）
                 shared: false,
@@ -698,11 +703,16 @@ export async function pickAndUpload({ folderId = 0, target } = {}) {
         }
         notifySkippedFiles(invalidTypeFiles, oversizedFiles, maxSize)
     }
+    // 选完文件后弹窗选择云存储节点（整批选一次）
+    const node = await pickStorageNode()
+    if (!node) {
+        return 0
+    }
     // 单文件走单文件遮罩；多文件复用列表遮罩
     if (validFiles.length === 1) {
-        return uploadSingleFile(validFiles[0], folderId, target)
+        return uploadSingleFile(validFiles[0], folderId, target, node.id)
     }
-    return uploadBatch(validFiles, { folderId, target })
+    return uploadBatch(validFiles, { folderId, target, nodeId: node.id })
 }
 
 /** 读取全部文件夹列表 */
@@ -785,10 +795,15 @@ export async function pickAndUploadFolder({ folderId = 0, target } = {}) {
         return 0
     }
     const { invalidTypeFiles, oversizedFiles, maxSize } = await validateFiles(selectedFiles)
+    const node = await pickStorageNode()
+    if (!node) {
+        return 0
+    }
 
     return uploadBatch(selectedFiles, {
         folderId,
         target,
+        nodeId: node.id,
         getRowPath: getRelativePath,
         invalidMap: buildInvalidMap(invalidTypeFiles, oversizedFiles, maxSize),
         manualStart: true,

@@ -9,7 +9,7 @@
         />
 
         <div class="tab-panel">
-            <!-- 五个子页各自是一次完整加载，用 KeepAlive 记住切走前的状态（列表页码、查询条件） -->
+            <!-- 子页各自是一次完整加载，用 KeepAlive 记住切走前的状态（列表页码、查询条件） -->
             <KeepAlive>
                 <component :is="currentTab.component" />
             </KeepAlive>
@@ -22,6 +22,7 @@ import { ref, computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PasswordPage from '../password/index.vue'
 import BaseConfigPage from '../baseConfig/index.vue'
+import StorageNodePage from '../storageNode/index.vue'
 import FilesPage from '../files/index.vue'
 import DatabasePage from '../database/index.vue'
 import SystemInfoPage from '../systemInfo/index.vue'
@@ -30,13 +31,14 @@ import SystemInfoPage from '../systemInfo/index.vue'
  * 子页清单
  *
  * 系统信息放在第一位：空间够不够是进来第一眼要看的；修改密码排第二（换密码是低频但着急的事），
- * 基础配置（tb_system 键值表）紧跟在修改密码右侧，其余两项是偶尔才动的维护。
+ * 基础配置（tb_system 键值表）与云存储节点紧跟在修改密码右侧，其余两项是偶尔才动的维护。
  * 这些页面本身仍是独立文件、独立请求，这里只负责把它们挂进同一个分段控件，不做任何逻辑改写。
  */
 const TABS = [
     { key: 'info', label: '系统信息', component: SystemInfoPage },
     { key: 'password', label: '修改密码', component: PasswordPage },
     { key: 'baseConfig', label: '基础配置', component: BaseConfigPage },
+    { key: 'storageNode', label: '云存储节点', component: StorageNodePage },
     { key: 'files', label: '文件管理', component: FilesPage },
     { key: 'database', label: '数据管理', component: DatabasePage }
 ]

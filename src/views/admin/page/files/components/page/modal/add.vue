@@ -38,6 +38,7 @@ const readonlyItems = [
     { label: '文件类型', prop: 'type' },
     { label: '文件大小', prop: 'size_format' },
     { label: 'md5', prop: 'md5' },
+    { label: '存储节点', prop: 'node_name' },
     { label: '存储路径', prop: 'path' },
     { label: '访问地址', prop: 'apiURL' },
     { label: '阅读次数', prop: 'readCount' }

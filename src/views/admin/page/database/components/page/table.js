@@ -1,6 +1,20 @@
 import useTableActions from '@/hooks/useTableActions'
 import useGrid from '@/hooks/useGrid'
+import { pickStorageNode } from '@/hooks/useStorageNodePicker'
+import { formatFileSize } from '@/hooks/useUploadFile'
 import api from './api'
+
+/**
+ * 备份大小展示：新记录是字节数，旧记录可能是格式化字符串（如 1.5MB）
+ * @param {*} value 记录里的 size
+ * @returns {string}
+ */
+function formatBackupSize(value) {
+    if (typeof value === 'string' && value.trim() !== '' && Number.isNaN(Number(value))) {
+        return value
+    }
+    return formatFileSize(Number(value) || 0)
+}
 
 export default function({ permission, pageData, gridRef }) {
     const tabKey = 'table'
@@ -48,7 +62,22 @@ export default function({ permission, pageData, gridRef }) {
         },
         {
             title: '大小',
-            field: 'size'
+            field: 'size',
+            slots: {
+                default({ row }) {
+                    return formatBackupSize(row.size)
+                }
+            }
+        },
+        {
+            title: '存储节点',
+            field: 'node_name',
+            align: 'left',
+            slots: {
+                default({ row }) {
+                    return row.node_name || '-'
+                }
+            }
         },
         {
             title: 'MD5',
@@ -75,12 +104,14 @@ export default function({ permission, pageData, gridRef }) {
             {
                 title: '备份数据库',
                 code: 'backup',
-                options: {
-                    confirmText: '确定要立即备份数据库吗？'
-                },
                 onClick() {
-                    return api.post().then(() => {
-                        reload()
+                    return pickStorageNode({ title: '选择备份节点', backupOnly: true }).then((node) => {
+                        if (!node) {
+                            return null
+                        }
+                        return api.post({ nodeId: node.id }).then(() => {
+                            reload()
+                        })
                     })
                 }
             },
