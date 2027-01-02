@@ -1,8 +1,22 @@
-import { defineComponent, h } from 'vue'
+import { defineComponent, h, type Component } from 'vue'
+import type { RouteRecordRaw } from 'vue-router'
 import { createUUID } from '@/utils/utils'
 
 // @ts-ignore
 const components = import.meta.glob('../views/**/*.vue')
+
+/** 路由配置项：JSON 里写的字段 + 构建期写入的 __fullPath / __name / component */
+interface RouteConfigRecord {
+    path: string
+    name?: string
+    source?: string
+    redirect?: string
+    meta?: Record<string, unknown>
+    component?: unknown
+    children?: RouteConfigRecord[]
+    __fullPath?: string
+    __name?: string
+}
 
 /**
  * 将路径补全为绝对路径（相对于 parentPath）
@@ -21,9 +35,9 @@ function toAbsolutePath(path: string, parentPath: string): string {
     return `${parentPath}/${path.replace(/^\/+/, '')}`.replace(/\/+$/, '')
 }
 
-function baseRouterBuild(list: any, parentPath: string = '') {
+function baseRouterBuild(list: RouteConfigRecord[], parentPath: string = ''): RouteRecordRaw[] {
     // eslint-disable-next-line max-statements
-    list.forEach((element: any) => {
+    list.forEach((element) => {
         try {
             const sourcePath = element.path
             if (parentPath) {
@@ -90,7 +104,7 @@ function baseRouterBuild(list: any, parentPath: string = '') {
                     // 使用异步函数返回组件，Vue Router 4 推荐直接使用 () => import(...) 形式
                     // 而非 defineAsyncComponent 包装，避免 Vue Router warning
                     element.component = async() => {
-                        const comp: any = await tempComponent()
+                        const comp = await tempComponent() as { default: Component }
                         const Page = comp.default
                         // 不直接修改原组件 name（多路由复用同一组件时会互相覆盖），
                         // 改为返回独立包装组件，用路由唯一 name 支持 KeepAlive include 匹配
@@ -111,6 +125,7 @@ function baseRouterBuild(list: any, parentPath: string = '') {
                         return import('../components/ComponentNotFound.vue').then((comp) => {
                             const ComponentNotFound = comp.default
                             ComponentNotFound.name = 'ComponentNotFound'
+                            // eslint-disable-next-line vue/one-component-per-file
                             return defineComponent({
                                 name: 'ComponentNotFound',
                                 render() {
@@ -130,7 +145,7 @@ function baseRouterBuild(list: any, parentPath: string = '') {
             debugger
         }
     })
-    return list
+    return list as unknown as RouteRecordRaw[]
 }
 
 export default baseRouterBuild

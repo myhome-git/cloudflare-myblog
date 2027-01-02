@@ -7,38 +7,59 @@ import { createApi } from '@/hooks/useApi'
  * 值归一化与「统一走 createApi 上传」两段与 DOM/模板无关。
  */
 
+/** el-upload 认的 file-list 项 */
+export interface UploadFileItem {
+    uid: string | number
+    name: string
+    url: string
+    status: 'success'
+}
+
 /** 已有值（单值 / 数组 / 对象）→ el-upload 的 file-list 结构 */
-export function normalizeValueToFiles(value: any): any[] {
+export function normalizeValueToFiles(value: unknown): UploadFileItem[] {
     if (Array.isArray(value)) {
-        return value.filter((v) => v).map((v, index) => fileFromValue(v, index))
+        return (value as unknown[]).filter((v) => v).map((v, index) => fileFromValue(v, index))
     }
     if (typeof value === 'string' && value) {
         return [fileFromValue(value, 0)]
     }
-    if (value && typeof value === 'object' && value.url) {
+    if (value && typeof value === 'object' && 'url' in value && value.url) {
         return [fileFromValue(value, 0)]
     }
     return []
 }
 
 /** 单条已有值 → file 对象（el-upload 认 name / url / uid / status） */
-export function fileFromValue(value: any, index: number): any {
-    const url = typeof value === 'string' ? value : (value.url || value)
+export function fileFromValue(value: unknown, index: number): UploadFileItem {
+    const source = (value && typeof value === 'object' ? value : {}) as {
+        url?: string
+        name?: string
+        uid?: string | number
+    }
+    const url = typeof value === 'string' ? value : String(source.url || value)
     const name = typeof value === 'string'
         ? (url.split('/').pop() || url)
-        : (value.name || url)
+        : String(source.name || url)
     return {
-        uid: typeof value === 'object' && value.uid ? value.uid : `existing-${index}`,
+        uid: source.uid ? source.uid : `existing-${index}`,
         name,
         url,
         status: 'success'
     }
 }
 
+export interface UploadFormItem {
+    options?: {
+        action?: string
+        onBeforeUpload?: (file: File) => unknown
+    }
+    onUploadSuccess?: (result: unknown) => unknown
+}
+
 export interface UploadAndNotifyOptions {
-    item: any
-    file: any
-    emit: (event: 'update:value', value: any) => void
+    item: UploadFormItem
+    file: File
+    emit: (event: 'update:value', value: unknown) => void
 }
 
 /**

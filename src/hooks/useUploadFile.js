@@ -81,14 +81,15 @@ export function formatCapacity(bytes) {
     if (value <= 0) {
         return '0 GB'
     }
-    if (value >= 1e9) {
-        return `${(value / 1e9).toFixed(2)} GB`
+    const k = 1024
+    if (value >= k ** 3) {
+        return `${(value / k ** 3).toFixed(2)} GB`
     }
-    if (value >= 1e6) {
-        return `${(value / 1e6).toFixed(2)} MB`
+    if (value >= k ** 2) {
+        return `${(value / k ** 2).toFixed(2)} MB`
     }
-    if (value >= 1e3) {
-        return `${(value / 1e3).toFixed(2)} KB`
+    if (value >= k) {
+        return `${(value / k).toFixed(2)} KB`
     }
     return `${value} B`
 }

@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref, computed, watch, nextTick } from 'vue'
-import type { RouteLocationNormalized } from 'vue-router'
+import type { RouteLocationNormalized, LocationQuery, RouteParams, RouteMeta } from 'vue-router'
 import router from '@/router'
 import useStorage from '@/hooks/useStorage'
 
@@ -10,9 +10,9 @@ export interface TagView extends Partial<RouteLocationNormalized> {
   name?: string
   path: string
   fullPath?: string
-  query?: Record<string, any>
-  params?: Record<string, any>
-  meta?: Record<string, any>
+  query?: LocationQuery
+  params?: RouteParams
+  meta?: RouteMeta
 }
 
 /** 从路由表中查找第一个 fix 标签页 */
@@ -209,7 +209,7 @@ export const useTagsViewStore = defineStore('tagsView', () => {
         }
         visitedViews.value.push({
             ...view,
-            title: view.title || view.meta?.title || view.name || '未命名'
+            title: view.title || (view.meta?.title as string) || view.name || '未命名'
         })
     }
 

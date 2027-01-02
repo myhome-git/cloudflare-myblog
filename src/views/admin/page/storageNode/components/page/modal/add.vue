@@ -30,15 +30,14 @@
             <el-input v-model="formData.base_url" placeholder="如 https://files.example.com（不带结尾斜杠）" />
         </el-form-item>
         <el-form-item label="容量上限">
-            <el-input-number
-                v-model="formData.disk_gb"
-                :min="0"
-                :max="99999"
-                :precision="2"
-                :step="1"
-                controls-position="right"
-            />
-            <span class="field-tip">GB，十进制口径；0 表示不限容量</span>
+            <div class="disk-size-field">
+                <el-input
+                    v-model="formData.disk_size"
+                    placeholder="字节数，0 表示不限容量"
+                    @input="onDiskSizeInput"
+                />
+                <span class="field-tip">{{ diskSizeText }}</span>
+            </div>
         </el-form-item>
         <el-form-item label="允许备份">
             <el-switch v-model="formData.allow_backup" />
@@ -72,6 +71,7 @@
 import { reactive, ref, computed } from 'vue'
 import api from '../api'
 import { initModal } from '@/hooks/useModal'
+import { formatCapacity } from '@/hooks/useUploadFile'
 
 const props = defineProps({
     status: {
@@ -96,7 +96,7 @@ const formData = reactive({
     secret_access_key: '',
     bucket_name: props.data.bucket_name || '',
     base_url: props.data.base_url || '',
-    disk_gb: Math.round((Number(props.data.disk_size) || 0) / 1e9 * 100) / 100,
+    disk_size: String(Math.round(Number(props.data.disk_size) || 0)),
     allow_backup: Number(props.data.allow_backup) === 1,
     sort: Number(props.data.sort) || 0,
     status: props.data.status === undefined ? 1 : Number(props.data.status),
@@ -106,6 +106,18 @@ const formData = reactive({
 const rules = {
     name: [{ required: true, message: '请输入节点名称', trigger: 'blur' }]
 }
+
+/** 容量只允许输入数字（字节数） */
+function onDiskSizeInput(value) {
+    formData.disk_size = String(value).replace(/\D/g, '')
+}
+
+/** 右侧容量提示：按十进制自适应 B / KB / MB / GB（保留 2 位小数）；0 表示不限容量 */
+const diskSizeText = computed(() => {
+    const bytes = Number(formData.disk_size) || 0
+    if (bytes <= 0) { return '不限容量' }
+    return `转换后为：${formatCapacity(bytes)}`
+})
 
 initModal({
     confirmDisabled() {
@@ -122,7 +134,7 @@ initModal({
                 secret_access_key: formData.secret_access_key,
                 bucket_name: formData.bucket_name,
                 base_url: formData.base_url,
-                disk_size: Math.round(Number(formData.disk_gb || 0) * 1e9),
+                disk_size: Math.round(Number(formData.disk_size) || 0),
                 allow_backup: formData.allow_backup ? 1 : 0,
                 sort: formData.sort,
                 status: formData.status,
@@ -137,6 +149,17 @@ initModal({
 <style scoped>
 .node-form {
     padding: 8px 12px 0 0;
+}
+
+.disk-size-field {
+    display: flex;
+    align-items: center;
+    width: 100%;
+}
+
+.disk-size-field .el-input {
+    width: 220px;
+    flex: none;
 }
 
 .field-tip {

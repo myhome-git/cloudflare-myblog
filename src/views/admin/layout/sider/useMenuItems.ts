@@ -1,12 +1,23 @@
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, reactive, ref, watch, type Component } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { resolveElementIcon } from '@/utils/elementIcons'
 
 export interface SideMenuItem {
     key: string
     label: string
-    icon: any
+    icon: Component | null
     children?: SideMenuItem[]
+}
+
+/** 路由配置项：路由表实际挂载的字段（含构建期写入的 __fullPath / __name） */
+interface MenuRouteRecord {
+    path?: string
+    name?: string | symbol
+    display?: boolean
+    icon?: string
+    children?: MenuRouteRecord[]
+    __fullPath?: string
+    __name?: string
 }
 
 /**
@@ -23,9 +34,9 @@ export default function useMenuItems(collapsed: () => boolean) {
     const route = useRoute()
 
     /** 递归构建菜单项；子项全被过滤掉时，父项降级为普通菜单项 */
-    function buildMenu(list: any[] = []): SideMenuItem[] {
+    function buildMenu(list: MenuRouteRecord[] = []): SideMenuItem[] {
         const out: SideMenuItem[] = []
-        list.forEach((element: any) => {
+        list.forEach((element) => {
             if (!element || element.display === false) { return }
             const children = element.children ? buildMenu(element.children) : []
             // eslint-disable-next-line no-underscore-dangle
@@ -40,8 +51,8 @@ export default function useMenuItems(collapsed: () => boolean) {
     }
 
     /** 只保留 /admin 的直接子路由 */
-    function collectAdminChildren(list: readonly any[]): any[] {
-        const admin = (list || []).find((item: any) => item.path === '/admin')
+    function collectAdminChildren(list: readonly MenuRouteRecord[]): MenuRouteRecord[] {
+        const admin = (list || []).find((item) => item.path === '/admin')
         if (!admin) { return [] }
         if (Array.isArray(admin.children) && admin.children.length > 0) {
             return admin.children.slice()

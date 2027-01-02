@@ -69,7 +69,10 @@ export function resolveElementIcon(name?: string | null): Component | null {
      * 一起包成 Proxy，触发 Vue 告警「Component was made a reactive object」。
      */
     const icon = markRaw(defineAsyncComponent(() =>
-        import('@element-plus/icons-vue').then((mod: any) => mod[elementName] || mod.Menu)
+        import('@element-plus/icons-vue').then((mod) => {
+            const icons = mod as unknown as Record<string, Component>
+            return icons[elementName] || mod.Menu
+        })
     ))
     cache.set(elementName, icon)
     return icon

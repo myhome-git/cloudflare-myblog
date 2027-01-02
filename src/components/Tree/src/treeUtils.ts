@@ -11,7 +11,7 @@ export interface TreeNode {
     title?: string
     children?: TreeNode[]
     disabled?: boolean
-    [key: string]: any
+    [key: string]: unknown
 }
 
 /**
@@ -55,12 +55,12 @@ export function flatten(nodes: TreeNode[], out: TreeNode[] = []): TreeNode[] {
 }
 
 /** 按唯一键在节点列表里反查节点（找不到返回 undefined） */
-export function findByKey(list: TreeNode[], keyField: string, key: any): TreeNode | undefined {
+export function findByKey(list: TreeNode[], keyField: string, key: unknown): TreeNode | undefined {
     return list.find((n) => n[keyField] === key)
 }
 
 /** 按唯一键从树中删除节点（递归，返回是否删到） */
-export function removeByKey(list: TreeNode[], keyField: string, key: any): boolean {
+export function removeByKey(list: TreeNode[], keyField: string, key: unknown): boolean {
     const idx = list.findIndex((n) => n[keyField] === key)
     if (idx > -1) {
         list.splice(idx, 1)

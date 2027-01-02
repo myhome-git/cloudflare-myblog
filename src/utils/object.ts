@@ -2,7 +2,7 @@
 /**
  * 判断对象类型
  */
-export const getType = (obj: any) => {
+export const getType = (obj: unknown) => {
     // Object,Array,Date,RegExp,Function,Null,Undefined,Number,String,Boolean
     return Object.prototype.toString.call(obj).slice(8, -1)
 }

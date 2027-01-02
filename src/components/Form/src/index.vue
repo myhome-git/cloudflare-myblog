@@ -157,7 +157,7 @@ const rules = computed(() =>{
 })
 
 const formRef = props.formRef || ref(null)
-const formContainerRef = ref(null)
+const formContainerRef = ref<HTMLElement | null>(null)
 const { aFormItemSpan, loadingMask } = useFormResize(formContainerRef)
 
 // 将按钮插槽作为表单项加入 items，参与同一套布局

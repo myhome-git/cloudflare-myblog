@@ -57,6 +57,7 @@
 import { ref, onMounted } from 'vue'
 import CardShell from '@/components/CardShell/src/index.vue'
 import { createApi } from '@/hooks/useApi'
+import { formatCapacity } from '@/hooks/useUploadFile'
 
 const props = defineProps({
     title: {
@@ -77,23 +78,6 @@ const api = createApi({
 const loading = ref(true)
 const nodes = ref([])
 const selectedId = ref(null)
-
-function formatCapacity(bytes) {
-    const value = Number(bytes) || 0
-    if (value <= 0) {
-        return '0 GB'
-    }
-    if (value >= 1e9) {
-        return `${(value / 1e9).toFixed(2)} GB`
-    }
-    if (value >= 1e6) {
-        return `${(value / 1e6).toFixed(2)} MB`
-    }
-    if (value >= 1e3) {
-        return `${(value / 1e3).toFixed(2)} KB`
-    }
-    return `${value} B`
-}
 
 function isFull(node) {
     const usage = node?.usage || {}

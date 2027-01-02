@@ -1,16 +1,17 @@
 import { ref, onMounted, onUnmounted, unref } from 'vue'
+import type { MaybeRef } from 'vue'
 
 /**
  * 表单栅格自适应
  *
  * 按容器宽度决定每个表单项占几列（24 栅格制），容器尺寸变化时重算。
  */
-export default function useFormResize(containerRef: any) {
+export default function useFormResize(containerRef: MaybeRef<HTMLElement | null>) {
     const aFormItemSpan = ref(24)
     const loadingMask = ref(false)
 
     let resizeObserver: ResizeObserver | null = null
-    let timer: any = null
+    let timer: ReturnType<typeof setTimeout> | null = null
     let measured = false
 
     const breakpoints = [
@@ -27,7 +28,7 @@ export default function useFormResize(containerRef: any) {
         return true
     }
 
-    function calcItemSpan(entries: any[]) {
+    function calcItemSpan(entries: ResizeObserverEntry[]) {
         let updated = false
         for (const entry of entries) {
             if (calcSpanByWidth(entry.contentRect.width)) { updated = true }
@@ -35,7 +36,7 @@ export default function useFormResize(containerRef: any) {
         return updated
     }
 
-    const debouncedResizeHandler = (entries: any[]) => {
+    const debouncedResizeHandler = (entries: ResizeObserverEntry[]) => {
         if (timer) { clearTimeout(timer) }
         loadingMask.value = false
         const apply = () => {

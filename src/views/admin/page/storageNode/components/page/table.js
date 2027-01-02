@@ -83,11 +83,6 @@ export default function({ permission, pageData, gridRef }) {
             align: 'left'
         },
         {
-            title: '账户 ID',
-            field: 'account_id',
-            align: 'left'
-        },
-        {
             title: '存储桶',
             field: 'bucket_name',
             align: 'left'
