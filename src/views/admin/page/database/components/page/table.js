@@ -107,7 +107,8 @@ export default function({ permission, pageData, gridRef }) {
                 onClick() {
                     return pickStorageNode({ title: '选择备份节点', backupOnly: true }).then((node) => {
                         if (!node) {
-                            return null
+                            // 取消选择节点：不弹「操作成功」
+                            return { _isShowMessage: false }
                         }
                         return api.post({ nodeId: node.id }).then(() => {
                             reload()

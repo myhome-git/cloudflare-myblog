@@ -129,6 +129,8 @@ onMounted(async() => {
 }
 
 .node-panel {
+    /* 覆盖 CardShell 的 flex: 1，否则会被遮罩层 flex 拉伸成整屏宽 */
+    flex: none;
     width: min(460px, calc(100vw - 32px));
 }
 
