@@ -1,6 +1,7 @@
 import useTable from './table'
 import useForm from './form'
 import { reactive } from 'vue'
+import { loadStorageNodes } from '@/hooks/useStorageNodePicker'
 
 export default function({ gridRef }) {
     // 备份是本页特有的工具栏动作，权限位一起放开
@@ -9,6 +10,9 @@ export default function({ gridRef }) {
         download: true,
         remove: true
     }
+
+    // 页面初始化时拉取一次云存储节点选项，备份弹窗只接收缓存结果
+    loadStorageNodes(true)
 
     const pageData = reactive({})
     const formConfig = useForm()

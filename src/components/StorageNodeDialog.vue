@@ -5,8 +5,14 @@
                 <div class="node-head">
                     {{ title }}
                 </div>
-                <div v-if="!nodes.length" class="node-tip">
-                    暂无可用的云存储节点，请先在后台「云存储节点」中添加并启用节点
+                <div v-if="loading" class="node-tip">
+                    正在获取云存储节点...
+                </div>
+                <div v-else-if="errorMessage" class="node-tip node-error">
+                    {{ errorMessage }}
+                </div>
+                <div v-else-if="!nodes.length" class="node-tip">
+                    {{ emptyText }}
                 </div>
                 <div v-else class="node-list">
                     <label
@@ -33,17 +39,24 @@
                     </label>
                 </div>
                 <div class="node-actions">
-                    <button type="button" class="node-btn" @click="emit('cancel')">
-                        取消
-                    </button>
-                    <button
-                        type="button"
-                        class="node-btn node-btn--primary"
-                        :disabled="!selectedId"
-                        @click="onConfirm"
-                    >
-                        确定
-                    </button>
+                    <template v-if="!loading && errorMessage">
+                        <button type="button" class="node-btn node-btn--primary" @click="emit('retry')">
+                            重试
+                        </button>
+                    </template>
+                    <template v-else>
+                        <button type="button" class="node-btn" @click="emit('cancel')">
+                            取消
+                        </button>
+                        <button
+                            type="button"
+                            class="node-btn node-btn--primary"
+                            :disabled="!selectedId"
+                            @click="onConfirm"
+                        >
+                            确定
+                        </button>
+                    </template>
                 </div>
             </div>
         </CardShell>
@@ -51,9 +64,8 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, watch } from 'vue'
 import CardShell from '@/components/CardShell/src/index.vue'
-import { createApi } from '@/hooks/useApi'
 import { formatCapacity } from '@/hooks/useUploadFile'
 
 const props = defineProps({
@@ -64,17 +76,29 @@ const props = defineProps({
     backupOnly: {
         type: Boolean,
         default: false
+    },
+    loading: {
+        type: Boolean,
+        default: false
+    },
+    errorMessage: {
+        type: String,
+        default: ''
+    },
+    nodes: {
+        type: Array,
+        default: () => []
     }
 })
-const emit = defineEmits(['confirm', 'cancel'])
+const emit = defineEmits(['confirm', 'cancel', 'retry'])
 
-const api = createApi({
-    options: { url: '/admin/storageNode/options', method: 'get' }
-})
-
-const loading = ref(true)
-const nodes = ref([])
 const selectedId = ref(null)
+
+const emptyText = computed(() => (
+    props.backupOnly
+        ? '暂无可用的备份节点，请先在后台「云存储节点」中开启节点的「允许备份」并启用节点'
+        : '暂无可用的文件节点，请先在后台「云存储节点」中添加并启用节点'
+))
 
 function isFull(node) {
     const usage = node?.usage || {}
@@ -93,28 +117,17 @@ function usageText(node) {
 }
 
 function onConfirm() {
-    const node = nodes.value.find((item) => Number(item.id) === Number(selectedId.value))
+    const node = props.nodes.find((item) => Number(item.id) === Number(selectedId.value))
     if (node) {
         emit('confirm', node)
     }
 }
 
-onMounted(async() => {
-    try {
-        const res = await api.options(null, { _isShowMessage: false })
-        const list = res?.result || []
-        // 备份节点（allow_backup）只用于备份，上传文件时只列普通文件节点
-        nodes.value = props.backupOnly
-            ? list.filter((item) => item.allow_backup)
-            : list.filter((item) => !item.allow_backup)
-        const firstAvailable = nodes.value.find((item) => !isFull(item))
-        selectedId.value = firstAvailable ? Number(firstAvailable.id) : null
-    } catch {
-        nodes.value = []
-    } finally {
-        loading.value = false
-    }
-})
+// 列表返回（或重试后）默认选中第一个未满节点
+watch(() => props.nodes, (list) => {
+    const firstAvailable = list.find((item) => !isFull(item))
+    selectedId.value = firstAvailable ? Number(firstAvailable.id) : null
+}, { immediate: true })
 </script>
 
 <style scoped>
@@ -149,6 +162,10 @@ onMounted(async() => {
     padding: 16px 0;
     font-size: 13px;
     color: var(--app-text-dim, rgba(0, 0, 0, 0.55));
+}
+
+.node-error {
+    color: var(--app-danger, #e5484d);
 }
 
 .node-list {

@@ -3,6 +3,7 @@ import useTable from './table'
 import useForm from './form'
 import api from './api'
 import { loadUploadConfig } from './uploadTrigger'
+import { loadStorageNodes } from '@/hooks/useStorageNodePicker'
 
 export default function({ gridRef }) {
     const permission = {
@@ -84,6 +85,8 @@ export default function({ gridRef }) {
     loadFolders()
     // 页面初始化（含标签页刷新）时重新拉取一次上传配置，供后续文件类型预检测复用
     loadUploadConfig(true)
+    // 页面初始化时拉取一次云存储节点选项，上传弹窗只接收缓存结果
+    loadStorageNodes(true)
 
     const defaultTable = useTable({
         permission,
