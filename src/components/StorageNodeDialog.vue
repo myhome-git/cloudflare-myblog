@@ -5,10 +5,7 @@
                 <div class="node-head">
                     {{ title }}
                 </div>
-                <div v-if="loading" class="node-tip">
-                    正在加载节点列表…
-                </div>
-                <div v-else-if="!nodes.length" class="node-tip">
+                <div v-if="!nodes.length" class="node-tip">
                     暂无可用的云存储节点，请先在后台「云存储节点」中添加并启用节点
                 </div>
                 <div v-else class="node-list">
@@ -106,7 +103,10 @@ onMounted(async() => {
     try {
         const res = await api.options(null, { _isShowMessage: false })
         const list = res?.result || []
-        nodes.value = props.backupOnly ? list.filter((item) => item.allow_backup) : list
+        // 备份节点（allow_backup）只用于备份，上传文件时只列普通文件节点
+        nodes.value = props.backupOnly
+            ? list.filter((item) => item.allow_backup)
+            : list.filter((item) => !item.allow_backup)
         const firstAvailable = nodes.value.find((item) => !isFull(item))
         selectedId.value = firstAvailable ? Number(firstAvailable.id) : null
     } catch {

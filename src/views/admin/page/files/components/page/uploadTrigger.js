@@ -704,7 +704,7 @@ export async function pickAndUpload({ folderId = 0, target } = {}) {
         notifySkippedFiles(invalidTypeFiles, oversizedFiles, maxSize)
     }
     // 选完文件后弹窗选择云存储节点（整批选一次）
-    const node = await pickStorageNode()
+    const node = await pickStorageNode({ autoSingle: true })
     if (!node) {
         return 0
     }
@@ -795,7 +795,7 @@ export async function pickAndUploadFolder({ folderId = 0, target } = {}) {
         return 0
     }
     const { invalidTypeFiles, oversizedFiles, maxSize } = await validateFiles(selectedFiles)
-    const node = await pickStorageNode()
+    const node = await pickStorageNode({ autoSingle: true })
     if (!node) {
         return 0
     }
