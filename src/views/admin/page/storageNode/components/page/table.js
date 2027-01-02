@@ -16,33 +16,6 @@ export default function({ permission, pageData, gridRef }) {
         permission,
         actions: [
             {
-                title: '测试连接',
-                code: 'test',
-                onClick(row) {
-                    return api.test({ id: row.id }).then((res) => {
-                        const result = res?.result || {}
-                        ElMessage.success(`连接成功：桶内已有 ${result.objects || 0} 个对象`)
-                    }).catch(() => {})
-                }
-            },
-            {
-                title: '对账',
-                code: 'reconcile',
-                onClick(row) {
-                    return api.reconcile({ id: row.id }).then((res) => {
-                        const result = res?.result || {}
-                        const record = result.record || {}
-                        const real = result.real || {}
-                        ElMessage({
-                            message: `「${result.nodeName}」记录值 ${formatCapacity(record.bytes)}（${record.objects} 个对象），`
-                                + `真实值 ${formatCapacity(real.bytes)}（${real.objects} 个对象）`,
-                            duration: 6000,
-                            showClose: true
-                        })
-                    }).catch(() => {})
-                }
-            },
-            {
                 title: '编辑',
                 code: 'edit',
                 onClick(row) {
@@ -80,7 +53,30 @@ export default function({ permission, pageData, gridRef }) {
         {
             title: '节点名称',
             field: 'name',
-            align: 'left'
+            align: 'left',
+            slots: {
+                default({ row }) {
+                    const isDefault = Number(row.is_default) === 1
+                    return h('div', { style: { position: 'relative', display: 'flex', alignItems: 'center', width: '100%', boxSizing: 'border-box', paddingRight: '36px' } }, [
+                        h('span', {}, row.name),
+                        isDefault
+                            ? h('span', {
+                                style: {
+                                    position: 'absolute',
+                                    top: '0',
+                                    right: '0',
+                                    padding: '0 5px',
+                                    fontSize: '11px',
+                                    lineHeight: '16px',
+                                    borderRadius: '8px',
+                                    background: 'var(--el-color-primary, #409eff)',
+                                    color: '#fff'
+                                }
+                            }, '默认')
+                            : null
+                    ])
+                }
+            }
         },
         {
             title: '存储桶',
@@ -103,15 +99,13 @@ export default function({ permission, pageData, gridRef }) {
                         ? `${formatCapacity(usage.used)} / ${formatCapacity(usage.max)}`
                         : `${formatCapacity(usage.used)}（不限）`
                     const children = [h('div', { style: { fontSize: '12px', lineHeight: '1.4' } }, text)]
-                    if (usage.limited) {
-                        children.push(h(resolveComponent('el-progress'), {
-                            percentage: usage.percent || 0,
-                            strokeWidth: 6,
-                            showText: false,
-                            status: (usage.percent || 0) >= 90 ? 'exception' : undefined,
-                            style: { marginTop: '4px' }
-                        }))
-                    }
+                    children.push(h(resolveComponent('el-progress'), {
+                        percentage: usage.limited ? (usage.percent || 0) : 0,
+                        strokeWidth: 6,
+                        showText: false,
+                        status: usage.limited && (usage.percent || 0) >= 90 ? 'exception' : undefined,
+                        style: { marginTop: '4px' }
+                    }))
                     return h('div', children)
                 }
             }
@@ -162,6 +156,50 @@ export default function({ permission, pageData, gridRef }) {
         tabKey,
         permission,
         actions: [
+            {
+                title: '测试连接',
+                code: 'test',
+                position: 'left',
+                options: {
+                    disabled() {
+                        return unref(checkboxData).length < 1
+                    }
+                },
+                onClick() {
+                    const rows = unref(checkboxData)
+                    return Promise.all(rows.map((row) => api.test({ id: row.id }))).then((list) => {
+                        const objects = list.reduce((sum, res) => sum + (Number(res?.result?.objects) || 0), 0)
+                        ElMessage.success(`连接成功：${rows.length} 个节点，共 ${objects} 个对象`)
+                    }).catch(() => {})
+                }
+            },
+            {
+                title: '对账',
+                code: 'reconcile',
+                position: 'left',
+                options: {
+                    disabled() {
+                        return unref(checkboxData).length < 1
+                    }
+                },
+                onClick() {
+                    const rows = unref(checkboxData)
+                    return Promise.all(rows.map((row) => api.reconcile({ id: row.id }))).then((list) => {
+                        const lines = list.map((res) => {
+                            const result = res?.result || {}
+                            const record = result.record || {}
+                            const real = result.real || {}
+                            return `「${result.nodeName}」记录值 ${formatCapacity(record.bytes)}（${record.objects} 个对象），`
+                                + `真实值 ${formatCapacity(real.bytes)}（${real.objects} 个对象）`
+                        })
+                        ElMessage({
+                            message: lines.join('；'),
+                            duration: 6000,
+                            showClose: true
+                        })
+                    }).catch(() => {})
+                }
+            },
             {
                 title: '新增节点',
                 code: 'add',

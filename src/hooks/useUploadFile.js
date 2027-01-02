@@ -220,7 +220,7 @@ export async function uploadFile(file, { nodeId, onProgress, folderId, shared, s
 
     let targetNodeId = nodeId
     if (!targetNodeId) {
-        const node = await pickStorageNode({ autoSingle: true })
+        const node = await pickStorageNode({ autoDefault: true })
         if (!node) {
             throw new Error('未选择云存储节点')
         }

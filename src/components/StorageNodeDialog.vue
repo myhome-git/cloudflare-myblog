@@ -36,6 +36,7 @@
                                 {{ usageText(node) }}
                             </div>
                         </div>
+                        <span v-if="Number(node.is_default) === 1" class="node-default-badge">默认</span>
                     </label>
                 </div>
                 <div class="node-actions">
@@ -123,9 +124,10 @@ function onConfirm() {
     }
 }
 
-// 列表返回（或重试后）默认选中第一个未满节点
+// 列表返回（或重试后）优先选中默认节点，其次第一个未满节点
 watch(() => props.nodes, (list) => {
-    const firstAvailable = list.find((item) => !isFull(item))
+    const defaultNode = list.find((item) => Number(item.is_default) === 1 && !isFull(item))
+    const firstAvailable = defaultNode || list.find((item) => !isFull(item))
     selectedId.value = firstAvailable ? Number(firstAvailable.id) : null
 }, { immediate: true })
 </script>
@@ -178,6 +180,7 @@ watch(() => props.nodes, (list) => {
 }
 
 .node-item {
+    position: relative;
     display: flex;
     align-items: flex-start;
     gap: 10px;
@@ -187,6 +190,19 @@ watch(() => props.nodes, (list) => {
     background: var(--app-surface, #fff);
     cursor: pointer;
     transition: all 0.2s;
+}
+
+.node-default-badge {
+    position: absolute;
+    top: 0;
+    right: 0;
+    padding: 0 8px;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 20px;
+    border-radius: 0 7px 0 8px;
+    background: var(--el-color-primary, #409eff);
+    color: #fff;
 }
 
 .node-item.is-active {
@@ -206,6 +222,7 @@ watch(() => props.nodes, (list) => {
 .node-info {
     min-width: 0;
     flex: 1;
+    padding-right: 48px;
 }
 
 .node-name {

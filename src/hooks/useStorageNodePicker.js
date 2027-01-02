@@ -73,21 +73,30 @@ function candidates(backupOnly) {
  * @param {string} [options.title] 弹窗标题
  * @param {boolean} [options.backupOnly] true 只显示开启 allow_backup 的备份节点；false（默认）只显示非备份的文件节点
  * @param {boolean} [options.autoSingle] 只有一个可选节点时直接返回该节点，不弹选择框
+ * @param {boolean} [options.autoDefault] 存在可用默认节点时直接返回默认节点，不弹选择框
  * @returns {Promise<object|null>} 选中的节点，取消返回 null
  */
-export async function pickStorageNode({ title = '选择云存储节点', backupOnly = false, autoSingle = false } = {}) {
+export async function pickStorageNode({ title = '选择云存储节点', backupOnly = false, autoSingle = false, autoDefault = false } = {}) {
     // 页面模块初始化时已预取；未加载过（如编辑器内上传）时这里补拉一次
     if (!state.loaded && !state.loading) {
         loadStorageNodes()
     }
 
-    if (autoSingle) {
+    if (autoDefault || autoSingle) {
         if (state.loading) {
             await loadStorageNodes()
         }
         const list = candidates(backupOnly)
-        if (!state.errorMessage && list.length === 1 && !isFull(list[0])) {
-            return list[0]
+        if (!state.errorMessage) {
+            if (autoDefault) {
+                const defaultNode = list.find((item) => Number(item.is_default) === 1 && !isFull(item))
+                if (defaultNode) {
+                    return defaultNode
+                }
+            }
+            if (autoSingle && list.length === 1 && !isFull(list[0])) {
+                return list[0]
+            }
         }
     }
 

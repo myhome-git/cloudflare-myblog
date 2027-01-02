@@ -42,6 +42,9 @@
         <el-form-item label="允许备份">
             <el-switch v-model="formData.allow_backup" />
         </el-form-item>
+        <el-form-item label="设置为默认">
+            <el-switch v-model="formData.is_default" />
+        </el-form-item>
         <el-form-item label="排序">
             <el-input-number
                 v-model="formData.sort"
@@ -93,11 +96,12 @@ const formData = reactive({
     name: props.data.name || '',
     account_id: props.data.account_id || '',
     access_key_id: props.data.access_key_id || '',
-    secret_access_key: '',
+    secret_access_key: props.data.secret_access_key || '',
     bucket_name: props.data.bucket_name || '',
     base_url: props.data.base_url || '',
     disk_size: String(Math.round(Number(props.data.disk_size) || 0)),
     allow_backup: Number(props.data.allow_backup) === 1,
+    is_default: Number(props.data.is_default) === 1,
     sort: Number(props.data.sort) || 0,
     status: props.data.status === undefined ? 1 : Number(props.data.status),
     remark: props.data.remark || ''
@@ -136,6 +140,7 @@ initModal({
                 base_url: formData.base_url,
                 disk_size: Math.round(Number(formData.disk_size) || 0),
                 allow_backup: formData.allow_backup ? 1 : 0,
+                is_default: formData.is_default ? 1 : 0,
                 sort: formData.sort,
                 status: formData.status,
                 remark: formData.remark
