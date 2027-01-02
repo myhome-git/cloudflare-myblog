@@ -1,8 +1,56 @@
 import useTableActions from '@/hooks/useTableActions'
 import useGrid from '@/hooks/useGrid'
+import { createApp, h, reactive } from 'vue'
 import { pickStorageNode } from '@/hooks/useStorageNodePicker'
 import { formatFileSize } from '@/hooks/useUploadFile'
+import DownloadMask from './DownloadMask.vue'
 import api from './api'
+
+/** 下载进度遮罩状态 */
+const downloadState = reactive({
+    name: '',
+    percent: 0,
+    sizeText: '',
+    total: 0
+})
+let downloadMaskApp = null
+let downloadMaskEl = null
+
+/** 打开下载进度遮罩 */
+function openDownloadMask(row) {
+    downloadState.name = `${row.name}.sql`
+    downloadState.percent = 0
+    downloadState.total = Number(row.size) || 0
+    downloadState.sizeText = downloadState.total > 0
+        ? `0 B / ${formatFileSize(downloadState.total)}`
+        : '--'
+    if (!downloadMaskApp) {
+        downloadMaskEl = document.createElement('div')
+        document.body.appendChild(downloadMaskEl)
+        downloadMaskApp = createApp({ render: () => h(DownloadMask, { state: downloadState }) })
+        downloadMaskApp.mount(downloadMaskEl)
+    }
+}
+
+/** 关闭下载进度遮罩 */
+function closeDownloadMask() {
+    if (downloadMaskApp) {
+        downloadMaskApp.unmount()
+        downloadMaskApp = null
+    }
+    downloadMaskEl?.remove()
+    downloadMaskEl = null
+}
+
+/** 更新下载进度（axios onDownloadProgress 回调） */
+function updateDownloadProgress(event) {
+    const loaded = Number(event.loaded) || 0
+    const size = Number(event.total) || downloadState.total
+    downloadState.percent = size > 0 ? Math.min(loaded / size * 100, 100) : 0
+    downloadState.sizeText = size > 0
+        ? `${formatFileSize(loaded)} / ${formatFileSize(size)}`
+        : formatFileSize(loaded)
+}
 
 /**
  * 备份大小展示：新记录是字节数，旧记录可能是格式化字符串（如 1.5MB）
@@ -30,7 +78,14 @@ export default function({ permission, pageData, gridRef }) {
                 // 它会忽略这里写的 onClick，改用 options.api({ row, config }) 取 blob 再触发保存
                 code: 'download',
                 options: {
-                    api: ({ row, config }) => api.download({ id: row.id }, config)
+                    // 透传给下载请求，用于展示下载进度
+                    config: {
+                        onDownloadProgress: updateDownloadProgress
+                    },
+                    api: ({ row, config }) => {
+                        openDownloadMask(row)
+                        return api.download({ id: row.id }, config).finally(closeDownloadMask)
+                    }
                 }
             },
             {

@@ -112,7 +112,9 @@ const dyButtons = computed(() => {
                         responseType: 'blob',
                         responseCall: (resp: any) => {
                             return resp
-                        }
+                        },
+                        // 可选：透传额外请求配置（如 onDownloadProgress 下载进度回调）
+                        ...(options.config || {})
                     }
                 }).then((resp: any) => {
                     return handleDownloadBlob(resp)
