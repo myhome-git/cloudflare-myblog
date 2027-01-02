@@ -68,6 +68,11 @@ export default function({ permission, pageData, gridRef }) {
             align: 'left'
         },
         {
+            title: '公开',
+            field: 'is_public',
+            align: 'center'
+        },
+        {
             title: '创建时间',
             field: 'create_time'
         }
@@ -90,7 +95,7 @@ export default function({ permission, pageData, gridRef }) {
                 onClick() {
                     return showModal(
                         ModalAdd,
-                        { data: {} },
+                        { data: { is_public: 1 } },
                         { status: 'add', title: '新增基础配置', width: 500 }
                     ).then(() => {
                         reload()

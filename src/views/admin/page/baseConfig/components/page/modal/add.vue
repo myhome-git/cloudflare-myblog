@@ -20,7 +20,7 @@ const props = defineProps({
 
 const formRef = ref(null)
 const { validate } = useForm({ ref: formRef })
-const formData = reactive(Object.assign({}, props.data))
+const formData = reactive(Object.assign({ is_public: 1 }, props.data))
 
 const isEdit = computed(() => props.status === 'edit')
 
@@ -62,6 +62,18 @@ const formOptions = {
             span: 24,
             options: {
                 placeholder: '配置说明（选填）'
+            }
+        },
+        {
+            label: () => '公开',
+            prop: 'is_public',
+            type: 'switch',
+            span: 24,
+            options: {
+                items: [
+                    { label: '公开', value: 1 },
+                    { label: '不公开', value: 0 }
+                ]
             }
         }
     ]
